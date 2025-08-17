@@ -159,14 +159,14 @@ pub async fn find_character(
 ) -> Result<CharacterCacheItem, ParseError> {
     match parse_user_input_to_character(data, guild_id, character_name).await {
         Some(character) => Ok(character),
-        None => Err(ParseError::new(&format!(
+        None => Err(ParseError::new(format!(
             "Unable to find a character named {}",
             character_name
         ))),
     }
 }
 
-pub async fn parse_user_input_to_character<'a>(
+pub async fn parse_user_input_to_character(
     data: &Data,
     guild_id: u64,
     text: &str,
@@ -232,14 +232,14 @@ pub async fn find_wallet(
 ) -> Result<WalletCacheItem, ParseError> {
     match parse_user_input_to_wallet(data, guild_id as i64, wallet_name).await {
         Some(wallet) => Ok(wallet),
-        None => Err(ParseError::new(&format!(
+        None => Err(ParseError::new(format!(
             "Unable to find a wallet named {}",
             wallet_name
         ))),
     }
 }
 
-pub async fn parse_user_input_to_wallet<'a>(
+pub async fn parse_user_input_to_wallet(
     data: &Data,
     guild_id: i64,
     text: &str,
@@ -266,7 +266,7 @@ pub async fn parse_user_input_to_wallet<'a>(
         if name_matches.len() != 1 {
             None
         } else {
-            name_matches.get(0).cloned()
+            name_matches.first().cloned()
         }
     } else {
         None
@@ -368,7 +368,7 @@ fn ensure_money_record_has_money(
         if character_record.money >= amount {
             Ok(())
         } else {
-            Err(ValidationError::new(&format!(
+            Err(ValidationError::new(format!(
                 "**Unable to {} {} {}.**\n*{} only owns {} {}.*",
                 verb,
                 amount,
@@ -392,7 +392,7 @@ pub fn ensure_user_owns_character(
     if character.user_id == user.id.get() {
         Ok(())
     } else {
-        Err(ValidationError::new(&format!(
+        Err(ValidationError::new(format!(
             "You don't seem to own a character named {} on this server.",
             character.name
         )))
@@ -479,7 +479,7 @@ async fn pokemon_from_autocomplete_string<'a>(
     if let Some(pokemon) = pokemon {
         Ok(pokemon)
     } else {
-        Err(ParseError::new(&std::format!(
+        Err(ParseError::new(std::format!(
             "Unable to find a pokemon named **{}**, sorry! If that wasn't a typo, maybe it isn't implemented yet?",
             name
         )))

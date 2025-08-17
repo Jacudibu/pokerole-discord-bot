@@ -1,10 +1,10 @@
 use serenity::all::ChannelId;
 
 use crate::commands::autocompletion::autocomplete_character_name;
-use crate::commands::{find_character, send_ephemeral_reply, Error};
+use crate::commands::{Error, find_character, send_ephemeral_reply};
+use crate::shared::PoiseContext;
 use crate::shared::errors::DatabaseError;
 use crate::shared::utility::channel_id_ext::ChannelIdExt;
-use crate::shared::PoiseContext;
 
 /// Pulls up a link to a character sheet
 #[poise::command(slash_command, guild_only)]
@@ -29,7 +29,7 @@ pub async fn character_sheet(
             let _ = send_ephemeral_reply(&ctx, channel_id.channel_id_link()).await;
         }
         Err(e) => {
-            return Err(Box::new(DatabaseError::new(&format!(
+            return Err(Box::new(DatabaseError::new(format!(
                 "Encountered an error when looking up character {} (id {}) in db: {}",
                 character.name,
                 character.id,

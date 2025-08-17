@@ -177,7 +177,7 @@ impl Display for PokemonTypeWithoutShadow {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, poise::ChoiceParameter)]
 pub enum MoveType {
     Normal,
     Fighting,
@@ -259,7 +259,7 @@ impl MoveType {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, poise::ChoiceParameter)]
 pub enum MoveCategory {
     Physical,
     Special,
@@ -362,7 +362,7 @@ pub enum RegionalVariant {
     Paldea,
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize, EnumString)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize, EnumString, poise::ChoiceParameter)]
 pub enum Stat {
     Strength,
     Dexterity,
@@ -434,7 +434,7 @@ impl fmt::Display for Stat {
     }
 }
 
-#[derive(Debug, Clone, Copy, EnumString)]
+#[derive(Debug, Clone, Copy, EnumString, poise::ChoiceParameter)]
 pub enum CombatOrSocialStat {
     Strength,
     Dexterity,
@@ -468,6 +468,28 @@ pub enum CombatOrSocialStat {
     Varies,
     Medicine,
     Empathy,
+    Rank,
+}
+
+#[derive(Debug, Clone, Copy, EnumString, poise::ChoiceParameter)]
+pub enum CombatOrSocialStatSimplified {
+    Strength,
+    Dexterity,
+    Vitality,
+    Special,
+    Insight,
+    VitalityOrInsight,
+    HP,
+    Tough,
+    Cool,
+    Beauty,
+    Clever,
+    Cute,
+    Will,
+    Copied,
+    ToughOrCute,
+    MissingBeauty,
+    Varies,
     Rank,
 }
 
@@ -511,7 +533,7 @@ impl fmt::Display for CombatOrSocialStat {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, poise::ChoiceParameter)]
 pub enum HappinessDamageModifier {
     Happiness,
     MissingHappiness,
