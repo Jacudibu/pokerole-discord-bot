@@ -5,8 +5,8 @@ use crate::shared::utility::error_handling;
 use crate::shared::{character, constants};
 use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, CreateActionRow, CreateInteractionResponse,
-    CreateInteractionResponseMessage, CreateMessage, EditMessage, FullEvent, Interaction, Member,
-    Message, MessageId, RoleId,
+    CreateInteractionResponseMessage, CreateMessage, EditMessage, FullEvent, GuildId, Interaction,
+    Member, Message, MessageId, RoleId,
 };
 use serenity::client::Context;
 use serenity::model::id::ChannelId;
@@ -119,17 +119,24 @@ async fn handle_guild_member_addition(
     .await
     {
         Ok(record) => {
-            if let Some(record) = record {
-                if let Some(default_member_role_id) = record.default_member_role_id {
-                    let role = RoleId::new(default_member_role_id as u64);
-                    if let Err(e) = new_member.add_role(ctx, role).await {
-                        send_error_to_log_channel(
-                            ctx,
-                            format!("Failed setting default role for new user: {e}"),
-                        )
-                        .await;
-                    }
-                }
+            let Some(record) = record else {
+                // guild is not registered
+                return Ok(());
+            };
+            let Some(default_member_role_id) = record.default_member_role_id else {
+                // no default member role set
+                return Ok(());
+            };
+
+            let role = RoleId::new(default_member_role_id as u64);
+            if let Err(e) = new_member.add_role(ctx, role).await {
+                try_send_error_to_server(
+                    ctx,
+                    new_member.guild_id,
+                    &data.database,
+                    format!("Failed setting default role for new user: {e}"),
+                )
+                .await;
             }
         }
         Err(_) => {
@@ -232,6 +239,33 @@ async fn send_error(
 
 async fn send_error_to_log_channel(ctx: &Context, message: impl Into<String>) {
     let _ = constants::ERROR_LOG_CHANNEL
+        .send_message(ctx, CreateMessage::new().content(message))
+        .await;
+}
+
+async fn try_send_error_to_server(
+    ctx: &Context,
+    guild: GuildId,
+    database: &Pool<Sqlite>,
+    message: impl Into<String>,
+) {
+    let guild_id_value = guild.get() as i64;
+    let record = sqlx::query!(
+        "SELECT action_log_channel_id FROM guild WHERE id = ?",
+        guild_id_value
+    )
+    .fetch_one(database)
+    .await;
+
+    let Ok(record) = record else {
+        return;
+    };
+
+    let Some(action_log_channel_id) = record.action_log_channel_id else {
+        return;
+    };
+
+    let _ = ChannelId::new(action_log_channel_id as u64)
         .send_message(ctx, CreateMessage::new().content(message))
         .await;
 }

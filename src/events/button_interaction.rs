@@ -10,6 +10,7 @@ use serenity::client::Context;
 
 use crate::events::{
     FrameworkContext, character_stat_edit, parse_interaction_command, quests, send_ephemeral_reply,
+    try_send_error_to_server,
 };
 use crate::shared::errors::CommandInvocationError;
 use crate::shared::game_data::GameData;
@@ -199,7 +200,7 @@ pub async fn handle_button_interaction(
             )
             .await?;
         }
-        "toggle-role" => toggle_role(context, interaction, args).await?,
+        "toggle-role" => toggle_role(context, &framework, interaction, args).await?,
         &_ => {}
     }
 
@@ -208,6 +209,7 @@ pub async fn handle_button_interaction(
 
 async fn toggle_role(
     context: &Context,
+    framework: &FrameworkContext<'_>,
     interaction: &&ComponentInteraction,
     args: Vec<&str>,
 ) -> Result<(), Error> {
@@ -232,17 +234,28 @@ async fn toggle_role(
     }
 
     let member = interaction.member.clone().unwrap();
-    let response = if member.roles.contains(&role_id) {
-        let response = format!("Removed the role {role}.");
-        member.remove_role(context, role).await?;
-        response
+    let response: Result<String, String> = if member.roles.contains(&role_id) {
+        if let Err(e) = member.remove_role(context, &role).await {
+            Err(format!("Failed to remove the role {role}: {e}"))
+        } else {
+            Ok(format!("Removed the role {role}."))
+        }
+    } else if let Err(e) = member.add_role(context, &role).await {
+        Err(format!("Failed to add the role {role}: {e}"))
     } else {
-        let response = format!("Assigned the role {role}.");
-        member.add_role(context, role).await?;
-        response
+        Ok(format!("Assigned the role {role}."))
     };
 
-    let _ = send_ephemeral_reply(interaction, context, &response).await;
+    match response {
+        Ok(response) => {
+            let _ = send_ephemeral_reply(interaction, context, &response).await;
+        }
+        Err(error) => {
+            let _ = send_ephemeral_reply(interaction, context, &error).await;
+            try_send_error_to_server(context, guild_id, &framework.user_data.database, error).await;
+        }
+    }
+
     Ok(())
 }
 
