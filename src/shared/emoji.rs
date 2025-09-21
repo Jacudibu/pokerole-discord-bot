@@ -1,10 +1,10 @@
+use crate::Error;
 use crate::shared::constants;
 use crate::shared::data::Data;
 use crate::shared::enums::{Gender, PokemonType, RegionalVariant};
-use crate::shared::game_data::pokemon::Pokemon;
 use crate::shared::game_data::PokemonApiId;
+use crate::shared::game_data::pokemon::Pokemon;
 use crate::shared::utility::error_handling;
-use crate::Error;
 use image::{DynamicImage, GenericImageView, ImageFormat};
 use rand::Rng;
 use serenity::all::{CreateAttachment, CreateMessage, Emoji};
@@ -371,8 +371,10 @@ pub async fn upload_emoji_to_application(
             let _ = constants::ERROR_LOG_CHANNEL
                 .send_message(
                     &ctx,
-                    CreateMessage::new()
-                        .content(format!("Failed to create Application Emoji: {:?}", e)),
+                    CreateMessage::new().content(format!(
+                        "Failed to create Application Emoji for {}: {:?}",
+                        &emoji_data.name, e
+                    )),
                 )
                 .await;
 
