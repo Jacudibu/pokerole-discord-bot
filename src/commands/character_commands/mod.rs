@@ -4,7 +4,7 @@ use crate::shared::action_log::{ActionType, LogActionArguments};
 use crate::shared::cache::CharacterCacheItem;
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::data::Data;
-use crate::shared::enums::{MysteryDungeonRank, PokemonTypeWithoutShadow};
+use crate::shared::enums::{MysteryDungeonRank, RegularPokemonTypes};
 use crate::shared::utility::{input_validation, level_calculations};
 use crate::shared::{PoiseContext, action_log, emoji};
 use poise::Command;
@@ -160,24 +160,24 @@ pub async fn change_character_stat_after_validation<'a>(
             let action = match database_column {
                 "money" => String::from(emoji::POKE_COIN),
                 "battle_points" => String::from(emoji::BATTLE_POINT),
-                "tera_unlocked_normal" => PokemonTypeWithoutShadow::Normal.to_string(),
-                "tera_unlocked_fighting" => PokemonTypeWithoutShadow::Fighting.to_string(),
-                "tera_unlocked_flying" => PokemonTypeWithoutShadow::Flying.to_string(),
-                "tera_unlocked_poison" => PokemonTypeWithoutShadow::Poison.to_string(),
-                "tera_unlocked_ground" => PokemonTypeWithoutShadow::Ground.to_string(),
-                "tera_unlocked_rock" => PokemonTypeWithoutShadow::Rock.to_string(),
-                "tera_unlocked_bug" => PokemonTypeWithoutShadow::Bug.to_string(),
-                "tera_unlocked_ghost" => PokemonTypeWithoutShadow::Ghost.to_string(),
-                "tera_unlocked_steel" => PokemonTypeWithoutShadow::Steel.to_string(),
-                "tera_unlocked_fire" => PokemonTypeWithoutShadow::Fire.to_string(),
-                "tera_unlocked_water" => PokemonTypeWithoutShadow::Water.to_string(),
-                "tera_unlocked_grass" => PokemonTypeWithoutShadow::Grass.to_string(),
-                "tera_unlocked_electric" => PokemonTypeWithoutShadow::Electric.to_string(),
-                "tera_unlocked_psychic" => PokemonTypeWithoutShadow::Psychic.to_string(),
-                "tera_unlocked_ice" => PokemonTypeWithoutShadow::Ice.to_string(),
-                "tera_unlocked_dragon" => PokemonTypeWithoutShadow::Dragon.to_string(),
-                "tera_unlocked_dark" => PokemonTypeWithoutShadow::Dark.to_string(),
-                "tera_unlocked_fairy" => PokemonTypeWithoutShadow::Fairy.to_string(),
+                "tera_unlocked_normal" => RegularPokemonTypes::Normal.to_string(),
+                "tera_unlocked_fighting" => RegularPokemonTypes::Fighting.to_string(),
+                "tera_unlocked_flying" => RegularPokemonTypes::Flying.to_string(),
+                "tera_unlocked_poison" => RegularPokemonTypes::Poison.to_string(),
+                "tera_unlocked_ground" => RegularPokemonTypes::Ground.to_string(),
+                "tera_unlocked_rock" => RegularPokemonTypes::Rock.to_string(),
+                "tera_unlocked_bug" => RegularPokemonTypes::Bug.to_string(),
+                "tera_unlocked_ghost" => RegularPokemonTypes::Ghost.to_string(),
+                "tera_unlocked_steel" => RegularPokemonTypes::Steel.to_string(),
+                "tera_unlocked_fire" => RegularPokemonTypes::Fire.to_string(),
+                "tera_unlocked_water" => RegularPokemonTypes::Water.to_string(),
+                "tera_unlocked_grass" => RegularPokemonTypes::Grass.to_string(),
+                "tera_unlocked_electric" => RegularPokemonTypes::Electric.to_string(),
+                "tera_unlocked_psychic" => RegularPokemonTypes::Psychic.to_string(),
+                "tera_unlocked_ice" => RegularPokemonTypes::Ice.to_string(),
+                "tera_unlocked_dragon" => RegularPokemonTypes::Dragon.to_string(),
+                "tera_unlocked_dark" => RegularPokemonTypes::Dark.to_string(),
+                "tera_unlocked_fairy" => RegularPokemonTypes::Fairy.to_string(),
                 _ => String::from(database_column)
             };
             let added_or_removed: &str;

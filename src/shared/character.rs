@@ -1,7 +1,7 @@
 use crate::commands::BuildUpdatedStatMessageStringResult;
 use crate::shared::character_stats::GenericCharacterStats;
 use crate::shared::data::Data;
-use crate::shared::enums::{Gender, MysteryDungeonRank, PokemonTypeWithoutShadow};
+use crate::shared::enums::{Gender, MysteryDungeonRank, RegularPokemonTypes};
 use crate::shared::game_data::{GameData, PokemonApiId};
 use crate::shared::utility::{error_handling, level_calculations};
 use crate::shared::{PoiseContext, SerenityContext, constants, emoji};
@@ -112,24 +112,24 @@ pub async fn build_character_string(
             };
 
             let mut tera_charges = String::new();
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Bug, record.tera_unlocked_bug, record.tera_used_bug);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Dark, record.tera_unlocked_dark, record.tera_used_dark);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Dragon, record.tera_unlocked_dragon, record.tera_used_dragon);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Electric, record.tera_unlocked_electric, record.tera_used_electric);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Fairy, record.tera_unlocked_fairy, record.tera_used_fairy);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Fire, record.tera_unlocked_fire, record.tera_used_fire);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Fighting, record.tera_unlocked_fighting, record.tera_used_fighting);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Flying, record.tera_unlocked_flying, record.tera_used_flying);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Ghost, record.tera_unlocked_ghost, record.tera_used_ghost);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Grass, record.tera_unlocked_grass, record.tera_used_grass);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Ground, record.tera_unlocked_ground, record.tera_used_ground);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Ice, record.tera_unlocked_ice, record.tera_used_ice);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Normal, record.tera_unlocked_normal, record.tera_used_normal);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Poison, record.tera_unlocked_poison, record.tera_used_poison);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Psychic, record.tera_unlocked_psychic, record.tera_used_psychic);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Rock, record.tera_unlocked_rock, record.tera_used_rock);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Steel, record.tera_unlocked_steel, record.tera_used_steel);
-            #[rustfmt::skip] append_tera_charges(&mut tera_charges, PokemonTypeWithoutShadow::Water, record.tera_unlocked_water, record.tera_used_water);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Bug, record.tera_unlocked_bug, record.tera_used_bug);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Dark, record.tera_unlocked_dark, record.tera_used_dark);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Dragon, record.tera_unlocked_dragon, record.tera_used_dragon);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Electric, record.tera_unlocked_electric, record.tera_used_electric);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Fairy, record.tera_unlocked_fairy, record.tera_used_fairy);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Fire, record.tera_unlocked_fire, record.tera_used_fire);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Fighting, record.tera_unlocked_fighting, record.tera_used_fighting);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Flying, record.tera_unlocked_flying, record.tera_used_flying);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Ghost, record.tera_unlocked_ghost, record.tera_used_ghost);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Grass, record.tera_unlocked_grass, record.tera_used_grass);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Ground, record.tera_unlocked_ground, record.tera_used_ground);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Ice, record.tera_unlocked_ice, record.tera_used_ice);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Normal, record.tera_unlocked_normal, record.tera_used_normal);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Poison, record.tera_unlocked_poison, record.tera_used_poison);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Psychic, record.tera_unlocked_psychic, record.tera_used_psychic);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Rock, record.tera_unlocked_rock, record.tera_used_rock);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Steel, record.tera_unlocked_steel, record.tera_used_steel);
+            #[rustfmt::skip] append_tera_charges(&mut tera_charges, RegularPokemonTypes::Water, record.tera_unlocked_water, record.tera_used_water);
 
             if !tera_charges.is_empty() {
                 tera_charges.insert_str(0, "### Terastallization Charges\n");
@@ -267,7 +267,7 @@ async fn count_completed_quests<'a>(database: &Pool<Sqlite>, character_id: i64) 
 
 fn append_tera_charges(
     string: &mut String,
-    pokemon_type: PokemonTypeWithoutShadow,
+    pokemon_type: RegularPokemonTypes,
     unlocked: i64,
     used: i64,
 ) {

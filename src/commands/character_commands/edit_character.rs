@@ -10,7 +10,7 @@ use crate::commands::{
 use crate::shared::PoiseContext;
 use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::character::update_character_post_with_poise_context;
-use crate::shared::enums::{Gender, PokemonTypeWithoutShadow};
+use crate::shared::enums::{Gender, RegularPokemonTypes};
 use crate::shared::errors::ValidationError;
 use crate::shared::game_data::PokemonApiId;
 use serenity::all::User;
@@ -38,7 +38,7 @@ pub async fn edit_character(
     #[description = "Change the characters' shiny state."] is_shiny: Option<bool>,
     #[description = "Change Tera Charges for specific Type. Also set tera_count."]
     #[autocomplete = "autocomplete_pokemon_type"]
-    tera_type: Option<PokemonTypeWithoutShadow>,
+    tera_type: Option<RegularPokemonTypes>,
     #[description = "Change Tera Charges for specific Type. Also set tera_type."]
     #[min = 0_i64]
     tera_count: Option<i64>,

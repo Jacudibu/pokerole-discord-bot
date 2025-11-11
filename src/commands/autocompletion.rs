@@ -1,6 +1,6 @@
 use crate::commands::get_servers_this_user_is_active_in;
-use crate::shared::enums::PokemonTypeWithoutShadow;
 use crate::shared::PoiseContext;
+use crate::shared::enums::RegularPokemonTypes;
 use std::cmp::Ordering;
 
 fn filter_and_sort<'a>(
@@ -106,7 +106,7 @@ pub async fn autocomplete_pokemon_type<'a>(
     _ctx: PoiseContext<'a>,
     partial: &'a str,
 ) -> Vec<String> {
-    filter_and_sort(partial, PokemonTypeWithoutShadow::get_names_vec().iter(), 0)
+    filter_and_sort(partial, RegularPokemonTypes::get_names_vec().iter(), 0)
 }
 
 pub async fn autocomplete_character_name<'a>(

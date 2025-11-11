@@ -192,6 +192,7 @@ pub fn type_to_emoji(pokemon_type: &PokemonType) -> &str {
         PokemonType::Dragon => "<:type_dragon:1118594876444000357>",
         PokemonType::Dark => "<:type_dark:1118594879195447387>",
         PokemonType::Fairy => "<:type_fairy:1118594881368100894>",
+        PokemonType::Stellar => "<t:type_stellar:1437796094330409030>",
         PokemonType::Shadow => "",
     }
 }

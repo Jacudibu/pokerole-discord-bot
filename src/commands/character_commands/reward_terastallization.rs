@@ -4,7 +4,7 @@ use crate::commands::{Error, parse_variadic_args};
 use crate::shared::PoiseContext;
 use crate::shared::action_log::ActionType;
 use crate::shared::cache::CharacterCacheItem;
-use crate::shared::enums::PokemonTypeWithoutShadow;
+use crate::shared::enums::RegularPokemonTypes;
 use crate::shared::errors::CommandInvocationError;
 
 /// Reward players with a Terastallization charge.
@@ -18,7 +18,7 @@ pub async fn reward_terastallization(
     ctx: PoiseContext<'_>,
     #[autocomplete = "autocomplete_pokemon_type"]
     #[description = "Which Type?"]
-    tera_type: PokemonTypeWithoutShadow,
+    tera_type: RegularPokemonTypes,
     #[description = "Whom?"]
     #[autocomplete = "autocomplete_character_name"]
     character1: String,
@@ -53,28 +53,28 @@ pub async fn reward_terastallization(
 
 async fn handle_unlock<'a>(
     ctx: &PoiseContext<'a>,
-    tera_type: PokemonTypeWithoutShadow,
+    tera_type: RegularPokemonTypes,
     names: &Vec<String>,
 ) -> Result<Vec<CharacterCacheItem>, CommandInvocationError> {
     let tera_unlocked_column = match tera_type {
-        PokemonTypeWithoutShadow::Normal => "tera_unlocked_normal",
-        PokemonTypeWithoutShadow::Fighting => "tera_unlocked_fighting",
-        PokemonTypeWithoutShadow::Flying => "tera_unlocked_flying",
-        PokemonTypeWithoutShadow::Poison => "tera_unlocked_poison",
-        PokemonTypeWithoutShadow::Ground => "tera_unlocked_ground",
-        PokemonTypeWithoutShadow::Rock => "tera_unlocked_rock",
-        PokemonTypeWithoutShadow::Bug => "tera_unlocked_bug",
-        PokemonTypeWithoutShadow::Ghost => "tera_unlocked_ghost",
-        PokemonTypeWithoutShadow::Steel => "tera_unlocked_steel",
-        PokemonTypeWithoutShadow::Fire => "tera_unlocked_fire",
-        PokemonTypeWithoutShadow::Water => "tera_unlocked_water",
-        PokemonTypeWithoutShadow::Grass => "tera_unlocked_grass",
-        PokemonTypeWithoutShadow::Electric => "tera_unlocked_electric",
-        PokemonTypeWithoutShadow::Psychic => "tera_unlocked_psychic",
-        PokemonTypeWithoutShadow::Ice => "tera_unlocked_ice",
-        PokemonTypeWithoutShadow::Dragon => "tera_unlocked_dragon",
-        PokemonTypeWithoutShadow::Dark => "tera_unlocked_dark",
-        PokemonTypeWithoutShadow::Fairy => "tera_unlocked_fairy",
+        RegularPokemonTypes::Normal => "tera_unlocked_normal",
+        RegularPokemonTypes::Fighting => "tera_unlocked_fighting",
+        RegularPokemonTypes::Flying => "tera_unlocked_flying",
+        RegularPokemonTypes::Poison => "tera_unlocked_poison",
+        RegularPokemonTypes::Ground => "tera_unlocked_ground",
+        RegularPokemonTypes::Rock => "tera_unlocked_rock",
+        RegularPokemonTypes::Bug => "tera_unlocked_bug",
+        RegularPokemonTypes::Ghost => "tera_unlocked_ghost",
+        RegularPokemonTypes::Steel => "tera_unlocked_steel",
+        RegularPokemonTypes::Fire => "tera_unlocked_fire",
+        RegularPokemonTypes::Water => "tera_unlocked_water",
+        RegularPokemonTypes::Grass => "tera_unlocked_grass",
+        RegularPokemonTypes::Electric => "tera_unlocked_electric",
+        RegularPokemonTypes::Psychic => "tera_unlocked_psychic",
+        RegularPokemonTypes::Ice => "tera_unlocked_ice",
+        RegularPokemonTypes::Dragon => "tera_unlocked_dragon",
+        RegularPokemonTypes::Dark => "tera_unlocked_dark",
+        RegularPokemonTypes::Fairy => "tera_unlocked_fairy",
     };
 
     match change_character_stat(

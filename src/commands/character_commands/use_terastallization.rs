@@ -4,7 +4,7 @@ use crate::commands::autocompletion::{
 use crate::commands::{Error, ensure_user_owns_character, find_character};
 use crate::shared::PoiseContext;
 use crate::shared::character::update_character_post_with_poise_context;
-use crate::shared::enums::PokemonTypeWithoutShadow;
+use crate::shared::enums::RegularPokemonTypes;
 use crate::shared::errors::ValidationError;
 
 #[derive(sqlx::FromRow)]
@@ -20,7 +20,7 @@ pub async fn use_terastallization(
     ctx: PoiseContext<'_>,
     #[autocomplete = "autocomplete_pokemon_type"]
     #[description = "Which Type?"]
-    tera_type: PokemonTypeWithoutShadow,
+    tera_type: RegularPokemonTypes,
     #[description = "Which Character?"]
     #[autocomplete = "autocomplete_owned_character_name"]
     character: String,

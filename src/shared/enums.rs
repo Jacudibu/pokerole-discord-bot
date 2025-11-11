@@ -30,6 +30,7 @@ pub enum PokemonType {
     Dark,
     Fairy,
     Shadow,
+    Stellar,
 }
 
 impl Display for PokemonType {
@@ -53,6 +54,7 @@ impl Display for PokemonType {
             PokemonType::Dragon => "<:type_dragon:1118594876444000357> Dragon",
             PokemonType::Dark => "<:type_dark:1118594879195447387> Dark",
             PokemonType::Fairy => "<:type_fairy:1118594881368100894> Fairy",
+            PokemonType::Stellar => "<t:type_stellar:1437796094330409030> Stellar",
             PokemonType::Shadow => "Shadow",
         })
     }
@@ -60,7 +62,7 @@ impl Display for PokemonType {
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, EnumString, Hash, EnumIter)]
 #[strum(ascii_case_insensitive)]
-pub enum PokemonTypeWithoutShadow {
+pub enum RegularPokemonTypes {
     Normal,
     Fighting,
     Flying,
@@ -81,7 +83,7 @@ pub enum PokemonTypeWithoutShadow {
     Fairy,
 }
 
-impl PokemonTypeWithoutShadow {
+impl RegularPokemonTypes {
     pub fn get_names_vec() -> Vec<String> {
         vec![
             String::from("Normal"),
@@ -107,72 +109,72 @@ impl PokemonTypeWithoutShadow {
 
     pub fn get_tera_unlocked_column(&self) -> &str {
         match self {
-            PokemonTypeWithoutShadow::Normal => "tera_unlocked_normal",
-            PokemonTypeWithoutShadow::Fighting => "tera_unlocked_fighting",
-            PokemonTypeWithoutShadow::Flying => "tera_unlocked_flying",
-            PokemonTypeWithoutShadow::Poison => "tera_unlocked_poison",
-            PokemonTypeWithoutShadow::Ground => "tera_unlocked_ground",
-            PokemonTypeWithoutShadow::Rock => "tera_unlocked_rock",
-            PokemonTypeWithoutShadow::Bug => "tera_unlocked_bug",
-            PokemonTypeWithoutShadow::Ghost => "tera_unlocked_ghost",
-            PokemonTypeWithoutShadow::Steel => "tera_unlocked_steel",
-            PokemonTypeWithoutShadow::Fire => "tera_unlocked_fire",
-            PokemonTypeWithoutShadow::Water => "tera_unlocked_water",
-            PokemonTypeWithoutShadow::Grass => "tera_unlocked_grass",
-            PokemonTypeWithoutShadow::Electric => "tera_unlocked_electric",
-            PokemonTypeWithoutShadow::Psychic => "tera_unlocked_psychic",
-            PokemonTypeWithoutShadow::Ice => "tera_unlocked_ice",
-            PokemonTypeWithoutShadow::Dragon => "tera_unlocked_dragon",
-            PokemonTypeWithoutShadow::Dark => "tera_unlocked_dark",
-            PokemonTypeWithoutShadow::Fairy => "tera_unlocked_fairy",
+            RegularPokemonTypes::Normal => "tera_unlocked_normal",
+            RegularPokemonTypes::Fighting => "tera_unlocked_fighting",
+            RegularPokemonTypes::Flying => "tera_unlocked_flying",
+            RegularPokemonTypes::Poison => "tera_unlocked_poison",
+            RegularPokemonTypes::Ground => "tera_unlocked_ground",
+            RegularPokemonTypes::Rock => "tera_unlocked_rock",
+            RegularPokemonTypes::Bug => "tera_unlocked_bug",
+            RegularPokemonTypes::Ghost => "tera_unlocked_ghost",
+            RegularPokemonTypes::Steel => "tera_unlocked_steel",
+            RegularPokemonTypes::Fire => "tera_unlocked_fire",
+            RegularPokemonTypes::Water => "tera_unlocked_water",
+            RegularPokemonTypes::Grass => "tera_unlocked_grass",
+            RegularPokemonTypes::Electric => "tera_unlocked_electric",
+            RegularPokemonTypes::Psychic => "tera_unlocked_psychic",
+            RegularPokemonTypes::Ice => "tera_unlocked_ice",
+            RegularPokemonTypes::Dragon => "tera_unlocked_dragon",
+            RegularPokemonTypes::Dark => "tera_unlocked_dark",
+            RegularPokemonTypes::Fairy => "tera_unlocked_fairy",
         }
     }
 
     pub fn get_tera_used_column(&self) -> &str {
         match self {
-            PokemonTypeWithoutShadow::Normal => "tera_used_normal",
-            PokemonTypeWithoutShadow::Fighting => "tera_used_fighting",
-            PokemonTypeWithoutShadow::Flying => "tera_used_flying",
-            PokemonTypeWithoutShadow::Poison => "tera_used_poison",
-            PokemonTypeWithoutShadow::Ground => "tera_used_ground",
-            PokemonTypeWithoutShadow::Rock => "tera_used_rock",
-            PokemonTypeWithoutShadow::Bug => "tera_used_bug",
-            PokemonTypeWithoutShadow::Ghost => "tera_used_ghost",
-            PokemonTypeWithoutShadow::Steel => "tera_used_steel",
-            PokemonTypeWithoutShadow::Fire => "tera_used_fire",
-            PokemonTypeWithoutShadow::Water => "tera_used_water",
-            PokemonTypeWithoutShadow::Grass => "tera_used_grass",
-            PokemonTypeWithoutShadow::Electric => "tera_used_electric",
-            PokemonTypeWithoutShadow::Psychic => "tera_used_psychic",
-            PokemonTypeWithoutShadow::Ice => "tera_used_ice",
-            PokemonTypeWithoutShadow::Dragon => "tera_used_dragon",
-            PokemonTypeWithoutShadow::Dark => "tera_used_dark",
-            PokemonTypeWithoutShadow::Fairy => "tera_used_fairy",
+            RegularPokemonTypes::Normal => "tera_used_normal",
+            RegularPokemonTypes::Fighting => "tera_used_fighting",
+            RegularPokemonTypes::Flying => "tera_used_flying",
+            RegularPokemonTypes::Poison => "tera_used_poison",
+            RegularPokemonTypes::Ground => "tera_used_ground",
+            RegularPokemonTypes::Rock => "tera_used_rock",
+            RegularPokemonTypes::Bug => "tera_used_bug",
+            RegularPokemonTypes::Ghost => "tera_used_ghost",
+            RegularPokemonTypes::Steel => "tera_used_steel",
+            RegularPokemonTypes::Fire => "tera_used_fire",
+            RegularPokemonTypes::Water => "tera_used_water",
+            RegularPokemonTypes::Grass => "tera_used_grass",
+            RegularPokemonTypes::Electric => "tera_used_electric",
+            RegularPokemonTypes::Psychic => "tera_used_psychic",
+            RegularPokemonTypes::Ice => "tera_used_ice",
+            RegularPokemonTypes::Dragon => "tera_used_dragon",
+            RegularPokemonTypes::Dark => "tera_used_dark",
+            RegularPokemonTypes::Fairy => "tera_used_fairy",
         }
     }
 }
 
-impl Display for PokemonTypeWithoutShadow {
+impl Display for RegularPokemonTypes {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            PokemonTypeWithoutShadow::Normal => "<:type_normal:1118590014931095662> Normal",
-            PokemonTypeWithoutShadow::Fighting => "<:type_fighting:1118590013194649730> Fighting",
-            PokemonTypeWithoutShadow::Flying => "<:type_flying:1118590010359283773> Flying",
-            PokemonTypeWithoutShadow::Poison => "<:type_poison:1118590008778047529> Poison",
-            PokemonTypeWithoutShadow::Ground => "<:type_ground:1118590006081114325> Ground",
-            PokemonTypeWithoutShadow::Rock => "<:type_rock:1118590005082861820> Rock",
-            PokemonTypeWithoutShadow::Bug => "<:type_bug:1118594892566908959> Bug",
-            PokemonTypeWithoutShadow::Ghost => "<:type_ghost:1118594890461368350> Ghost",
-            PokemonTypeWithoutShadow::Steel => "<:type_steel:1118594889131765821> Steel",
-            PokemonTypeWithoutShadow::Fire => "<:type_fire:1118594887399514145> Fire",
-            PokemonTypeWithoutShadow::Water => "<:type_water:1118594885344297062> Water",
-            PokemonTypeWithoutShadow::Grass => "<:type_grass:1118594883754664107> Grass",
-            PokemonTypeWithoutShadow::Electric => "<:type_electric:1118594871272415243> Electric",
-            PokemonTypeWithoutShadow::Psychic => "<:type_psychic:1118594873755435009> Psychic",
-            PokemonTypeWithoutShadow::Ice => "<:type_ice:1118594875085041825> Ice",
-            PokemonTypeWithoutShadow::Dragon => "<:type_dragon:1118594876444000357> Dragon",
-            PokemonTypeWithoutShadow::Dark => "<:type_dark:1118594879195447387> Dark",
-            PokemonTypeWithoutShadow::Fairy => "<:type_fairy:1118594881368100894> Fairy",
+            RegularPokemonTypes::Normal => "<:type_normal:1118590014931095662> Normal",
+            RegularPokemonTypes::Fighting => "<:type_fighting:1118590013194649730> Fighting",
+            RegularPokemonTypes::Flying => "<:type_flying:1118590010359283773> Flying",
+            RegularPokemonTypes::Poison => "<:type_poison:1118590008778047529> Poison",
+            RegularPokemonTypes::Ground => "<:type_ground:1118590006081114325> Ground",
+            RegularPokemonTypes::Rock => "<:type_rock:1118590005082861820> Rock",
+            RegularPokemonTypes::Bug => "<:type_bug:1118594892566908959> Bug",
+            RegularPokemonTypes::Ghost => "<:type_ghost:1118594890461368350> Ghost",
+            RegularPokemonTypes::Steel => "<:type_steel:1118594889131765821> Steel",
+            RegularPokemonTypes::Fire => "<:type_fire:1118594887399514145> Fire",
+            RegularPokemonTypes::Water => "<:type_water:1118594885344297062> Water",
+            RegularPokemonTypes::Grass => "<:type_grass:1118594883754664107> Grass",
+            RegularPokemonTypes::Electric => "<:type_electric:1118594871272415243> Electric",
+            RegularPokemonTypes::Psychic => "<:type_psychic:1118594873755435009> Psychic",
+            RegularPokemonTypes::Ice => "<:type_ice:1118594875085041825> Ice",
+            RegularPokemonTypes::Dragon => "<:type_dragon:1118594876444000357> Dragon",
+            RegularPokemonTypes::Dark => "<:type_dark:1118594879195447387> Dark",
+            RegularPokemonTypes::Fairy => "<:type_fairy:1118594881368100894> Fairy",
         })
     }
 }
@@ -197,6 +199,7 @@ pub enum MoveType {
     Dragon,
     Dark,
     Fairy,
+    Stellar,
     Any,
     #[serde(alias = "Typeless")] // pokerole data
     None,
@@ -223,6 +226,7 @@ impl fmt::Display for MoveType {
             MoveType::Dragon => "<:type_dragon:1118594876444000357> Dragon",
             MoveType::Dark => "<:type_dark:1118594879195447387> Dark",
             MoveType::Fairy => "<:type_fairy:1118594881368100894> Fairy",
+            MoveType::Stellar => "<t:type_stellar:1437796094330409030> Stellar",
             MoveType::Any => "Any",
             MoveType::None => "Typeless",
         })
@@ -251,6 +255,7 @@ impl MoveType {
                 PokemonType::Dragon => self == &MoveType::Dragon,
                 PokemonType::Dark => self == &MoveType::Dark,
                 PokemonType::Fairy => self == &MoveType::Fairy,
+                PokemonType::Stellar => self == &MoveType::Stellar,
                 PokemonType::Shadow => false,
             }
         } else {

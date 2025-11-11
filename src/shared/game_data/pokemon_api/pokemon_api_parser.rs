@@ -1,7 +1,7 @@
 use crate::shared::enums::{PokemonGeneration, PokemonType};
 use crate::shared::game_data::pokemon::{Height, Weight};
-use crate::shared::game_data::pokemon_api::api_types::*;
 use crate::shared::game_data::pokemon_api::PokemonApiId;
+use crate::shared::game_data::pokemon_api::api_types::*;
 use crate::shared::game_data::type_efficiency::TypeEfficiency;
 use log::{error, warn};
 use serde::de::DeserializeOwned;
@@ -126,12 +126,19 @@ pub fn parse_type_efficacy(path: String) -> TypeEfficiency {
     }
 
     // FIXME: Technically this has nothing to do with api parsing anymore... :D
+    let mut stellar: HashMap<PokemonType, f32> = HashMap::default();
     let mut shadow: HashMap<PokemonType, f32> = HashMap::default();
     for x in PokemonType::iter() {
+        stellar.insert(x, 1.0);
         shadow.insert(x, 2.0);
     }
+    result.insert(PokemonType::Stellar, stellar);
     result.insert(PokemonType::Shadow, shadow);
     for x in PokemonType::iter() {
+        result
+            .get_mut(&x)
+            .unwrap()
+            .insert(PokemonType::Stellar, 1.0);
         result.get_mut(&x).unwrap().insert(PokemonType::Shadow, 2.0);
     }
 
