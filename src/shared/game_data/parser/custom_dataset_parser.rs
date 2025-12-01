@@ -1,16 +1,16 @@
 use crate::shared::errors::DataParsingError;
+use crate::shared::game_data::GameData;
 use crate::shared::game_data::ability::Ability;
 use crate::shared::game_data::item::Item;
+use crate::shared::game_data::r#move::Move;
 use crate::shared::game_data::parser::custom_data::parser::CustomDataBundle;
 use crate::shared::game_data::parser::issue_handler::{IssueHandler, IssueStorage};
 use crate::shared::game_data::parser::{custom_data, file_reader};
 use crate::shared::game_data::pokemon::Pokemon;
 use crate::shared::game_data::pokemon_api::pokemon_api_parser::PokemonApiData;
 use crate::shared::game_data::potion::Potion;
-use crate::shared::game_data::r#move::Move;
 use crate::shared::game_data::status_effect::StatusEffect;
 use crate::shared::game_data::weather::Weather;
-use crate::shared::game_data::GameData;
 use log::info;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -174,8 +174,9 @@ fn add_custom_data_and_track_issues<TInput, TOutput, FnCreate, FnName>(
         let name = name_fn(&x);
         match create_fn(x) {
             Ok(output) => {
-                collection.insert(name.to_lowercase(), output);
-                item_names.push(name)
+                if (collection.insert(name.to_lowercase(), output).is_none()) {
+                    item_names.push(name)
+                }
             }
             Err(e) => {
                 issues.handle_issue(format!("Was unable to parse override for {name}: {e}",));
