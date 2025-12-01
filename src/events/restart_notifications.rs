@@ -3,7 +3,7 @@ use crate::shared::utility::message_splitting;
 use log::info;
 use serenity::all::{ChannelId, Context, CreateMessage};
 
-pub async fn restart_message(ctx: &Context, data: &Data) {
+pub async fn send_restart_notification(ctx: &Context, data: &Data) {
     let Ok(status_channel_id) = std::env::var("STATUS_CHANNEL_ID") else {
         info!("STATUS_CHANNEL_ID is not defined, so we won't post any status updates.");
         return;

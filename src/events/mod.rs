@@ -20,8 +20,9 @@ mod guild_member_removal;
 mod handle_emoji_reaction;
 mod monthly_reset;
 mod quests;
+mod restart_notifications;
 mod select_menu_interaction;
-mod status_messages;
+mod status_message;
 mod weekly_reset;
 
 type FrameworkContext<'a> = poise::FrameworkContext<'a, Data, Error>;
@@ -90,9 +91,10 @@ pub async fn handle_events<'a>(
         FullEvent::Ready { .. } => {
             join!(
                 backups::start_backup_thread(context, framework.user_data),
+                status_message::start_status_updater_thread(context, framework.user_data),
                 weekly_reset::start_weekly_reset_thread(context, framework.user_data),
                 monthly_reset::start_monthly_reset_thread(context, framework.user_data),
-                status_messages::restart_message(context, framework.user_data),
+                restart_notifications::send_restart_notification(context, framework.user_data),
                 framework
                     .user_data
                     .cache

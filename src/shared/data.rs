@@ -1,5 +1,5 @@
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 use sqlx::{Pool, Sqlite};
 
@@ -11,6 +11,7 @@ pub struct Data {
     pub game: Arc<MultiSourceGameData>,
     pub cache: Arc<Cache>,
     pub is_backup_thread_running: AtomicBool,
+    pub is_status_update_thread_running: AtomicBool,
     pub is_weekly_reset_thread_running: AtomicBool,
     pub is_monthly_reset_thread_running: AtomicBool,
 }
@@ -21,6 +22,7 @@ impl Data {
             database,
             game,
             cache: Arc::new(Cache::default()),
+            is_status_update_thread_running: AtomicBool::new(false),
             is_backup_thread_running: AtomicBool::new(false),
             is_weekly_reset_thread_running: AtomicBool::new(false),
             is_monthly_reset_thread_running: AtomicBool::new(false),
