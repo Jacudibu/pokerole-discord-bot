@@ -1,5 +1,5 @@
 use crate::commands::autocompletion::autocomplete_pokemon;
-use crate::commands::{pokemon_from_autocomplete_string, Error};
+use crate::commands::{Error, pokemon_from_autocomplete_string};
 use crate::shared::PoiseContext;
 use serenity::utils::MessageBuilder;
 use std::default::Default;
