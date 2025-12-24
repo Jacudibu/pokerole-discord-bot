@@ -174,7 +174,7 @@ fn add_custom_data_and_track_issues<TInput, TOutput, FnCreate, FnName>(
         let name = name_fn(&x);
         match create_fn(x) {
             Ok(output) => {
-                if (collection.insert(name.to_lowercase(), output).is_none()) {
+                if collection.insert(name.to_lowercase(), output).is_none() {
                     item_names.push(name)
                 }
             }

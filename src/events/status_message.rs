@@ -20,7 +20,7 @@ pub async fn start_status_updater_thread(ctx: &Context, data: &Data) {
             }
         });
 
-        data.is_weekly_reset_thread_running
+        data.is_status_update_thread_running
             .swap(true, Ordering::Relaxed);
     }
 }

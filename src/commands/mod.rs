@@ -37,6 +37,7 @@ mod status;
 mod timestamp;
 mod weather;
 
+mod admin_intervention;
 mod area_attack_roll;
 mod attack_roll;
 mod character_commands;
@@ -56,6 +57,7 @@ mod wallet_commands;
 
 pub fn get_all_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
+        admin_intervention::admin_intervention(),
         setup_guild::setup_guild(),
         roll::roll(),
         roll::r(),

@@ -17,6 +17,7 @@ pub mod game_data;
 pub mod metronome;
 pub mod permissions;
 pub mod retire_character;
+pub mod shared_actions;
 pub mod utility;
 
 pub type PoiseContext<'a> = poise::Context<'a, Data, Error>;

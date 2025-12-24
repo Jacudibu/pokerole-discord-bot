@@ -6,7 +6,7 @@ mod shared;
 use env_logger::Builder;
 use log::LevelFilter;
 use poise::builtins::on_error;
-use poise::{serenity_prelude as serenity, CreateReply, FrameworkError};
+use poise::{CreateReply, FrameworkError, serenity_prelude as serenity};
 use shared::data::Data;
 use shared::errors::CommandInvocationError;
 use shared::game_data;
@@ -33,6 +33,7 @@ async fn main() {
                 Box::pin(events::handle_events(serenity_ctx, event, ctx))
             },
             on_error: |error| Box::pin(handle_error(error)),
+            // owners: [UserId::new(197790856692891649)].into_iter().collect(),
             ..Default::default()
         })
         .setup(|ctx, _ready, framework| {
