@@ -53,7 +53,8 @@ pub async fn reset_db_stats(
     let used_poke_species = ctx
         .data()
         .game
-        .base_data
+        .get_by_context(ctx)
+        .await
         .pokemon_by_api_id
         .get(&species_id)
         .expect("DB IDs should always be mappable.");
@@ -63,7 +64,7 @@ pub async fn reset_db_stats(
     let pokemon_evolution_form_for_stats = level_calculations::get_usual_evolution_stage_for_level(
         level,
         used_poke_species,
-        &ctx.data().game.base_data,
+        ctx.data().game.get_by_context(ctx).await,
         record.species_override_for_stats,
     );
 

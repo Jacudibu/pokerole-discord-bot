@@ -1,3 +1,4 @@
+use log::info;
 use serenity::all::{CreateMessage, GetMessages};
 use serenity::model::user::User;
 
@@ -141,7 +142,7 @@ async fn execute(
     let mon = level_calculations::get_usual_evolution_stage_for_level(
         level,
         pokemon,
-        &ctx.data().game.base_data,
+        ctx.data().game.get_by_context(&ctx).await,
         None,
     );
 

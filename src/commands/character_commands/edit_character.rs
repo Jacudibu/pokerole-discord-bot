@@ -89,7 +89,8 @@ You can't (and probably also don't really want to) edit a character's species an
     } else {
         ctx.data()
             .game
-            .base_data
+            .get_by_context(&ctx)
+            .await
             .pokemon_by_api_id
             .get(&PokemonApiId(record.species_api_id as u16))
             .expect("Species IDs in database should always be valid!")
