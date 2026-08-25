@@ -6,6 +6,7 @@ use crate::commands::{
 };
 use crate::shared::action_log::ActionType;
 use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
+use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
 use crate::shared::{PoiseContext, emoji};
 
 async fn transfer_money_from_wallet_to_character<'a>(
@@ -27,18 +28,13 @@ async fn transfer_money_from_wallet_to_character<'a>(
 
     // TODO: Potential flaw: Money gets transferred by someone else in between, this might not be detected. Figure out how to use sqlx transactions instead.
     // For now, it should be fine if we only subtract the money - people are way more likely to complain in that case. :'D
-    if let Ok(_) = change_wallet_stat_after_validation(
-        ctx,
-        "money",
-        &wallet,
-        -amount,
-        &ActionType::WalletWithdrawal,
-    )
-    .await
+    if let Ok(_) =
+        change_wallet_stat_after_validation(ctx, &wallet, -amount, &ActionType::WalletWithdrawal)
+            .await
     {
         if let Ok(_) = change_character_stat_after_validation(
             ctx,
-            "money",
+            ChangeCharacterStatDatabaseColumn::Money,
             &character,
             amount,
             &ActionType::WalletWithdrawal,
@@ -55,8 +51,7 @@ async fn transfer_money_from_wallet_to_character<'a>(
             .await?;
         } else {
             // TODO: The undo might fail.
-            change_wallet_stat_after_validation(ctx, "money", &wallet, amount, &ActionType::Undo)
-                .await?;
+            change_wallet_stat_after_validation(ctx, &wallet, amount, &ActionType::Undo).await?;
         }
     }
 

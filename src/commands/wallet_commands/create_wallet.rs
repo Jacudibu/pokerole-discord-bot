@@ -102,7 +102,7 @@ async fn execute_create_wallet(
         .await;
 
     match result {
-        Ok(result) => Ok(result.id),
+        Ok(result) => Ok(result.id.unwrap()),
         Err(e) => Err(format!("**Something went wrong!**\n{}", e)),
     }
 }

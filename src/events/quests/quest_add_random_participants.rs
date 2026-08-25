@@ -1,7 +1,7 @@
+use crate::Error;
 use crate::shared::data::Data;
 use crate::shared::utility::quest_message_utils;
-use crate::Error;
-use rand::Rng;
+use rand::RngExt;
 use serenity::all::{
     ComponentInteraction, CreateInteractionResponse, CreateInteractionResponseMessage,
 };
@@ -57,7 +57,9 @@ async fn execute(data: &Data, user_id: i64, channel_id: i64) -> Result<String, E
     .await?;
 
     if accepted_participants.count as i64 >= quest_record.maximum_participant_count {
-        return Err(Error::from("The quest is already full! If you want to add more participants, either add them manually or remove one of the already accepted players."));
+        return Err(Error::from(
+            "The quest is already full! If you want to add more participants, either add them manually or remove one of the already accepted players.",
+        ));
     }
 
     let mut floating_participants = sqlx::query!(

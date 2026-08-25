@@ -6,7 +6,7 @@ use crate::shared::game_data::PokemonApiId;
 use crate::shared::game_data::pokemon::Pokemon;
 use crate::shared::utility::error_handling;
 use image::{DynamicImage, GenericImageView, ImageFormat};
-use rand::Rng;
+use rand::RngExt;
 use serenity::all::{CreateAttachment, CreateMessage, Emoji};
 use sqlx::{Pool, Sqlite};
 use std::fs::File;

@@ -3,7 +3,7 @@ use crate::shared::PoiseContext;
 use crate::shared::errors::ParseError;
 use crate::shared::utility::button_building;
 use poise::CreateReply;
-use rand::Rng;
+use rand::RngExt;
 use serenity::all::CreateActionRow;
 use std::str::FromStr;
 

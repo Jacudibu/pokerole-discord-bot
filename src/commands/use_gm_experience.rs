@@ -6,6 +6,7 @@ use crate::commands::{Error, ensure_user_exists, ensure_user_owns_character, fin
 use crate::shared::PoiseContext;
 use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::emoji::get_character_emoji;
+use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
 use crate::shared::errors::{CommandInvocationError, ValidationError};
 
 /// Store your GM Experience after a quest.
@@ -62,7 +63,7 @@ pub async fn use_gm_experience(
                     );
                     let _ = join!(reply, log);
                     // Do this afterwards to ensure the level up message is always sent second
-                    let _ = change_character_stat_after_validation(&ctx, "experience", &character, amount, &ActionType::DoNotLog).await;
+                    let _ = change_character_stat_after_validation(&ctx, ChangeCharacterStatDatabaseColumn::Experience, &character, amount, &ActionType::DoNotLog).await;
                 }
                 Err(e) => {
                     return Err(Box::new(

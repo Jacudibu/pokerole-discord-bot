@@ -4,6 +4,7 @@ use crate::commands::{Error, parse_user_input_to_character, send_error};
 use crate::shared::PoiseContext;
 use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::cache::CharacterCacheItem;
+use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
 
 /// Reward players for giving a combat tutorial to new players.
 #[allow(clippy::too_many_arguments)]
@@ -116,7 +117,7 @@ async fn track_combat_tutorial_for_character<'a>(
 
     let _ = change_character_stat_after_validation(
         ctx,
-        "experience",
+        ChangeCharacterStatDatabaseColumn::Experience,
         character,
         reward_amount,
         &ActionType::Reward,

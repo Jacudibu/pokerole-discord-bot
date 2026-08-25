@@ -120,18 +120,13 @@ async fn build_wallet_string<'a>(
 
 pub async fn change_wallet_stat_after_validation<'a>(
     ctx: &PoiseContext<'a>,
-    database_column: &str,
     wallet: &WalletCacheItem,
     amount: i64,
     action_type: &ActionType,
 ) -> Result<(), Error> {
     ctx.defer().await?;
     let record = sqlx::query_as::<_, EntityWithNameAndNumericValue>(
-        format!(
-            "SELECT id, name, {} as value FROM wallet WHERE id = ?",
-            database_column
-        )
-        .as_str(),
+        "SELECT id, name, money as value FROM wallet WHERE id = ?",
     )
     .bind(wallet.id)
     .fetch_one(&ctx.data().database)
@@ -141,7 +136,7 @@ pub async fn change_wallet_stat_after_validation<'a>(
         Ok(record) => {
             let new_value = record.value + amount;
             let result = sqlx::query(
-                format!("UPDATE wallet SET {} = ? WHERE id = ? AND {} = ?", database_column, database_column).as_str())
+                "UPDATE wallet SET money = ? WHERE id = ? AND money = ?")
                 .bind(new_value)
                 .bind(record.id)
                 .bind(record.value)
@@ -152,11 +147,6 @@ pub async fn change_wallet_stat_after_validation<'a>(
             }
 
             update_wallet_post(ctx, record.id).await;
-            let action = if database_column == "money" {
-                emoji::POKE_COIN
-            } else {
-                database_column
-            };
             let added_or_removed: &str;
             let to_or_from: &str;
             if amount > 0 {
@@ -169,7 +159,7 @@ pub async fn change_wallet_stat_after_validation<'a>(
 
             log_action(action_type,
                        LogActionArguments::triggered_by_user(ctx),
-                       format!("{} {} {} {} {}", added_or_removed, amount.abs(), action, to_or_from, record.name).as_str()).await
+                       format!("{} {} {} {} {}", added_or_removed, amount.abs(), emoji::POKE_COIN, to_or_from, record.name).as_str()).await
         }
         Err(_) => {
             send_error(ctx, format!("Unable to find a wallet named {}.\n**Internal cache must be out of date. Please let me know if this ever happens.**", wallet.name).as_str()).await

@@ -15,6 +15,7 @@ use crate::shared::errors::ValidationError;
 use crate::shared::game_data::PokemonApiId;
 use serenity::all::User;
 use serenity::prelude::Mentionable;
+use sqlx::AssertSqlSafe;
 
 /// Update character data. All arguments are optional.
 #[allow(clippy::too_many_arguments)]
@@ -181,12 +182,14 @@ You can't (and probably also don't really want to) edit a character's species an
 
     if let Some(tera_type) = tera_type {
         if let Some(tera_count) = tera_count {
-            let column = tera_type.get_tera_unlocked_column();
-            sqlx::query(&format!("UPDATE character SET {} = ? WHERE id = ?", column))
-                .bind(tera_count)
-                .bind(character.id)
-                .execute(&ctx.data().database)
-                .await?;
+            sqlx::query(AssertSqlSafe(format!(
+                "UPDATE character SET {} = ? WHERE id = ?",
+                tera_type.get_tera_unlocked_column().to_column_name() // parsed from enum, safe to use
+            )))
+            .bind(tera_count)
+            .bind(character.id)
+            .execute(&ctx.data().database)
+            .await?;
         }
     }
 

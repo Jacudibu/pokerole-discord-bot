@@ -108,7 +108,9 @@ impl Pokemon {
 
 impl Pokemon {
     pub fn has_animated_sprite(&self) -> bool {
-        self.species_data.generation.has_animated_sprite() && self.regional_variant.is_none()
+        self.species_data.generation.has_animated_sprite()
+            && self.regional_variant.is_none()
+            && self.number != 561 // 561 => Sigilyph animated sprite is broken
     }
 }
 

@@ -1,4 +1,3 @@
-use log::info;
 use serenity::all::{CreateMessage, GetMessages};
 use serenity::model::user::User;
 

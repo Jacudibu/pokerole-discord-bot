@@ -13,7 +13,7 @@ pub async fn admin_intervention(
     ctx: PoiseContext<'_>,
     task: InterventionTask,
 ) -> Result<(), Error> {
-    if (ctx.author().id.get() != 197790856692891649) {
+    if ctx.author().id.get() != 197790856692891649 {
         ctx.say("You are not supposed to use this command.").await?;
 
         // TODO: send_error_to_log_channel code duplication // FIXME by extracting it into shared with serenitycontext as arg

@@ -4,10 +4,13 @@ use crate::shared::action_log::{ActionType, LogActionArguments};
 use crate::shared::cache::CharacterCacheItem;
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::data::Data;
-use crate::shared::enums::{MysteryDungeonRank, RegularPokemonTypes};
+use crate::shared::enums::{
+    ChangeCharacterStatDatabaseColumn, MysteryDungeonRank, RegularPokemonTypes,
+};
 use crate::shared::utility::{input_validation, level_calculations};
 use crate::shared::{PoiseContext, action_log, emoji};
 use poise::Command;
+use sqlx::AssertSqlSafe;
 
 mod character_sheet;
 mod create_character;
@@ -100,7 +103,7 @@ pub struct EntityWithNameAndNumericValue {
 
 pub async fn change_character_stat<'a>(
     ctx: &PoiseContext<'a>,
-    database_column: &str,
+    database_column: ChangeCharacterStatDatabaseColumn,
     names: &Vec<String>,
     amount: i64,
     action_type: ActionType,
@@ -122,7 +125,7 @@ pub async fn change_character_stat<'a>(
 
 pub async fn change_character_stat_after_validation<'a>(
     ctx: &PoiseContext<'a>,
-    database_column: &str,
+    database_column: ChangeCharacterStatDatabaseColumn,
     character: &CharacterCacheItem,
     amount: i64,
     action_type: &ActionType,
@@ -131,13 +134,11 @@ pub async fn change_character_stat_after_validation<'a>(
         // Replying should be handled before calling this in DoNotLog scenarios.
         ctx.defer().await?;
     }
-    let record = sqlx::query_as::<_, EntityWithNameAndNumericValue>(
-        format!(
-            "SELECT id, name, {} as value FROM character WHERE id = ?",
-            database_column
-        )
-        .as_str(),
-    )
+    // TODO: Since we only enter hardcoded strings into this method, the SQL Safety should be reflected by that type
+    let record = sqlx::query_as::<_, EntityWithNameAndNumericValue>(AssertSqlSafe(format!(
+        "SELECT id, name, {} as value FROM character WHERE id = ?",
+        database_column.to_column_name() // generated from enum, safe to use
+    )))
     .bind(character.id)
     .fetch_one(&ctx.data().database)
     .await;
@@ -146,7 +147,9 @@ pub async fn change_character_stat_after_validation<'a>(
         Ok(record) => {
             let new_value = record.value + amount;
             let result = sqlx::query(
-                format!("UPDATE character SET {} = ? WHERE id = ? AND {} = ?", database_column, database_column).as_str())
+                AssertSqlSafe(format!("UPDATE character SET {} = ? WHERE id = ? AND {} = ?",
+                                      database_column.to_column_name(), // generated from enum, safe to use
+                                      database_column.to_column_name()))) // generated from enum, safe to use
                 .bind(new_value)
                 .bind(record.id)
                 .bind(record.value)
@@ -158,27 +161,27 @@ pub async fn change_character_stat_after_validation<'a>(
 
             update_character_post_with_poise_context(ctx, record.id).await;
             let action = match database_column {
-                "money" => String::from(emoji::POKE_COIN),
-                "battle_points" => String::from(emoji::BATTLE_POINT),
-                "tera_unlocked_normal" => RegularPokemonTypes::Normal.to_string(),
-                "tera_unlocked_fighting" => RegularPokemonTypes::Fighting.to_string(),
-                "tera_unlocked_flying" => RegularPokemonTypes::Flying.to_string(),
-                "tera_unlocked_poison" => RegularPokemonTypes::Poison.to_string(),
-                "tera_unlocked_ground" => RegularPokemonTypes::Ground.to_string(),
-                "tera_unlocked_rock" => RegularPokemonTypes::Rock.to_string(),
-                "tera_unlocked_bug" => RegularPokemonTypes::Bug.to_string(),
-                "tera_unlocked_ghost" => RegularPokemonTypes::Ghost.to_string(),
-                "tera_unlocked_steel" => RegularPokemonTypes::Steel.to_string(),
-                "tera_unlocked_fire" => RegularPokemonTypes::Fire.to_string(),
-                "tera_unlocked_water" => RegularPokemonTypes::Water.to_string(),
-                "tera_unlocked_grass" => RegularPokemonTypes::Grass.to_string(),
-                "tera_unlocked_electric" => RegularPokemonTypes::Electric.to_string(),
-                "tera_unlocked_psychic" => RegularPokemonTypes::Psychic.to_string(),
-                "tera_unlocked_ice" => RegularPokemonTypes::Ice.to_string(),
-                "tera_unlocked_dragon" => RegularPokemonTypes::Dragon.to_string(),
-                "tera_unlocked_dark" => RegularPokemonTypes::Dark.to_string(),
-                "tera_unlocked_fairy" => RegularPokemonTypes::Fairy.to_string(),
-                _ => String::from(database_column)
+                ChangeCharacterStatDatabaseColumn::Money => String::from(emoji::POKE_COIN),
+                ChangeCharacterStatDatabaseColumn::BattlePoints => String::from(emoji::BATTLE_POINT),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedNormal => RegularPokemonTypes::Normal.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedFighting => RegularPokemonTypes::Fighting.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedFlying => RegularPokemonTypes::Flying.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedPoison => RegularPokemonTypes::Poison.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedGround => RegularPokemonTypes::Ground.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedRock => RegularPokemonTypes::Rock.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedBug => RegularPokemonTypes::Bug.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedGhost => RegularPokemonTypes::Ghost.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedSteel => RegularPokemonTypes::Steel.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedFire => RegularPokemonTypes::Fire.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedWater => RegularPokemonTypes::Water.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedGrass => RegularPokemonTypes::Grass.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedElectric => RegularPokemonTypes::Electric.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedPsychic => RegularPokemonTypes::Psychic.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedIce => RegularPokemonTypes::Ice.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedDragon => RegularPokemonTypes::Dragon.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedDark => RegularPokemonTypes::Dark.to_string(),
+                ChangeCharacterStatDatabaseColumn::TeraUnlockedFairy => RegularPokemonTypes::Fairy.to_string(),
+                _ => database_column.to_column_name().to_string()
             };
             let added_or_removed: &str;
             let to_or_from: &str;
@@ -186,7 +189,7 @@ pub async fn change_character_stat_after_validation<'a>(
                 added_or_removed = "Added";
                 to_or_from = "to";
 
-                if database_column == "experience" {
+                if database_column == ChangeCharacterStatDatabaseColumn::Experience {
                     let old_level = level_calculations::calculate_level_from_experience(record.value);
                     let new_level = level_calculations::calculate_level_from_experience(record.value + amount);
                     if new_level > old_level {

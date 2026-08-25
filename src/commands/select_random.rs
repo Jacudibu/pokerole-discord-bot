@@ -1,6 +1,6 @@
 use crate::commands::Error;
 use crate::shared::PoiseContext;
-use rand::Rng;
+use rand::RngExt;
 
 /// Get randomized targets from a comma separated list of targets.
 #[poise::command(slash_command)]

@@ -1,5 +1,5 @@
 use rand::seq::IteratorRandom;
-use rand::{Rng, rng};
+use rand::{RngExt, rng};
 
 use crate::commands::autocompletion::autocomplete_pokemon;
 use crate::commands::{Error, pokemon_from_autocomplete_string};
@@ -160,7 +160,7 @@ impl EncounterMon {
             .map(|x| x.name.clone());
 
         let move_count = result.insight + 2;
-        result.moves = available_moves.choose_multiple(&mut rng, move_count as usize);
+        result.moves = available_moves.sample(&mut rng, move_count as usize);
 
         result
     }

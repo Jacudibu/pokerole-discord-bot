@@ -6,6 +6,7 @@ use crate::commands::{
 };
 use crate::shared::action_log::ActionType;
 use crate::shared::cache::CharacterCacheItem;
+use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
 use crate::shared::errors::ValidationError;
 use crate::shared::{PoiseContext, emoji};
 
@@ -30,7 +31,7 @@ async fn transfer_money_between_characters<'a>(
     // For now, it should be fine if we only subtract the money - people are way more likely to complain in that case. :'D
     if let Ok(_) = change_character_stat_after_validation(
         ctx,
-        "money",
+        ChangeCharacterStatDatabaseColumn::Money,
         &giver,
         -amount,
         &ActionType::TradeOutgoing,
@@ -39,7 +40,7 @@ async fn transfer_money_between_characters<'a>(
     {
         if let Ok(_) = change_character_stat_after_validation(
             ctx,
-            "money",
+            ChangeCharacterStatDatabaseColumn::Money,
             &receiver,
             amount,
             &ActionType::TradeIncoming,
@@ -56,8 +57,14 @@ async fn transfer_money_between_characters<'a>(
             .await?;
         } else {
             // TODO: The undo might fail.
-            change_character_stat_after_validation(ctx, "money", &giver, amount, &ActionType::Undo)
-                .await?;
+            change_character_stat_after_validation(
+                ctx,
+                ChangeCharacterStatDatabaseColumn::Money,
+                &giver,
+                amount,
+                &ActionType::Undo,
+            )
+            .await?;
         }
     }
 

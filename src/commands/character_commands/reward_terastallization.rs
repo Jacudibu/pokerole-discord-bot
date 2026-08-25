@@ -56,26 +56,7 @@ async fn handle_unlock<'a>(
     tera_type: RegularPokemonTypes,
     names: &Vec<String>,
 ) -> Result<Vec<CharacterCacheItem>, CommandInvocationError> {
-    let tera_unlocked_column = match tera_type {
-        RegularPokemonTypes::Normal => "tera_unlocked_normal",
-        RegularPokemonTypes::Fighting => "tera_unlocked_fighting",
-        RegularPokemonTypes::Flying => "tera_unlocked_flying",
-        RegularPokemonTypes::Poison => "tera_unlocked_poison",
-        RegularPokemonTypes::Ground => "tera_unlocked_ground",
-        RegularPokemonTypes::Rock => "tera_unlocked_rock",
-        RegularPokemonTypes::Bug => "tera_unlocked_bug",
-        RegularPokemonTypes::Ghost => "tera_unlocked_ghost",
-        RegularPokemonTypes::Steel => "tera_unlocked_steel",
-        RegularPokemonTypes::Fire => "tera_unlocked_fire",
-        RegularPokemonTypes::Water => "tera_unlocked_water",
-        RegularPokemonTypes::Grass => "tera_unlocked_grass",
-        RegularPokemonTypes::Electric => "tera_unlocked_electric",
-        RegularPokemonTypes::Psychic => "tera_unlocked_psychic",
-        RegularPokemonTypes::Ice => "tera_unlocked_ice",
-        RegularPokemonTypes::Dragon => "tera_unlocked_dragon",
-        RegularPokemonTypes::Dark => "tera_unlocked_dark",
-        RegularPokemonTypes::Fairy => "tera_unlocked_fairy",
-    };
+    let tera_unlocked_column = tera_type.get_tera_unlocked_column();
 
     match change_character_stat(
         ctx,

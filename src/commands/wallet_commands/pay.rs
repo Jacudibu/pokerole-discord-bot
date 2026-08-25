@@ -8,6 +8,7 @@ use crate::commands::{
 };
 use crate::shared::action_log::ActionType;
 use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
+use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
 use crate::shared::{PoiseContext, emoji};
 
 async fn transfer_money_from_character_to_wallet<'a>(
@@ -23,21 +24,16 @@ async fn transfer_money_from_character_to_wallet<'a>(
     // For now, it should be fine if we only subtract the money - people are way more likely to complain in that case. :'D
     if let Ok(_) = change_character_stat_after_validation(
         ctx,
-        "money",
+        ChangeCharacterStatDatabaseColumn::Money,
         &character,
         -amount,
         &ActionType::WalletPayment,
     )
     .await
     {
-        if let Ok(_) = change_wallet_stat_after_validation(
-            ctx,
-            "money",
-            &wallet,
-            amount,
-            &ActionType::WalletPayment,
-        )
-        .await
+        if let Ok(_) =
+            change_wallet_stat_after_validation(ctx, &wallet, amount, &ActionType::WalletPayment)
+                .await
         {
             ctx.say(format!(
                 "***{}** paid {} {} to **{}***!",
@@ -51,7 +47,7 @@ async fn transfer_money_from_character_to_wallet<'a>(
             // TODO: The undo might fail.
             change_character_stat_after_validation(
                 ctx,
-                "money",
+                ChangeCharacterStatDatabaseColumn::Money,
                 &character,
                 amount,
                 &ActionType::Undo,

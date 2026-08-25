@@ -6,6 +6,7 @@ use crate::shared::PoiseContext;
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::enums::RegularPokemonTypes;
 use crate::shared::errors::ValidationError;
+use sqlx::AssertSqlSafe;
 
 #[derive(sqlx::FromRow)]
 struct TeraCharge {
@@ -29,19 +30,15 @@ pub async fn use_terastallization(
     let character = find_character(ctx.data(), guild_id, &character).await?;
     ensure_user_owns_character(ctx.author(), &character)?;
 
-    let tera_used_column = tera_type.get_tera_used_column();
-    let tera_unlocked_column = tera_type.get_tera_unlocked_column();
-
-    let record = sqlx::query_as::<_, TeraCharge>(
-        format!(
-            "SELECT {} as unlocked, {} as used FROM character WHERE id = ?",
-            tera_unlocked_column, tera_used_column
-        )
-        .as_str(),
-    )
-    .bind(character.id)
-    .fetch_one(&ctx.data().database)
-    .await?;
+    let query = AssertSqlSafe(format!(
+        "SELECT {} as unlocked, {} as used FROM character WHERE id = ?",
+        tera_type.get_tera_unlocked_column().to_column_name(), // Computed from an enum, safe to use
+        tera_type.get_tera_used_column().to_column_name()      // Computed from an enum, safe to use
+    ));
+    let record = sqlx::query_as::<_, TeraCharge>(query)
+        .bind(character.id)
+        .fetch_one(&ctx.data().database)
+        .await?;
 
     if record.used >= record.unlocked {
         return Err(Box::new(ValidationError::new(&format!(
@@ -50,10 +47,10 @@ pub async fn use_terastallization(
         ))));
     }
 
-    sqlx::query(&format!(
+    sqlx::query(AssertSqlSafe(format!(
         "UPDATE character SET {} = ? WHERE id = ?",
-        tera_used_column
-    ))
+        tera_type.get_tera_used_column().to_column_name() // Computed from an enum, so safe to use
+    )))
     .bind(record.used + 1)
     .bind(character.id)
     .execute(&ctx.data().database)

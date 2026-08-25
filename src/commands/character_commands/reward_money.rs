@@ -2,6 +2,7 @@ use crate::commands::autocompletion::autocomplete_character_name;
 use crate::commands::character_commands::{build_character_list, change_character_stat};
 use crate::commands::{Error, parse_variadic_args, send_error};
 use crate::shared::action_log::ActionType;
+use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
 use crate::shared::{PoiseContext, emoji};
 
 /// Reward players with cash.
@@ -32,7 +33,15 @@ pub async fn reward_money(
         character8, character9,
     );
 
-    match change_character_stat(&ctx, "money", &args, amount as i64, ActionType::Reward).await {
+    match change_character_stat(
+        &ctx,
+        ChangeCharacterStatDatabaseColumn::Money,
+        &args,
+        amount as i64,
+        ActionType::Reward,
+    )
+    .await
+    {
         Ok(characters) => {
             ctx.say(format!(
                 "{} received {} {}!",

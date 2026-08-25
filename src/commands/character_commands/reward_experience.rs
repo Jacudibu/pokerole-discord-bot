@@ -3,6 +3,7 @@ use crate::commands::character_commands::{build_character_list, change_character
 use crate::commands::{Error, parse_variadic_args, send_error};
 use crate::shared::PoiseContext;
 use crate::shared::action_log::ActionType;
+use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
 
 /// Reward players with experience points.
 #[allow(clippy::too_many_arguments)]
@@ -32,7 +33,14 @@ pub async fn reward_experience(
         character8, character9,
     );
 
-    match change_character_stat(&ctx, "experience", &args, amount as i64, ActionType::Reward).await
+    match change_character_stat(
+        &ctx,
+        ChangeCharacterStatDatabaseColumn::Experience,
+        &args,
+        amount as i64,
+        ActionType::Reward,
+    )
+    .await
     {
         Ok(characters) => {
             ctx.say(format!(

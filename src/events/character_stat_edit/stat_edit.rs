@@ -1,16 +1,16 @@
 use std::str::FromStr;
 
+use crate::Error;
 use crate::events::character_stat_edit::{
-    create_stat_edit_overview_message, get_character_data_for_edit, CharacterDataForStatEditing,
-    StatType,
+    CharacterDataForStatEditing, StatType, create_stat_edit_overview_message,
+    get_character_data_for_edit,
 };
 use crate::events::{send_error, update_character_post};
 use crate::shared::character_stats::SingleCharacterStatType;
 use crate::shared::game_data::GameData;
 use crate::shared::utility::level_calculations;
-use crate::Error;
 use serenity::all::{ComponentInteraction, Context, EditInteractionResponse};
-use sqlx::{Pool, Sqlite};
+use sqlx::{AssertSqlSafe, Pool, Sqlite};
 
 #[rustfmt::skip]
 pub async fn handle_edit_stat_request(
@@ -214,14 +214,16 @@ async fn edit_specific_stat(
         };
     }
 
-    let _ = sqlx::query(&format!(
+    let query = AssertSqlSafe(format!(
         "UPDATE character SET {} = ? WHERE id = ?",
-        get_edit_string(stat)
-    ))
-    .bind(edited_stat.current + amount)
-    .bind(character.id)
-    .execute(database)
-    .await;
+        get_edit_string(stat) // Generated from a set of known values, safe to use
+    ));
+
+    let _ = sqlx::query(query)
+        .bind(edited_stat.current + amount)
+        .bind(character.id)
+        .execute(database)
+        .await;
 
     let edit_message = create_stat_edit_overview_message(
         ctx,

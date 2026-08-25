@@ -7,6 +7,7 @@ use crate::shared::PoiseContext;
 use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::cache::CharacterCacheItem;
 use crate::shared::character::update_character_post_with_poise_context;
+use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
 
 /// Reward players for sparring outside of quests.
 #[allow(clippy::too_many_arguments)]
@@ -165,7 +166,7 @@ async fn track_spar_for_character<'a>(
         result.participants_who_gained_exp.push(character.clone());
         let _ = change_character_stat_after_validation(
             ctx,
-            "experience",
+            ChangeCharacterStatDatabaseColumn::Experience,
             character,
             guild_settings.weekly_spar_reward,
             &ActionType::Reward,
