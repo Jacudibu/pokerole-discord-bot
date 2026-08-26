@@ -2,7 +2,7 @@ use crate::Error;
 use crate::shared::constants;
 use crate::shared::data::Data;
 use crate::shared::enums::{Gender, PokemonType, RegionalVariant};
-use crate::shared::game_data::PokemonApiId;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::pokemon::Pokemon;
 use crate::shared::utility::error_handling;
 use image::{DynamicImage, GenericImageView, ImageFormat};
@@ -51,9 +51,9 @@ pub async fn get_character_emoji(
 
     if let Ok(record) = result {
         let gender = Gender::from_phenotype(record.phenotype);
-        let api_id = PokemonApiId(record.species_api_id as u16);
-        let Some(pokemon) = data.game.base_data.pokemon_by_api_id.get(&api_id) else {
-            error_handling::log_error(context, format!("DB species ID should always be set, but was unable to find a pokemon for api_id {api_id:?}!")).await;
+        let db_id = PokemonSpeciesId(record.species_api_id as u16);
+        let Some(pokemon) = data.game.base_data.pokemon_by_database_id.get(&db_id) else {
+            error_handling::log_error(context, format!("DB species ID should always be set, but was unable to find a Pokemon for api_id {db_id:?}!")).await;
             return None;
         };
 
@@ -79,6 +79,10 @@ pub async fn get_pokemon_emoji(
     gender: &Gender,
     is_shiny: bool,
 ) -> Option<String> {
+    if pokemon.is_custom {
+        return None;
+    }
+
     let api_id = pokemon.poke_api_id.0 as i64;
     let is_female = pokemon.species_data.has_gender_differences && gender == &Gender::Female;
     let is_animated = pokemon.has_animated_sprite();
@@ -99,6 +103,10 @@ pub async fn get_application_emoji(
     database: &Pool<Sqlite>,
     pokemon: &Pokemon,
 ) -> Option<String> {
+    if pokemon.is_custom {
+        return None;
+    }
+
     let api_id = pokemon.poke_api_id.0 as i64;
     let result = sqlx::query!(
         "SELECT discord_string FROM application_emoji WHERE species_api_id = ?",
@@ -374,7 +382,7 @@ pub async fn upload_emoji_to_application(
                     &ctx,
                     CreateMessage::new().content(format!(
                         "Failed to create Application Emoji for {}: {:?}",
-                        &emoji_data.name, e
+                        emoji_data.name, e
                     )),
                 )
                 .await;
@@ -389,6 +397,10 @@ pub async fn create_application_emoji<'a>(
     database: &Pool<Sqlite>,
     pokemon: &Pokemon,
 ) -> Result<Emoji, String> {
+    if pokemon.is_custom {
+        return Err("Attempted to create an emoji for a custom Pokemon.".into());
+    }
+
     let gender = if pokemon.species_data.has_gender_differences {
         if rand::rng().random_bool(0.5) {
             Gender::Female

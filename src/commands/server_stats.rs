@@ -1,5 +1,6 @@
 use crate::commands::Error;
-use crate::shared::game_data::{GameData, PokemonApiId};
+use crate::shared::game_data::GameData;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::utility::message_splitting;
 use crate::shared::{PoiseContext, SerenityContext, emoji};
 use log::warn;
@@ -115,8 +116,8 @@ async fn count_pokemon(
     }
 
     for record in records {
-        let species_api_id = PokemonApiId(record.species_api_id as u16);
-        if let Some(pokemon) = game_data.pokemon_by_api_id.get(&species_api_id) {
+        let species_api_id = PokemonSpeciesId(record.species_api_id as u16);
+        if let Some(pokemon) = game_data.pokemon_by_database_id.get(&species_api_id) {
             message.push_str(&format!(
                 "- {}{}: {}\n",
                 emoji::get_any_pokemon_emoji_with_space(context, database, pokemon).await,

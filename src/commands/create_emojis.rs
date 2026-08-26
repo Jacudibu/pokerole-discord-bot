@@ -1,3 +1,4 @@
+use crate::Error;
 use crate::commands::autocompletion::autocomplete_pokemon;
 use crate::commands::{
     ensure_guild_exists, pokemon_from_autocomplete_string, send_ephemeral_reply, send_error,
@@ -5,8 +6,7 @@ use crate::commands::{
 use crate::shared::emoji::EmojiData;
 use crate::shared::enums::Gender;
 use crate::shared::game_data::pokemon::Pokemon;
-use crate::shared::{emoji, PoiseContext};
-use crate::Error;
+use crate::shared::{PoiseContext, emoji};
 use log::info;
 use serenity::all::{CreateAttachment, Emoji, GuildId};
 use sqlx::{Pool, Sqlite};
@@ -48,6 +48,10 @@ pub async fn create_emojis(
     #[description = "Does it glow in the dark?"] is_shiny: bool,
 ) -> Result<(), Error> {
     let pokemon = pokemon_from_autocomplete_string(&ctx, &name).await?;
+    if pokemon.is_custom {
+        let _ = send_error(&ctx, "Cannot create emojis for a custom Pokémon. Duh.").await;
+    }
+
     let created_emojis = create_emojis_for_pokemon(&ctx, pokemon, &gender, is_shiny).await;
     if created_emojis == 0 {
         let _ = send_error(&ctx, "Emojis for this pokemon already seem to exist!").await;
@@ -62,6 +66,10 @@ pub async fn create_emojis_for_pokemon<'a>(
     gender: &Gender,
     is_shiny: bool,
 ) -> u8 {
+    if pokemon.is_custom {
+        return 0;
+    }
+
     let guild_id = ctx.guild_id().expect("Emoji creation is guild_only.").get() as i64;
     let mut created_emojis = 0u8;
     if !does_emoji_exist_in_database(

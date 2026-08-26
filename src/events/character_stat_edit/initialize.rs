@@ -1,14 +1,15 @@
 use std::str::FromStr;
 
+use crate::Error;
 use crate::events::character_stat_edit::{
-    create_stat_edit_overview_message, reset_stat_edit_values, StatType,
+    StatType, create_stat_edit_overview_message, reset_stat_edit_values,
 };
 use crate::events::send_error;
 use crate::shared::character_stats::GenericCharacterStats;
 use crate::shared::enums::MysteryDungeonRank;
-use crate::shared::game_data::{GameData, PokemonApiId};
+use crate::shared::game_data::GameData;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::utility::level_calculations;
-use crate::Error;
 use serenity::all::{ComponentInteraction, Context, CreateInteractionResponse};
 use sqlx::{Pool, Sqlite};
 
@@ -55,8 +56,8 @@ async fn initialize_combat(
                 let experience = record.experience % 100;
                 let rank = MysteryDungeonRank::from_level(level as u8);
                 let pokemon = game_data
-                    .pokemon_by_api_id
-                    .get(&PokemonApiId(
+                    .pokemon_by_database_id
+                    .get(&PokemonSpeciesId(
                         record
                             .species_api_id
                             .try_into()
@@ -154,8 +155,8 @@ async fn initialize_social(
                 let experience = record.experience % 100;
                 let rank = MysteryDungeonRank::from_level(level as u8);
                 let pokemon = game_data
-                    .pokemon_by_api_id
-                    .get(&PokemonApiId(
+                    .pokemon_by_database_id
+                    .get(&PokemonSpeciesId(
                         record
                             .species_api_id
                             .try_into()

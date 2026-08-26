@@ -1,6 +1,8 @@
 use crate::shared::game_data::ability::Ability;
 use crate::shared::game_data::item::Item;
+use crate::shared::game_data::r#move::Move;
 use crate::shared::game_data::nature::Nature;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::parser::custom_data::custom_ability::CustomAbility;
 use crate::shared::game_data::parser::custom_data::custom_item::CustomItem;
 use crate::shared::game_data::parser::custom_data::custom_move::CustomMove;
@@ -15,10 +17,9 @@ use crate::shared::game_data::pokemon_api::pokemon_api_parser;
 use crate::shared::game_data::pokemon_api::pokemon_api_parser::PokemonApiData;
 use crate::shared::game_data::pokerole_data::parser::PokeroleDataBundle;
 use crate::shared::game_data::potion::Potion;
-use crate::shared::game_data::r#move::Move;
 use crate::shared::game_data::status_effect::StatusEffect;
 use crate::shared::game_data::weather::Weather;
-use crate::shared::game_data::{pokerole_data, GameData, MultiSourceGameData, PokemonApiId};
+use crate::shared::game_data::{GameData, MultiSourceGameData, pokerole_data};
 use log::{error, warn};
 use std::collections::HashMap;
 use std::path::Path;
@@ -46,7 +47,7 @@ pub async fn parse_data() -> MultiSourceGameData {
     let (ability_names, ability_hash_map) =
         parse_abilities(&pokerole_data, custom_base_data.abilities);
     let (weather_names, weather_hash_map) = parse_weather(custom_base_data.weather);
-    let (pokemon_names, pokemon_hash_map, pokemon_by_api_id_hash_map) = parse_pokemon(
+    let (pokemon_names, pokemon_hash_map, pokemon_by_database_id_hash_map) = parse_pokemon(
         &pokemon_api_data,
         &pokerole_data,
         custom_base_data.pokemon,
@@ -71,7 +72,7 @@ pub async fn parse_data() -> MultiSourceGameData {
         natures: nature_hash_map,
         nature_names,
         pokemon: pokemon_hash_map,
-        pokemon_by_api_id: pokemon_by_api_id_hash_map,
+        pokemon_by_database_id: pokemon_by_database_id_hash_map,
         pokemon_names,
         status_effects: status_hash_map,
         status_effects_names: status_names,
@@ -153,11 +154,11 @@ fn parse_pokemon(
 ) -> (
     Vec<String>,
     HashMap<String, Pokemon>,
-    HashMap<PokemonApiId, Pokemon>,
+    HashMap<PokemonSpeciesId, Pokemon>,
 ) {
     let mut pokemon_names = Vec::default();
     let mut parsed_pokemon = Vec::default();
-    let mut learnable_moves_by_api_id: HashMap<PokemonApiId, LearnablePokemonMoves> =
+    let mut learnable_moves_by_api_id: HashMap<PokemonSpeciesId, LearnablePokemonMoves> =
         HashMap::default();
 
     for x in &pokerole_data.pokemon {
@@ -176,7 +177,7 @@ fn parse_pokemon(
         pokemon_names.push(x.name.clone());
 
         let pokemon = Pokemon::from_pokerole_data(x, pokemon_api_data);
-        learnable_moves_by_api_id.insert(pokemon.poke_api_id, pokemon.moves.clone());
+        learnable_moves_by_api_id.insert(pokemon.species_id, pokemon.moves.clone());
         parsed_pokemon.push(pokemon);
     }
 
@@ -187,10 +188,10 @@ fn parse_pokemon(
                     pokemon_names.push(x.name);
                 }
 
-                learnable_moves_by_api_id.insert(pokemon.poke_api_id, pokemon.moves.clone());
+                learnable_moves_by_api_id.insert(pokemon.species_id, pokemon.moves.clone());
                 parsed_pokemon.push(pokemon);
             }
-            Err(e) => issues.handle_issue(format!("Unable to parse pokemon {}: {e}", x.name)),
+            Err(e) => issues.handle_issue(format!("Unable to parse Pokémon {}: {e}", x.name)),
         }
     }
 
@@ -208,7 +209,7 @@ fn parse_pokemon(
             }
         }
 
-        learnable_moves_by_api_id.insert(x.poke_api_id, x.moves.clone());
+        learnable_moves_by_api_id.insert(x.species_id, x.moves.clone());
     }
 
     let mut pokemon_hash_map = HashMap::default();
@@ -216,9 +217,10 @@ fn parse_pokemon(
         pokemon_hash_map.insert(x.name.to_lowercase(), x.clone());
     }
 
-    let mut pokemon_by_api_id_hash_map: HashMap<PokemonApiId, Pokemon> = HashMap::default();
+    let mut pokemon_by_database_id_hash_map: HashMap<PokemonSpeciesId, Pokemon> =
+        HashMap::default();
     for x in parsed_pokemon {
-        if let Some(already_added_poke) = pokemon_by_api_id_hash_map.get(&x.poke_api_id) {
+        if let Some(already_added_poke) = pokemon_by_database_id_hash_map.get(&x.species_id) {
             if x.data_source != DataSource::Custom
                 && !x.name.starts_with("Rotom")
                 && (already_added_poke.api_issue.is_none()
@@ -227,16 +229,20 @@ fn parse_pokemon(
                 error!(
                     "Duplicate IDs discovered: {}({}) <-> {}({})",
                     &already_added_poke.name,
-                    &already_added_poke.poke_api_id.0,
+                    &already_added_poke.species_id.0,
                     &x.name,
                     &x.poke_api_id.0
                 );
             }
         }
-        pokemon_by_api_id_hash_map.insert(x.poke_api_id, x);
+        pokemon_by_database_id_hash_map.insert(x.species_id, x);
     }
 
-    (pokemon_names, pokemon_hash_map, pokemon_by_api_id_hash_map)
+    (
+        pokemon_names,
+        pokemon_hash_map,
+        pokemon_by_database_id_hash_map,
+    )
 }
 
 fn parse_moves(

@@ -12,7 +12,7 @@ use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::enums::{Gender, RegularPokemonTypes};
 use crate::shared::errors::ValidationError;
-use crate::shared::game_data::PokemonApiId;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use serenity::all::User;
 use serenity::prelude::Mentionable;
 use sqlx::AssertSqlSafe;
@@ -73,14 +73,14 @@ You can't (and probably also don't really want to) edit a character's species an
     let mut reset_species_override = false;
     let species = if let Some(species) = species {
         let species = pokemon_from_autocomplete_string(&ctx, &species).await?;
-        if species.poke_api_id.0 as i64 != record.species_api_id {
+        if species.species_id.0 as i64 != record.species_api_id {
             action_log.push(format!("species to {}", species.name));
             should_stats_be_reset = record.species_override_for_stats.is_none();
         }
 
         create_emojis = true;
         if let Some(existing_species_override) = record.species_override_for_stats {
-            if existing_species_override == species.poke_api_id.0 as i64 {
+            if existing_species_override == species.species_id.0 as i64 {
                 reset_species_override = true;
                 should_stats_be_reset = false;
             }
@@ -92,8 +92,8 @@ You can't (and probably also don't really want to) edit a character's species an
             .game
             .get_by_context(&ctx)
             .await
-            .pokemon_by_api_id
-            .get(&PokemonApiId(record.species_api_id as u16))
+            .pokemon_by_database_id
+            .get(&PokemonSpeciesId(record.species_api_id as u16))
             .expect("Species IDs in database should always be valid!")
     };
 
@@ -101,10 +101,10 @@ You can't (and probably also don't really want to) edit a character's species an
         species_override_for_stats
     {
         let species = pokemon_from_autocomplete_string(&ctx, &species_override_for_stats).await?;
-        if species.poke_api_id.0 as i64 != record.species_api_id {
+        if species.species_id.0 as i64 != record.species_api_id {
             action_log.push(format!("species stat override to {}", species.name));
             should_stats_be_reset = true;
-            Some(species.poke_api_id.0 as i64)
+            Some(species.species_id.0 as i64)
         } else {
             action_log.push(String::from("removed species stat override"));
             None
@@ -171,7 +171,7 @@ You can't (and probably also don't really want to) edit a character's species an
     sqlx::query!(
         "UPDATE character SET name = ?, species_api_id = ?, species_override_for_stats = ?, is_shiny = ?, user_id = ? WHERE id = ?",
         name,
-        species.poke_api_id.0,
+        species.species_id.0,
         species_override_for_stats,
         is_shiny,
         user_id,

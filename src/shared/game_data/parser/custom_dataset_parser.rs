@@ -69,8 +69,8 @@ pub fn parse_custom(
     for x in custom.pokemon {
         match Pokemon::from_custom_data(&x, pokemon_api_data) {
             Ok(pokemon) => {
-                data.pokemon_by_api_id
-                    .insert(pokemon.poke_api_id, pokemon.clone());
+                data.pokemon_by_database_id
+                    .insert(pokemon.species_id, pokemon.clone());
                 if data
                     .pokemon
                     .insert(x.name.to_lowercase(), pokemon)

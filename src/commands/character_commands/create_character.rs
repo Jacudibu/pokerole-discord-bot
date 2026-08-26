@@ -157,7 +157,7 @@ async fn execute(
         creation_date,
         exp,
         money,
-        pokemon.poke_api_id.0,
+        pokemon.species_id.0,
         is_shiny,
         phenotype,
         mon.strength.min,

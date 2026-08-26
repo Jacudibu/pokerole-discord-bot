@@ -1,5 +1,6 @@
 use crate::Error;
 use crate::shared::data::Data;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::parser::issue_handler::IssueStorage;
 pub use crate::shared::game_data::pokemon_api::PokemonApiId;
 use serenity::all::{ComponentInteraction, GuildId, UserId};
@@ -42,7 +43,7 @@ pub struct GameData {
     pub natures: HashMap<String, nature::Nature>,
     pub nature_names: Vec<String>,
     pub pokemon: HashMap<String, pokemon::Pokemon>,
-    pub pokemon_by_api_id: HashMap<PokemonApiId, pokemon::Pokemon>,
+    pub pokemon_by_database_id: HashMap<PokemonSpeciesId, pokemon::Pokemon>,
     pub pokemon_names: Vec<String>,
     pub status_effects: HashMap<String, status_effect::StatusEffect>,
     pub status_effects_names: Vec<String>,

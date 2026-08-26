@@ -1,5 +1,6 @@
+use crate::shared::game_data::GameData;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::pokemon::Pokemon;
-use crate::shared::game_data::{GameData, PokemonApiId};
 
 pub fn calculate_available_combat_points(level: i64) -> i64 {
     level + 3
@@ -15,8 +16,8 @@ pub fn get_usual_evolution_stage_for_level<'a>(
     stat_override: Option<i64>,
 ) -> &'a Pokemon {
     if let Some(stat_override) = stat_override {
-        let api_id = PokemonApiId(stat_override as u16);
-        return game_data.pokemon_by_api_id.get(&api_id).unwrap();
+        let api_id = PokemonSpeciesId(stat_override as u16);
+        return game_data.pokemon_by_database_id.get(&api_id).unwrap();
     }
 
     if pokemon.evolves_from.is_none() {
@@ -29,7 +30,7 @@ pub fn get_usual_evolution_stage_for_level<'a>(
     }
 
     let pre_evolution = game_data
-        .pokemon_by_api_id
+        .pokemon_by_database_id
         .get(&evolves_from)
         .expect("Pre-Evolutions should be implemented!");
 
@@ -49,7 +50,7 @@ pub fn get_usual_evolution_stage_for_level<'a>(
 
     // Confirmed first stage stats
     game_data
-        .pokemon_by_api_id
+        .pokemon_by_database_id
         .get(&pre_evolution.evolves_from.unwrap())
         .expect("Pre-Evolutions should be implemented!")
 }

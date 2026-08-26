@@ -2,6 +2,7 @@ use crate::shared::emoji;
 use crate::shared::enums::{MysteryDungeonRank, PokemonGeneration, RegionalVariant, Stat};
 use crate::shared::errors::DataParsingError;
 use crate::shared::game_data::enums::poke_role_rank::PokeRoleRank;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::parser::custom_data::custom_pokemon::{
     CustomPokemon, CustomPokemonMoves,
 };
@@ -57,10 +58,14 @@ pub enum DataSource {
 pub struct Pokemon {
     pub number: u16,
     pub poke_api_id: PokemonApiId,
+    /// For regular Pokémon, this is just the [poke_api_id].
+    /// Custom Pokémon should have a custom database_id defined in their dataset.
+    pub species_id: PokemonSpeciesId,
+    pub is_custom: bool,
     pub data_source: DataSource,
     pub species_data: PokemonSpeciesData,
     pub regional_variant: Option<RegionalVariant>,
-    pub evolves_from: Option<PokemonApiId>,
+    pub evolves_from: Option<PokemonSpeciesId>,
     pub api_issue: Option<ApiIssueType>,
     pub name: String,
     pub types: PokemonTypes,
@@ -470,7 +475,7 @@ impl Pokemon {
             ),
             Some(api_data) => (
                 PokemonApiId(api_data.pokemon_id.0),
-                api_data.evolves_from,
+                api_data.evolves_from.map(|x| PokemonSpeciesId(x.0)),
                 PokemonAbilities::from(&api_data.abilities),
                 PokemonTypes {
                     type1: api_data.type1,
@@ -482,6 +487,8 @@ impl Pokemon {
         Pokemon {
             number: raw.number,
             poke_api_id: api_id,
+            species_id: PokemonSpeciesId(api_id.0),
+            is_custom: false,
             data_source: DataSource::PokeRole,
             name: raw.name.clone(),
             species_data: PokemonSpeciesData::from_option(&api_option),
@@ -596,15 +603,35 @@ impl Pokemon {
             api_data.type2
         };
 
+        let (is_custom, database_id) = if let Some(custom_id) = raw.species_id {
+            if custom_id.0 < 50000 {
+                return Err(DataParsingError::from("Custom ID is smaller than 50.000."));
+            }
+
+            (true, custom_id)
+        } else {
+            (false, PokemonSpeciesId(api_data.pokemon_id.0))
+        };
+
+        let evolves_from = raw.evolves_from_override.or_else(|| {
+            if raw.species_id.is_some() {
+                None
+            } else {
+                api_data.evolves_from.map(|x| PokemonSpeciesId(x.0))
+            }
+        });
+
         Ok(Pokemon {
             number: raw.number,
             poke_api_id: PokemonApiId(api_data.pokemon_id.0),
+            species_id: database_id,
+            is_custom,
             data_source: DataSource::Custom,
             name: raw.name.clone(),
             species_data: PokemonSpeciesData::from(api_data),
             regional_variant,
             api_issue,
-            evolves_from: raw.evolves_from_override.or(api_data.evolves_from),
+            evolves_from,
             types: PokemonTypes { type1, type2 },
             base_hp: raw.base_hp,
             strength: PokemonStat::from_str(&raw.strength)?,

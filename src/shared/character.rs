@@ -2,7 +2,8 @@ use crate::commands::BuildUpdatedStatMessageStringResult;
 use crate::shared::character_stats::GenericCharacterStats;
 use crate::shared::data::Data;
 use crate::shared::enums::{Gender, MysteryDungeonRank, RegularPokemonTypes};
-use crate::shared::game_data::{GameData, PokemonApiId};
+use crate::shared::game_data::GameData;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::utility::{error_handling, level_calculations};
 use crate::shared::{PoiseContext, SerenityContext, constants, emoji};
 use serenity::all::{
@@ -32,8 +33,8 @@ pub async fn build_character_string(
             let experience = level_calculations::calculate_current_experience(record.experience);
             let rank = MysteryDungeonRank::from_level(level as u8);
             let pokemon = game_data
-                .pokemon_by_api_id
-                .get(&PokemonApiId(
+                .pokemon_by_database_id
+                .get(&PokemonSpeciesId(
                     record
                         .species_api_id
                         .try_into()
@@ -54,8 +55,8 @@ pub async fn build_character_string(
             let species_override_for_stats =
                 if let Some(species_override_for_stats) = record.species_override_for_stats {
                     let species_override_for_stats = game_data
-                        .pokemon_by_api_id
-                        .get(&PokemonApiId(species_override_for_stats as u16))?;
+                        .pokemon_by_database_id
+                        .get(&PokemonSpeciesId(species_override_for_stats as u16))?;
 
                     format!(
                         " | [Override: Using base stats for {}]",

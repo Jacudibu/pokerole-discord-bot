@@ -4,11 +4,11 @@ use tokio::join;
 use crate::commands::Error;
 use crate::shared::data::Data;
 use crate::shared::errors::DatabaseError;
-use crate::shared::game_data::PokemonApiId;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::utility::channel_id_ext::ChannelIdExt;
 use crate::shared::utility::message_splitting::split_long_messages;
 use crate::shared::utility::{error_handling, level_calculations};
-use crate::shared::{emoji, PoiseContext};
+use crate::shared::{PoiseContext, emoji};
 
 /// Display Stats for a player
 #[poise::command(slash_command, guild_only)]
@@ -109,13 +109,13 @@ async fn build_reply(
         let current_exp = level_calculations::calculate_current_experience(character.experience);
 
         let channel_id = ChannelId::new(character.stat_channel_id as u64);
-        let api_id = PokemonApiId(character.species_api_id as u16);
+        let db_id = PokemonSpeciesId(character.species_api_id as u16);
 
-        let Some(pokemon) = data.game.base_data.pokemon_by_api_id.get(&api_id) else {
+        let Some(pokemon) = data.game.base_data.pokemon_by_database_id.get(&db_id) else {
             error_handling::log_error(ctx, format!(
                 "Database values should always be valid, but couldn't find an API entry for character with id {:?} and poke_api id {:?}",
                 user_in_guild.user.id,
-                api_id
+                db_id
             )).await;
 
             continue;

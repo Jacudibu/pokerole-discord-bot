@@ -1,4 +1,5 @@
 use crate::shared::enums::{PokemonType, RegionalVariant};
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::pokemon_api::PokemonApiId;
 use serde::Deserialize;
 
@@ -11,12 +12,29 @@ pub struct CustomPokemon {
     /// Usually auto-detectable if the name is the same and no different forms (Alola etc.) exist.
     pub api_id: Option<PokemonApiId>,
 
+    /// Each character currently stores the [api_id] assigned to the Pokémon it represents in the database.
+    /// Now, what if we want a custom Pokémon? We'll need to define our own species ID.
+    /// # !!! This is a footgun !!!
+    /// - Only set this if you want to create a fully custom Pokémon. Otherwise, it will already default to the [api_id].
+    /// - You must also set [api_id] to base it off of an existing Pokémon for TMs and Egg moves.
+    ///   You can override everything else yourself, but this is a mandatory step in the parsing process.
+    /// - In order to avoid conflicts, the value should be somewhere in between 50.000 and 60.000.
+    ///   PokeAPI currently goes up to 13.000. Should last us another 20 years before we run into a problem.
+    ///   The bot will refuse to parse values below 50k, the underlying u16::MAX value is 65.535.
+    /// - It needs to be unique per server.
+    ///   The parser will throw an error if there are conflicts...
+    ///   However, one of the conflicting mons will always end up in the bot.
+    ///   At that point weird things are already bound to happen to affected characters if it is the wrong one.
+    /// - Once a character has been created for this custom Pokémon, this value should never change again.
+    pub species_id: Option<PokemonSpeciesId>,
+
     /// The [RegionalVariant] of this Pokémon, eg. Alola or Galar.
     pub variant: Option<RegionalVariant>,
 
     /// Can be used to specify an evolution path.
-    /// Required for mons that only evolve from certain regional variants.
-    pub evolves_from_override: Option<PokemonApiId>,
+    /// Required for mons that only evolve from certain regional variants or for custom creations.
+    /// If you are creating a fully custom Pokémon and want it to evolve from something, this must be set!
+    pub evolves_from_override: Option<PokemonSpeciesId>,
 
     /// The name of this little critter. This will also be how it's found in the bot later.
     pub name: String,

@@ -1,10 +1,11 @@
+use crate::Error;
 use crate::events::send_error;
 use crate::shared::character_stats::GenericCharacterStats;
 use crate::shared::emoji;
 use crate::shared::enums::{Gender, MysteryDungeonRank};
-use crate::shared::game_data::{GameData, PokemonApiId};
+use crate::shared::game_data::GameData;
+use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::utility::level_calculations;
-use crate::Error;
 use serenity::all::{
     ButtonStyle, ComponentInteraction, CreateActionRow, CreateInteractionResponseMessage,
     EditInteractionResponse, EditMessage, ReactionType,
@@ -199,8 +200,8 @@ async fn get_character_data_for_edit(
     let level = level_calculations::calculate_level_from_experience(record.experience);
     let rank = MysteryDungeonRank::from_level(level as u8);
     let pokemon = game_data
-        .pokemon_by_api_id
-        .get(&PokemonApiId(
+        .pokemon_by_database_id
+        .get(&PokemonSpeciesId(
             record
                 .species_api_id
                 .try_into()
