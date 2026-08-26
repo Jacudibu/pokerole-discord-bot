@@ -33,7 +33,8 @@ pub struct CustomPokemon {
 
     /// Can be used to specify an evolution path.
     /// Required for mons that only evolve from certain regional variants or for custom creations.
-    /// If you are creating a fully custom Pokémon and want it to evolve from something, this must be set!
+    /// **If you are creating a fully custom Pokémon and want it to evolve from something, this must be set!**
+    /// You may refer the [species_id] of another custom Pokémon here.
     pub evolves_from_override: Option<PokemonSpeciesId>,
 
     /// The name of this little critter. This will also be how it's found in the bot later.
@@ -48,6 +49,19 @@ pub struct CustomPokemon {
     /// Custom secondary typing.
     /// [type1_override] must be set as well if this is set. Leave empty if you want a monotype.
     pub type2_override: Option<PokemonType>,
+
+    /// Override the ability of this Pokémon.
+    /// Note that setting this will unset *all* default abilities on it.
+    /// You will need to set [ability2_override] and [ability_hidden_override] as well to have them show up.
+    pub ability1_override: Option<String>,
+
+    /// Override the second ability of this Pokémon.
+    /// Only use together with [ability1_override]. You need to set all of them manually.
+    pub ability2_override: Option<String>,
+
+    /// Override the hidden ability of this Pokémon.
+    /// Only use together with [ability1_override]. You need to set all of them manually.
+    pub ability_hidden_override: Option<String>,
 
     /// The Strength stat jof this critter, following the format "min/max".
     pub strength: String,

@@ -603,6 +603,17 @@ impl Pokemon {
             api_data.type2
         };
 
+        let abilities = if let Some(ability1) = &raw.ability1_override {
+            PokemonAbilities {
+                ability1: ability1.clone(),
+                ability2: raw.ability2_override.clone(),
+                hidden_ability: raw.ability_hidden_override.clone(),
+                event_abilities: None,
+            }
+        } else {
+            PokemonAbilities::from(&api_data.abilities)
+        };
+
         let (is_custom, database_id) = if let Some(custom_id) = raw.species_id {
             if custom_id.0 < 50000 {
                 return Err(DataParsingError::from("Custom ID is smaller than 50.000."));
@@ -639,7 +650,7 @@ impl Pokemon {
             vitality: PokemonStat::from_str(&raw.vitality)?,
             special: PokemonStat::from_str(&raw.special)?,
             insight: PokemonStat::from_str(&raw.insight)?,
-            abilities: PokemonAbilities::from(&api_data.abilities),
+            abilities,
             height: api_data.height.clone(),
             weight: api_data.weight.clone(),
             moves,
