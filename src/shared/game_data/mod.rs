@@ -2,7 +2,6 @@ use crate::Error;
 use crate::shared::data::Data;
 use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::parser::issue_handler::IssueStorage;
-pub use crate::shared::game_data::pokemon_api::PokemonApiId;
 use serenity::all::{ComponentInteraction, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 use std::collections::HashMap;

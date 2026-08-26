@@ -40,6 +40,12 @@ pub struct CustomPokemon {
     /// The name of this little critter. This will also be how it's found in the bot later.
     pub name: String,
 
+    /// By default, the official Weight is polled through PokeAPI, but you can override it here.
+    pub weight_override_in_kilograms: Option<f32>,
+
+    /// By default, the official Height is polled through PokeAPI, but you can override it here.
+    pub height_override_in_meters: Option<f32>,
+
     /// The base HP at level 1 with no stat point investment.
     pub base_hp: u8,
 

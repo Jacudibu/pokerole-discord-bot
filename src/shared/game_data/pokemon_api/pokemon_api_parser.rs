@@ -258,14 +258,8 @@ pub fn parse_pokemon_api(path: String) -> HashMap<String, PokemonApiData> {
                     &form_id_to_pokemon_form,
                 ),
                 has_gender_differences: species.has_gender_differences > 0,
-                height: Height {
-                    meters: x.height as f32 / 10.0,
-                    feet: x.height as f32 / 10.0 * 3.28084,
-                },
-                weight: Weight {
-                    kilograms: x.weight as f32 / 10.0,
-                    pounds: x.weight as f32 / 10.0 * 2.20462,
-                },
+                height: Height::from_meters(x.height as f32 / 10.0),
+                weight: Weight::from_kilograms(x.weight as f32 / 10.0),
                 type1: pokemon_id_to_pokemon_type1.get(&x.id).expect("").to_owned(),
                 type2: pokemon_id_to_pokemon_type2.get(&x.id).copied(),
                 abilities,

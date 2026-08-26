@@ -632,6 +632,18 @@ impl Pokemon {
             }
         });
 
+        let height = if let Some(height) = raw.height_override_in_meters {
+            Height::from_meters(height)
+        } else {
+            api_data.height.clone()
+        };
+
+        let weight = if let Some(weight) = raw.weight_override_in_kilograms {
+            Weight::from_kilograms(weight)
+        } else {
+            api_data.weight.clone()
+        };
+
         Ok(Pokemon {
             number: raw.number,
             poke_api_id: PokemonApiId(api_data.pokemon_id.0),
@@ -651,8 +663,8 @@ impl Pokemon {
             special: PokemonStat::from_str(&raw.special)?,
             insight: PokemonStat::from_str(&raw.insight)?,
             abilities,
-            height: api_data.height.clone(),
-            weight: api_data.weight.clone(),
+            height,
+            weight,
             moves,
         })
     }
@@ -765,6 +777,13 @@ impl fmt::Display for Height {
 }
 
 impl Height {
+    pub fn from_meters(meters: f32) -> Self {
+        Self {
+            meters,
+            feet: meters * 3.28084,
+        }
+    }
+
     pub fn scale(&self, percentage: u8) -> Height {
         Height {
             meters: self.meters * (percentage as f32 * 0.01),
@@ -787,6 +806,13 @@ impl fmt::Display for Weight {
 }
 
 impl Weight {
+    pub fn from_kilograms(kilograms: f32) -> Self {
+        Self {
+            kilograms,
+            pounds: kilograms * 2.20462,
+        }
+    }
+
     pub fn scale(&self, percentage: u8) -> Weight {
         let factor = (percentage as f32 * 0.01).powi(2);
 
