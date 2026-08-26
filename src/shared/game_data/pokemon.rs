@@ -589,6 +589,13 @@ impl Pokemon {
                 .collect(),
         );
 
+        let type1 = raw.type1_override.unwrap_or(api_data.type1);
+        let type2 = if raw.type1_override.is_some() {
+            raw.type2_override
+        } else {
+            api_data.type2
+        };
+
         Ok(Pokemon {
             number: raw.number,
             poke_api_id: PokemonApiId(api_data.pokemon_id.0),
@@ -598,10 +605,7 @@ impl Pokemon {
             regional_variant,
             api_issue,
             evolves_from: raw.evolves_from_override.or(api_data.evolves_from),
-            types: PokemonTypes {
-                type1: api_data.type1,
-                type2: api_data.type2,
-            },
+            types: PokemonTypes { type1, type2 },
             base_hp: raw.base_hp,
             strength: PokemonStat::from_str(&raw.strength)?,
             dexterity: PokemonStat::from_str(&raw.dexterity)?,
