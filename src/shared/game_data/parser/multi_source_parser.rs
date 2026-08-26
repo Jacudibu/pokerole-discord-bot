@@ -195,7 +195,7 @@ fn parse_pokemon(
         }
     }
 
-    parsed_pokemon.sort_by(|a, b| a.poke_api_id.0.cmp(&b.poke_api_id.0));
+    parsed_pokemon.sort_by(|a, b| a.species_id.0.cmp(&b.species_id.0));
     for x in &mut parsed_pokemon {
         if let Some(pre_evo_id) = x.evolves_from {
             let opt = learnable_moves_by_api_id.get(&pre_evo_id);
@@ -227,11 +227,11 @@ fn parse_pokemon(
                     || already_added_poke.api_issue.unwrap() != ApiIssueType::IsLegendary)
             {
                 error!(
-                    "Duplicate IDs discovered: {}({}) <-> {}({})",
+                    "Duplicate Species IDs discovered: {}({}) <-> {}({})",
                     &already_added_poke.name,
                     &already_added_poke.species_id.0,
                     &x.name,
-                    &x.poke_api_id.0
+                    &x.species_id.0
                 );
             }
         }
