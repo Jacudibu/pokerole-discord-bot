@@ -5,11 +5,13 @@ use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
 pub struct CustomPokemon {
-    /// The Pokedex number of this Pokemon.
-    pub number: u16,
+    /// The Pokédex number of this Pokémon.
+    /// Can be left empty for fully custom Pokémon. There is no logic bound to it besides displaying it in stat sheets.
+    pub number: Option<u16>,
 
     /// The ID this Pokémon has within the PokeAPI.
     /// Usually auto-detectable if the name is the same and no different forms (Alola etc.) exist.
+    /// Can be left empty if you are creating a fully custom Pokémon that should not be based on something else.
     pub api_id: Option<PokemonApiId>,
 
     /// Each character currently stores the [api_id] assigned to the Pokémon it represents in the database.

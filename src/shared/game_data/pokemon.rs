@@ -56,7 +56,7 @@ pub enum DataSource {
 
 #[derive(Debug, Clone)]
 pub struct Pokemon {
-    pub number: u16,
+    pub number: Option<u16>,
     pub poke_api_id: PokemonApiId,
     /// For regular Pokémon, this is just the [poke_api_id].
     /// Custom Pokémon should have a custom database_id defined in their dataset.
@@ -82,6 +82,20 @@ pub struct Pokemon {
 }
 
 impl Pokemon {
+    fn header_string(&self, emoji: String) -> String {
+        let number = self.number;
+        format!(
+            "### {}{} [#{}]\n",
+            emoji,
+            self.name,
+            if let Some(number) = number {
+                number.to_string()
+            } else {
+                "???".into()
+            }
+        )
+    }
+
     pub fn add_pre_evo_moves(&mut self, pre_evo_learns: &LearnablePokemonMoves) {
         let mut was_pre_evo_move_added = false;
         for x in &pre_evo_learns.by_pokerole_rank {
@@ -109,17 +123,13 @@ impl Pokemon {
                 .sort_by(|a, b| a.name.cmp(&b.name));
         }
     }
-}
 
-impl Pokemon {
     pub fn has_animated_sprite(&self) -> bool {
         self.species_data.generation.has_animated_sprite()
             && self.regional_variant.is_none()
-            && self.number != 561 // 561 => Sigilyph animated sprite is broken
+            && self.number != Some(561) // 561 => Sigilyph animated sprite is broken
     }
-}
 
-impl Pokemon {
     pub fn build_pokedex_string(&self) -> String {
         let mut result = std::format!("## {} Pokedex Entries\n", self.name);
         for x in &self.species_data.pokedex_entries {
@@ -131,9 +141,7 @@ impl Pokemon {
         }
         result
     }
-}
 
-impl Pokemon {
     pub fn get_stat(&self, stat: &Stat) -> &PokemonStat {
         match stat {
             Stat::Strength => &self.strength,
@@ -144,11 +152,9 @@ impl Pokemon {
             _ => panic!("Unexpected stat: {}", stat),
         }
     }
-}
 
-impl Pokemon {
     pub fn build_all_learnable_moves_list(&self, emoji: String) -> impl Into<String> + Sized {
-        let mut result = std::format!("### {}{} [#{}]\n", emoji, self.name, self.number);
+        let mut result = self.header_string(emoji);
         if let Some(issue) = self.api_issue {
             if issue == ApiIssueType::FoundNothing {
                 result.push_str("\nUnable to match any species to this particular pokemon when searching for TM Moves.");
@@ -192,7 +198,7 @@ impl Pokemon {
 
 impl Pokemon {
     pub fn build_move_string(&self, emoji: String) -> impl Into<String> {
-        let mut result = std::format!("### {}{} [#{}]\n", emoji, self.name, self.number);
+        let mut result = self.header_string(emoji);
         self.filter_moves(
             &mut result,
             emoji::RANK_BRONZE,
@@ -485,7 +491,7 @@ impl Pokemon {
         };
 
         Pokemon {
-            number: raw.number,
+            number: Some(raw.number),
             poke_api_id: api_id,
             species_id: PokemonSpeciesId(api_id.0),
             is_custom: false,
@@ -695,7 +701,7 @@ impl Pokemon {
     }
 
     pub fn build_stats_string(&self, emoji: String) -> String {
-        let mut result = std::format!("### {}{} [#{}]\n", emoji, self.name, self.number);
+        let mut result = self.header_string(emoji);
         result.push_str(&std::format!("{}   |   {}\n", self.height, self.weight));
         result.push_str("**Type**: ");
         result.push_str(std::format!("{}", self.types.type1).as_str());
