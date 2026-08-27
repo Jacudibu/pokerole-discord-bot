@@ -92,9 +92,27 @@ pub struct CustomPokemon {
 
 #[derive(Debug, Deserialize)]
 pub struct CustomPokemonMoves {
+    /// Moves that should be available at PMD's bronze rank.
     pub bronze: Option<Vec<String>>,
+
+    /// Moves that should be available at PMD's silver rank.
     pub silver: Option<Vec<String>>,
+
+    /// Moves that should be available at PMD's gold rank.
     pub gold: Option<Vec<String>>,
+
+    /// Moves that should be available at PMD's platinum rank.
     pub platinum: Option<Vec<String>>,
+
+    /// Moves that should be available at PMD's diamond rank.
     pub diamond: Option<Vec<String>>,
+
+    /// Moves that should be available via TMs. Usually those are autopopulated via PokeApi.
+    pub tm: Option<Vec<String>>,
+
+    /// Moves that should be available via Tutor. Usually those are autopopulated via PokeApi.
+    pub tutor: Option<Vec<String>>,
+
+    /// Moves that should be available via Eggs. Usually those are autopopulated via PokeApi.
+    pub egg: Option<Vec<String>>,
 }

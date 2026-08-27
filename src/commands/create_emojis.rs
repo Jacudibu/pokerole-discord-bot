@@ -7,7 +7,7 @@ use crate::shared::emoji::EmojiData;
 use crate::shared::enums::Gender;
 use crate::shared::game_data::pokemon::Pokemon;
 use crate::shared::{PoiseContext, emoji};
-use log::info;
+use log::{info, warn};
 use serenity::all::{CreateAttachment, Emoji, GuildId};
 use sqlx::{Pool, Sqlite};
 
@@ -113,9 +113,14 @@ pub async fn store_emoji_in_database(
     is_shiny: bool,
     is_animated: bool,
 ) {
+    let Some(species_data) = &pokemon.species_data else {
+        warn!("Store Emoji was called for pokemon without species data (so no pokeApi))");
+        return;
+    };
+
     let guild_id = guild_id.get() as i64;
-    let api_id = pokemon.poke_api_id.0 as i64;
-    let is_female = pokemon.species_data.has_gender_differences && gender == &Gender::Female;
+    let api_id = pokemon.species_id.0 as i64;
+    let is_female = species_data.has_gender_differences && gender == &Gender::Female;
     let discord_string = emoji.to_string();
     match sqlx::query!("INSERT INTO emoji (species_api_id, guild_id, is_female, is_shiny, is_animated, discord_string) VALUES (?, ?, ?, ?, ?, ?)", api_id, guild_id, is_female, is_shiny, is_animated, discord_string).execute(database).await {
         Ok(_) => {}
@@ -131,8 +136,12 @@ pub async fn does_emoji_exist_in_database(
     is_shiny: bool,
     is_animated: bool,
 ) -> bool {
-    let api_id = pokemon.poke_api_id.0 as i64;
-    let is_female = pokemon.species_data.has_gender_differences && gender == &Gender::Female;
+    let Some(species_data) = &pokemon.species_data else {
+        return false;
+    };
+
+    let api_id = pokemon.species_id.0 as i64;
+    let is_female = species_data.has_gender_differences && gender == &Gender::Female;
 
     let result = sqlx::query!("SELECT COUNT(*) as count FROM emoji WHERE species_api_id = ? AND guild_id = ? AND is_female = ? AND is_shiny = ? AND is_animated = ?", api_id, guild_id, is_female, is_shiny, is_animated)
         .fetch_one(database)

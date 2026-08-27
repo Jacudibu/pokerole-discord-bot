@@ -28,17 +28,6 @@ pub struct PokemonSpeciesData {
 }
 
 impl PokemonSpeciesData {
-    pub fn from_option(api_option: &Option<&PokemonApiData>) -> Self {
-        match api_option {
-            Some(x) => Self::from(x),
-            None => PokemonSpeciesData {
-                has_gender_differences: false,
-                generation: PokemonGeneration::Nine,
-                pokedex_entries: Vec::new(),
-            },
-        }
-    }
-
     pub fn from(api: &PokemonApiData) -> Self {
         PokemonSpeciesData {
             generation: api.generation,
@@ -57,13 +46,12 @@ pub enum DataSource {
 #[derive(Debug, Clone)]
 pub struct Pokemon {
     pub number: Option<u16>,
-    pub poke_api_id: PokemonApiId,
     /// For regular Pokémon, this is just the [poke_api_id].
     /// Custom Pokémon should have a custom database_id defined in their dataset.
     pub species_id: PokemonSpeciesId,
     pub is_custom: bool,
     pub data_source: DataSource,
-    pub species_data: PokemonSpeciesData,
+    pub species_data: Option<PokemonSpeciesData>,
     pub regional_variant: Option<RegionalVariant>,
     pub evolves_from: Option<PokemonSpeciesId>,
     pub api_issue: Option<ApiIssueType>,
@@ -125,14 +113,23 @@ impl Pokemon {
     }
 
     pub fn has_animated_sprite(&self) -> bool {
-        self.species_data.generation.has_animated_sprite()
+        let Some(species_data) = &self.species_data else {
+            return false;
+        };
+
+        species_data.generation.has_animated_sprite()
             && self.regional_variant.is_none()
             && self.number != Some(561) // 561 => Sigilyph animated sprite is broken
     }
 
     pub fn build_pokedex_string(&self) -> String {
         let mut result = std::format!("## {} Pokedex Entries\n", self.name);
-        for x in &self.species_data.pokedex_entries {
+        let Some(species_data) = &self.species_data else {
+            result.push_str("**Unknown Species!**");
+            return result;
+        };
+
+        for x in &species_data.pokedex_entries {
             result.push_str("**");
             result.push_str(&x.version);
             result.push_str("**: ");
@@ -153,22 +150,22 @@ impl Pokemon {
         }
     }
 
-    pub fn build_all_learnable_moves_list(&self, emoji: String) -> impl Into<String> + Sized {
+    pub fn build_all_learnable_moves_list(&self, emoji: String) -> impl Into<String> {
         let mut result = self.header_string(emoji);
+
         if let Some(issue) = self.api_issue {
             if issue == ApiIssueType::FoundNothing {
-                result.push_str("\nUnable to match any species to this particular pokemon when searching for TM Moves.");
+                result.push_str("\nUnable to match any species to this particular Pokémon when searching for TM Moves. Only custom data is shown.");
             } else if issue == ApiIssueType::IsLegendary {
                 result.push_str(
-                    "\nToo lazy to be bothered to get this to work for legendary pokemon, sorry!",
+                    "\nToo lazy to be bothered to get this to work for legendary Pokémon, sorry! Only custom data is shown.",
                 );
             } else {
-                result.push_str("\n**Struggling to match an exact species to this particular pokemon when searching for TM Moves. Take the values here with a grain of salt!**\n");
-                self.append_all_learnable_moves(&mut result);
+                result.push_str("\n**Struggling to match an exact species to this particular Pokémon when searching for TM Moves. Take the values here with a grain of salt!**\n");
             }
-        } else {
-            self.append_all_learnable_moves(&mut result);
         }
+
+        self.append_all_learnable_moves(&mut result);
 
         result
     }
@@ -492,12 +489,11 @@ impl Pokemon {
 
         Pokemon {
             number: Some(raw.number),
-            poke_api_id: api_id,
             species_id: PokemonSpeciesId(api_id.0),
             is_custom: false,
             data_source: DataSource::PokeRole,
             name: raw.name.clone(),
-            species_data: PokemonSpeciesData::from_option(&api_option),
+            species_data: api_option.map(|x| PokemonSpeciesData::from(x)),
             evolves_from: evolves_from_api_id,
             regional_variant,
             api_issue,
@@ -567,112 +563,183 @@ impl Pokemon {
             (api_issue, api_option) = Pokemon::get_api_entry(&raw.name, api, &regional_variant);
         }
 
-        if api_option.is_none() {
+        if api_option.is_none() && raw.species_id.is_none() {
             return Err(DataParsingError::from(
-                "Unable to find a PokeAPI variant".to_string(),
+                "Unable to find a PokeAPI variant for non-custom Pokemon".to_string(),
             ));
         }
-        let api_data = api_option.unwrap();
 
-        let moves = LearnablePokemonMoves::create_from(
-            Pokemon::moves_from_custom(&raw.moves),
-            api_data
-                .learnable_moves
-                .level_up
-                .iter()
-                .map(|x| x.move_name.to_owned())
-                .collect(),
-            api_data
-                .learnable_moves
-                .machine
-                .iter()
-                .map(|x| x.move_name.to_owned())
-                .collect(),
-            api_data
-                .learnable_moves
-                .tutor
-                .iter()
-                .map(|x| x.move_name.to_owned())
-                .collect(),
-            api_data
-                .learnable_moves
-                .egg
-                .iter()
-                .map(|x| x.move_name.to_owned())
-                .collect(),
-        );
+        if let Some(api_data) = api_option {
+            let moves = LearnablePokemonMoves::create_from(
+                Pokemon::moves_from_custom(&raw.moves),
+                api_data
+                    .learnable_moves
+                    .level_up
+                    .iter()
+                    .map(|x| x.move_name.to_owned())
+                    .collect(),
+                api_data
+                    .learnable_moves
+                    .machine
+                    .iter()
+                    .map(|x| x.move_name.to_owned())
+                    .chain(raw.moves.tm.to_owned().unwrap_or_default())
+                    .collect(),
+                api_data
+                    .learnable_moves
+                    .tutor
+                    .iter()
+                    .map(|x| x.move_name.to_owned())
+                    .chain(raw.moves.tutor.to_owned().unwrap_or_default())
+                    .collect(),
+                api_data
+                    .learnable_moves
+                    .egg
+                    .iter()
+                    .map(|x| x.move_name.to_owned())
+                    .chain(raw.moves.egg.to_owned().unwrap_or_default())
+                    .collect(),
+            );
 
-        let type1 = raw.type1_override.unwrap_or(api_data.type1);
-        let type2 = if raw.type1_override.is_some() {
-            raw.type2_override
+            let type1 = raw.type1_override.unwrap_or(api_data.type1);
+            let type2 = if raw.type1_override.is_some() {
+                raw.type2_override
+            } else {
+                api_data.type2
+            };
+
+            let abilities = if let Some(ability1) = &raw.ability1_override {
+                PokemonAbilities {
+                    ability1: ability1.clone(),
+                    ability2: raw.ability2_override.clone(),
+                    hidden_ability: raw.ability_hidden_override.clone(),
+                    event_abilities: None,
+                }
+            } else {
+                PokemonAbilities::from(&api_data.abilities)
+            };
+
+            let evolves_from = raw.evolves_from_override.or_else(|| {
+                if raw.species_id.is_some() {
+                    None
+                } else {
+                    api_data.evolves_from.map(|x| PokemonSpeciesId(x.0))
+                }
+            });
+
+            let height = if let Some(height) = raw.height_override_in_meters {
+                Height::from_meters(height)
+            } else {
+                api_data.height.clone()
+            };
+
+            let weight = if let Some(weight) = raw.weight_override_in_kilograms {
+                Weight::from_kilograms(weight)
+            } else {
+                api_data.weight.clone()
+            };
+
+            Ok(Pokemon {
+                number: raw.number,
+                species_id: PokemonSpeciesId(api_data.pokemon_id.0),
+                is_custom: false,
+                data_source: DataSource::Custom,
+                name: raw.name.clone(),
+                species_data: Some(PokemonSpeciesData::from(api_data)),
+                regional_variant,
+                api_issue,
+                evolves_from,
+                types: PokemonTypes { type1, type2 },
+                base_hp: raw.base_hp,
+                strength: PokemonStat::from_str(&raw.strength)?,
+                dexterity: PokemonStat::from_str(&raw.dexterity)?,
+                vitality: PokemonStat::from_str(&raw.vitality)?,
+                special: PokemonStat::from_str(&raw.special)?,
+                insight: PokemonStat::from_str(&raw.insight)?,
+                abilities,
+                height,
+                weight,
+                moves,
+            })
         } else {
-            api_data.type2
-        };
+            let Some(species_id) = raw.species_id else {
+                return Err(DataParsingError::from(
+                    "Pokemon was missing both api_id and species_id",
+                ));
+            };
 
-        let abilities = if let Some(ability1) = &raw.ability1_override {
-            PokemonAbilities {
+            if species_id.0 < 50000 {
+                return Err(DataParsingError::from("Custom ID is smaller than 50.000."));
+            }
+
+            let moves = LearnablePokemonMoves::create_from(
+                Self::moves_from_custom(&raw.moves),
+                Vec::new(),
+                raw.moves.tm.to_owned().unwrap_or_default(),
+                raw.moves.tutor.to_owned().unwrap_or_default(),
+                raw.moves.egg.to_owned().unwrap_or_default(),
+            );
+
+            let Some(type1) = raw.type1_override else {
+                return Err(DataParsingError::from(
+                    "Custom Pokemon without api_id needs type1_override to be set.",
+                ));
+            };
+
+            let type2 = raw.type2_override;
+
+            let Some(ability1) = &raw.ability1_override else {
+                return Err(DataParsingError::from(
+                    "Custom Pokemon without api_id needs ability1_override to be set.",
+                ));
+            };
+
+            let abilities = PokemonAbilities {
                 ability1: ability1.clone(),
                 ability2: raw.ability2_override.clone(),
                 hidden_ability: raw.ability_hidden_override.clone(),
                 event_abilities: None,
-            }
-        } else {
-            PokemonAbilities::from(&api_data.abilities)
-        };
+            };
 
-        let (is_custom, database_id) = if let Some(custom_id) = raw.species_id {
-            if custom_id.0 < 50000 {
-                return Err(DataParsingError::from("Custom ID is smaller than 50.000."));
-            }
+            let evolves_from = raw.evolves_from_override;
 
-            (true, custom_id)
-        } else {
-            (false, PokemonSpeciesId(api_data.pokemon_id.0))
-        };
+            let Some(height) = raw.height_override_in_meters else {
+                return Err(DataParsingError::from(
+                    "Custom Pokemon without api_id needs height_override_in_meters to be set.",
+                ));
+            };
+            let height = Height::from_meters(height);
 
-        let evolves_from = raw.evolves_from_override.or_else(|| {
-            if raw.species_id.is_some() {
-                None
-            } else {
-                api_data.evolves_from.map(|x| PokemonSpeciesId(x.0))
-            }
-        });
+            let Some(weight) = raw.weight_override_in_kilograms else {
+                return Err(DataParsingError::from(
+                    "Custom Pokemon without api_id needs weight_override_in_kilograms to be set.",
+                ));
+            };
+            let weight = Weight::from_kilograms(weight);
 
-        let height = if let Some(height) = raw.height_override_in_meters {
-            Height::from_meters(height)
-        } else {
-            api_data.height.clone()
-        };
-
-        let weight = if let Some(weight) = raw.weight_override_in_kilograms {
-            Weight::from_kilograms(weight)
-        } else {
-            api_data.weight.clone()
-        };
-
-        Ok(Pokemon {
-            number: raw.number,
-            poke_api_id: PokemonApiId(api_data.pokemon_id.0),
-            species_id: database_id,
-            is_custom,
-            data_source: DataSource::Custom,
-            name: raw.name.clone(),
-            species_data: PokemonSpeciesData::from(api_data),
-            regional_variant,
-            api_issue,
-            evolves_from,
-            types: PokemonTypes { type1, type2 },
-            base_hp: raw.base_hp,
-            strength: PokemonStat::from_str(&raw.strength)?,
-            dexterity: PokemonStat::from_str(&raw.dexterity)?,
-            vitality: PokemonStat::from_str(&raw.vitality)?,
-            special: PokemonStat::from_str(&raw.special)?,
-            insight: PokemonStat::from_str(&raw.insight)?,
-            abilities,
-            height,
-            weight,
-            moves,
-        })
+            Ok(Pokemon {
+                number: raw.number,
+                species_id,
+                is_custom: true,
+                data_source: DataSource::Custom,
+                name: raw.name.clone(),
+                species_data: None,
+                regional_variant,
+                api_issue: None,
+                evolves_from,
+                types: PokemonTypes { type1, type2 },
+                base_hp: raw.base_hp,
+                strength: PokemonStat::from_str(&raw.strength)?,
+                dexterity: PokemonStat::from_str(&raw.dexterity)?,
+                vitality: PokemonStat::from_str(&raw.vitality)?,
+                special: PokemonStat::from_str(&raw.special)?,
+                insight: PokemonStat::from_str(&raw.insight)?,
+                abilities,
+                height,
+                weight,
+                moves,
+            })
+        }
     }
 
     fn parse_variant(dex_id: &str) -> Option<RegionalVariant> {

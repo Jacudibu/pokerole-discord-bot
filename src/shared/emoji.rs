@@ -83,8 +83,12 @@ pub async fn get_pokemon_emoji(
         return None;
     }
 
-    let api_id = pokemon.poke_api_id.0 as i64;
-    let is_female = pokemon.species_data.has_gender_differences && gender == &Gender::Female;
+    let Some(species_data) = &pokemon.species_data else {
+        return None;
+    };
+
+    let api_id = pokemon.species_id.0 as i64;
+    let is_female = species_data.has_gender_differences && gender == &Gender::Female;
     let is_animated = pokemon.has_animated_sprite();
 
     let result = sqlx::query!("SELECT discord_string FROM emoji WHERE species_api_id = ? AND guild_id = ? AND is_female = ? AND is_shiny = ? AND is_animated = ?", api_id, guild_id, is_female, is_shiny, is_animated)
@@ -107,7 +111,7 @@ pub async fn get_application_emoji(
         return None;
     }
 
-    let api_id = pokemon.poke_api_id.0 as i64;
+    let api_id = pokemon.species_id.0 as i64;
     let result = sqlx::query!(
         "SELECT discord_string FROM application_emoji WHERE species_api_id = ?",
         api_id
@@ -230,7 +234,7 @@ fn local_emoji_path(
 
     format!(
         "{}sprites/pokemon/{}{}{}{}.{}",
-        path, animated_path, shiny_path, gender_path, pokemon.poke_api_id.0, file_type
+        path, animated_path, shiny_path, gender_path, pokemon.species_id.0, file_type
     )
 }
 
@@ -337,8 +341,11 @@ pub fn get_emoji_data(
     is_shiny: bool,
     is_animated: bool,
 ) -> Result<EmojiData, Error> {
-    let use_female_sprite =
-        pokemon.species_data.has_gender_differences && gender == &Gender::Female;
+    let Some(species_data) = &pokemon.species_data else {
+        return Err("No species data found.".into());
+    };
+
+    let use_female_sprite = species_data.has_gender_differences && gender == &Gender::Female;
 
     let path = local_emoji_path(pokemon, use_female_sprite, is_shiny, is_animated);
     if is_animated {
@@ -401,7 +408,11 @@ pub async fn create_application_emoji<'a>(
         return Err("Attempted to create an emoji for a custom Pokemon.".into());
     }
 
-    let gender = if pokemon.species_data.has_gender_differences {
+    let Some(species_data) = &pokemon.species_data else {
+        return Err("No species data found.".into());
+    };
+
+    let gender = if species_data.has_gender_differences {
         if rand::rng().random_bool(0.5) {
             Gender::Female
         } else {
@@ -415,7 +426,7 @@ pub async fn create_application_emoji<'a>(
         Ok(emoji_data) => {
             match upload_emoji_to_application(ctx, emoji_data).await {
                 Ok(emoji) => {
-                    let api_id = pokemon.poke_api_id.0 as i64;
+                    let api_id = pokemon.species_id.0 as i64;
                     let discord_string = emoji.to_string();
 
                     let _ = sqlx::query!("INSERT into application_emoji (species_api_id, discord_string) VALUES (?, ?)", api_id, discord_string).
@@ -425,8 +436,8 @@ pub async fn create_application_emoji<'a>(
                     Ok(emoji)
                 }
                 Err(e) => Err(format!(
-                    "Unable to upload emoji for pokemon {} with id {} to application: {:?}",
-                    pokemon.name, pokemon.poke_api_id.0, e
+                    "Unable to upload emoji for Pokémon {} with id {} to application: {:?}",
+                    pokemon.name, pokemon.species_id.0, e
                 )),
             }
         }
