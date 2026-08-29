@@ -1,7 +1,8 @@
 use crate::commands::autocompletion::autocomplete_pokemon;
-use crate::commands::{pokemon_from_autocomplete_string, Error};
+use crate::commands::{Error, pokemon_from_autocomplete_string};
 use crate::shared::utility::button_building;
-use crate::shared::{emoji, PoiseContext};
+use crate::shared::utility::dataset_selector::create_dataset_selector;
+use crate::shared::{PoiseContext, emoji};
 use poise::CreateReply;
 use serenity::all::CreateActionRow;
 use std::default::Default;
@@ -14,10 +15,16 @@ async fn print_poke_stats(ctx: PoiseContext<'_>, name: String) -> Result<(), Err
         pokemon,
     )
     .await;
+
+    let mut components = vec![create_buttons(&pokemon.name.to_lowercase())];
+    if let Some(data_switcher) = create_dataset_selector(&ctx).await {
+        components.push(data_switcher);
+    }
+
     ctx.send(
         CreateReply::default()
             .content(pokemon.build_stats_string(emoji))
-            .components(vec![create_buttons(&pokemon.name.to_lowercase())]),
+            .components(components),
     )
     .await?;
 

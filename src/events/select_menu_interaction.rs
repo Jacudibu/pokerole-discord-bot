@@ -1,8 +1,13 @@
 use crate::events::FrameworkContext;
 use crate::shared::errors::ParseError;
-use crate::{events, Error};
-use serenity::all::{ComponentInteraction, ComponentInteractionDataKind};
+use crate::shared::utility::dataset_selector::DATASET_SELECT_ID;
+use crate::{Error, events};
+use serenity::all::{
+    ComponentInteraction, ComponentInteractionDataKind, CreateInteractionResponse,
+    CreateInteractionResponseMessage,
+};
 use serenity::client::Context;
+use std::str::FromStr;
 
 pub async fn handle_select_menu_interaction(
     context: &Context,
@@ -14,11 +19,83 @@ pub async fn handle_select_menu_interaction(
     }
 
     let (command, _) = events::parse_interaction_command(interaction.data.custom_id.as_str());
-    if command == "timestamp-offset" {
-        timestamp_offset(context, framework, interaction).await
-    } else {
-        Ok(())
+    match command {
+        DATASET_SELECT_ID => dataset_select(context, framework, interaction).await,
+        "timestamp-offset" => timestamp_offset(context, framework, interaction).await,
+        _ => Ok(()),
     }
+}
+
+fn parse_string_select_as<F: FromStr>(
+    interaction: &ComponentInteractionDataKind,
+) -> Result<Vec<F>, Error> {
+    let selected_value = match interaction {
+        ComponentInteractionDataKind::StringSelect { values } => values.first(),
+        _ => None,
+    };
+
+    let Some(selected_value) = selected_value else {
+        return Err(Box::new(ParseError::new(format!(
+            "Unable to parse selected value. Weird stuff. Interaction data: {:?}",
+            interaction
+        ))));
+    };
+
+    let mut result = Vec::new();
+
+    for x in selected_value.split("_") {
+        match x.parse::<F>() {
+            Ok(value) => result.push(value),
+            Err(e) => {
+                return Err(ParseError::new(format!(
+                    "Error whilst parsing string_select value {x}."
+                ))
+                .into());
+            }
+        }
+    }
+
+    Ok(result)
+}
+
+async fn dataset_select(
+    context: &Context,
+    framework: FrameworkContext<'_>,
+    interaction: &&ComponentInteraction,
+) -> Result<(), Error> {
+    let args = parse_string_select_as::<i64>(&interaction.data.kind)?;
+
+    if args.len() != 1 {
+        return Err(ParseError::new(format!("Unexpected arguments: {args:?}")).into());
+    }
+
+    let desired_dataset_id = args[0];
+
+    let user_id = interaction.user.id.get() as i64;
+    let _ = sqlx::query!(
+        "UPDATE user SET last_data_source_id = ? WHERE id = ?",
+        desired_dataset_id,
+        user_id
+    )
+    .execute(&framework.user_data.database)
+    .await;
+
+    interaction
+        .create_response(
+            context,
+            CreateInteractionResponse::Message(
+                CreateInteractionResponseMessage::new()
+                    .content("Dataset updated.\n\
+                    Auto-updating whatever you are seeing in the previous message here is not yet implemented, \
+                    but if you run the command again (just press up on your keyboard), it will use the selected dataset."),
+            ), // CreateInteractionResponseMessage::new()
+               //     .content("TODO")
+               //     .components(Vec::new()),
+               // ),
+        )
+        .await?;
+
+    Ok(())
 }
 
 async fn timestamp_offset(
@@ -26,23 +103,12 @@ async fn timestamp_offset(
     framework: FrameworkContext<'_>,
     interaction: &&ComponentInteraction,
 ) -> Result<(), Error> {
-    let selected_value = match &interaction.data.kind {
-        ComponentInteractionDataKind::StringSelect { values } => values.first(),
-        _ => None,
-    };
+    let args = parse_string_select_as::<i32>(&interaction.data.kind)?;
 
-    if selected_value.is_none() {
-        return Err(Box::new(ParseError::new(&format!(
-            "Unable to parse selected value. Weird stuff. Interaction data: {:?}",
-            &interaction.data.kind
-        ))));
+    if args.len() != 2 {
+        return Err(ParseError::new(format!("Unexpected arguments: {args:?}")).into());
     }
 
-    let args: Vec<i32> = selected_value
-        .unwrap()
-        .split('_')
-        .map(|x| x.parse().expect("Arguments should never be invalid."))
-        .collect();
     let hours = args[0];
     let minutes = args[1];
 
@@ -62,7 +128,7 @@ async fn timestamp_offset(
                 minutes,
                 user_id
                 ).execute(&framework.user_data.database).await;
-            if result.is_ok() && result.unwrap().rows_affected() == 1 {
+            if result.is_ok() && result?.rows_affected() == 1 {
                 events::send_ephemeral_reply(
                     interaction,
                     context,

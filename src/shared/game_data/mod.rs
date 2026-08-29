@@ -26,6 +26,8 @@ mod pokemon_abilities;
 pub mod pokemon_types;
 pub mod type_efficiency;
 
+pub const BASE_DATA_ID: i64 = 0;
+
 /// Data which is stored and accessible in all command invocations
 #[derive(Clone)]
 pub struct GameData {

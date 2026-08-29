@@ -19,7 +19,7 @@ use crate::shared::game_data::pokerole_data::parser::PokeroleDataBundle;
 use crate::shared::game_data::potion::Potion;
 use crate::shared::game_data::status_effect::StatusEffect;
 use crate::shared::game_data::weather::Weather;
-use crate::shared::game_data::{GameData, MultiSourceGameData, pokerole_data};
+use crate::shared::game_data::{BASE_DATA_ID, GameData, MultiSourceGameData, pokerole_data};
 use log::{error, warn};
 use std::collections::HashMap;
 use std::path::Path;
@@ -59,7 +59,7 @@ pub async fn parse_data() -> MultiSourceGameData {
     let (potion_names, potion_hash_map) = parse_potions(custom_base_data.potions);
 
     let base_data = GameData {
-        id: 0,
+        id: BASE_DATA_ID,
         name: "Base Data".into(),
         abilities: ability_hash_map,
         ability_names,

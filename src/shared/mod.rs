@@ -16,6 +16,7 @@ pub mod errors;
 pub mod game_data;
 pub mod metronome;
 pub mod permissions;
+pub mod persistence;
 pub mod retire_character;
 pub mod shared_actions;
 pub mod utility;
