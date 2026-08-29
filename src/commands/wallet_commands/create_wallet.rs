@@ -91,7 +91,8 @@ async fn execute_create_wallet(
     let timestamp = Utc::now().timestamp();
 
     let result = sqlx::query!(
-        "INSERT INTO wallet (name, guild_id, bot_message_id, bot_message_channel_id, creation_timestamp, money) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+        "INSERT INTO wallet (id, name, guild_id, bot_message_id, bot_message_channel_id, creation_timestamp, money) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
+        Option::<u32>::None, // id is auto-generated
         name,
         guild_id,
         message_id,
