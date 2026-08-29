@@ -55,9 +55,12 @@ WHERE user_in_guild.user_id = ?",
 
 /// Returns the id of the data source the user has actively selected in the data context picker.
 pub async fn get_user_active_data_source_id(database: &Pool<Sqlite>, user_id: i64) -> i64 {
-    match sqlx::query!("SELECT last_data_source_id FROM user")
-        .fetch_optional(database)
-        .await
+    match sqlx::query!(
+        "SELECT last_data_source_id FROM user WHERE id == ?",
+        user_id
+    )
+    .fetch_optional(database)
+    .await
     {
         Ok(source) => {
             if let Some(record) = source {
