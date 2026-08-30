@@ -1,7 +1,8 @@
-use crate::Error;
-use crate::shared::data::Data;
+use crate::shared::PoiseContext;
+use crate::shared::errors::ParseError;
 use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::parser::issue_handler::IssueStorage;
+use crate::shared::game_data::pokemon::Pokemon;
 use serenity::all::{ComponentInteraction, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 use std::collections::HashMap;
@@ -108,7 +109,7 @@ impl MultiSourceGameData {
         }
     }
 
-    pub async fn get_by_context(&self, ctx: &poise::Context<'_, Data, Error>) -> &GameData {
+    pub async fn get_by_context(&self, ctx: &PoiseContext<'_>) -> &GameData {
         self.get(ctx.guild_id(), ctx.author().id, &ctx.data().database)
             .await
     }
@@ -120,5 +121,27 @@ impl MultiSourceGameData {
     ) -> &GameData {
         self.get(interaction.guild_id, interaction.user.id, database)
             .await
+    }
+
+    pub async fn get_pokemon_by_name<'a>(
+        &'a self,
+        user_id: UserId,
+        guild_id: Option<GuildId>,
+        database: &'a Pool<Sqlite>,
+        name: &String,
+    ) -> Result<&'a Pokemon, ParseError> {
+        let pokemon = self
+            .get(guild_id, user_id, database)
+            .await
+            .pokemon
+            .get(&name.to_lowercase());
+        if let Some(pokemon) = pokemon {
+            Ok(pokemon)
+        } else {
+            Err(ParseError::new(std::format!(
+                "Unable to find a Pokémon named **{}**, sorry! If that wasn't a typo, maybe it isn't implemented yet?",
+                name
+            )))
+        }
     }
 }

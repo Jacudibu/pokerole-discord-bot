@@ -1,11 +1,11 @@
 use std::str::FromStr;
 
 use serenity::all::{
-    ActionRow, ActionRowComponent, Button, ButtonKind, ComponentInteraction,
+    ActionRow, ActionRowComponent, Button, ButtonKind, ComponentInteraction, ComponentType,
     CreateInteractionResponse, CreateInteractionResponseFollowup, CreateInteractionResponseMessage,
-    RoleId,
+    CreateSelectMenuKind, CreateSelectMenuOption, RoleId,
 };
-use serenity::builder::{CreateActionRow, CreateButton};
+use serenity::builder::{CreateActionRow, CreateButton, CreateSelectMenu};
 use serenity::client::Context;
 
 use crate::events::{
@@ -351,18 +351,50 @@ fn create_action_row_from_discord_components(
 ) -> CreateActionRow {
     let mut row_components = Vec::new();
 
-    for component in &row.components {
-        match component {
-            ActionRowComponent::Button(button) => {
-                row_components.push(create_button_from_discord_button(button, used_button_id));
+    match row.components.first().unwrap() {
+        ActionRowComponent::Button(_) => {
+            for component in &row.components {
+                match component {
+                    ActionRowComponent::Button(button) => {
+                        row_components
+                            .push(create_button_from_discord_button(button, used_button_id));
+                    }
+                    ActionRowComponent::InputText(_) => todo!(),
+                    ActionRowComponent::SelectMenu(_) => todo!(),
+                    _ => todo!(),
+                }
             }
-            ActionRowComponent::InputText(_) => todo!(),
-            ActionRowComponent::SelectMenu(_) => todo!(),
-            _ => todo!(),
+            CreateActionRow::Buttons(row_components)
         }
-    }
 
-    CreateActionRow::Buttons(row_components)
+        ActionRowComponent::SelectMenu(menu) => {
+            let kind = match menu.kind {
+                ComponentType::StringSelect => CreateSelectMenuKind::String {
+                    options: menu
+                        .options
+                        .iter()
+                        .map(|x| CreateSelectMenuOption::new(x.label.clone(), x.value.clone()))
+                        .collect(),
+                },
+                ComponentType::UserSelect => todo!(),
+                ComponentType::RoleSelect => todo!(),
+                ComponentType::MentionableSelect => todo!(),
+                ComponentType::ChannelSelect => todo!(),
+                _ => todo!(),
+            };
+
+            let mut new_menu =
+                CreateSelectMenu::new(menu.custom_id.clone().unwrap_or_default(), kind);
+
+            if let Some(placeholder) = &menu.placeholder {
+                new_menu = new_menu.placeholder(placeholder);
+            }
+
+            CreateActionRow::SelectMenu(new_menu)
+        }
+        ActionRowComponent::InputText(_) => todo!(),
+        _ => todo!(),
+    }
 }
 
 fn create_button_from_discord_button(button: &Button, used_button_id: &String) -> CreateButton {

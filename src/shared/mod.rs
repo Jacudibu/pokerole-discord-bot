@@ -17,11 +17,13 @@ pub mod game_data;
 pub mod metronome;
 pub mod permissions;
 pub mod persistence;
+pub mod response_builders;
 pub mod retire_character;
 pub mod shared_actions;
 pub mod utility;
 
+/// Alias for a [poise::Context] context.
 pub type PoiseContext<'a> = poise::Context<'a, Data, Error>;
 
-/// Just trying to make it easier to differentiate between Poise and Serenity context.
+/// Alias for a [serenity::all::Context].
 pub type SerenityContext = serenity::all::Context;

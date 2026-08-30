@@ -471,21 +471,15 @@ async fn pokemon_from_autocomplete_string<'a>(
     ctx: &PoiseContext<'a>,
     name: &String,
 ) -> Result<&'a Pokemon, ParseError> {
-    let pokemon = ctx
-        .data()
-        .game
-        .get_by_context(ctx)
+    let data = ctx.data();
+    data.game
+        .get_pokemon_by_name(
+            ctx.author().id,
+            ctx.guild().map(|x| x.id),
+            &data.database,
+            name,
+        )
         .await
-        .pokemon
-        .get(&name.to_lowercase());
-    if let Some(pokemon) = pokemon {
-        Ok(pokemon)
-    } else {
-        Err(ParseError::new(std::format!(
-            "Unable to find a pokemon named **{}**, sorry! If that wasn't a typo, maybe it isn't implemented yet?",
-            name
-        )))
-    }
 }
 
 pub struct ServerData {

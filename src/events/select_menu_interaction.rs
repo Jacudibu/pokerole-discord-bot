@@ -1,16 +1,17 @@
 use crate::events::FrameworkContext;
+use crate::shared::SerenityContext;
 use crate::shared::errors::ParseError;
-use crate::shared::utility::dataset_selector::DATASET_SELECT_ID;
+use crate::shared::response_builders::build_poke_stats_response;
+use crate::shared::utility::dataset_selector::{DATASET_SELECT_ID, STATS_ID};
 use crate::{Error, events};
 use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, CreateInteractionResponse,
     CreateInteractionResponseMessage,
 };
 use serenity::client::Context;
-use std::str::FromStr;
 
 pub async fn handle_select_menu_interaction(
-    context: &Context,
+    context: &SerenityContext,
     framework: FrameworkContext<'_>,
     interaction: &&ComponentInteraction,
 ) -> Result<(), Error> {
@@ -26,9 +27,9 @@ pub async fn handle_select_menu_interaction(
     }
 }
 
-fn parse_string_select_as<F: FromStr>(
+fn extract_interaction_args(
     interaction: &ComponentInteractionDataKind,
-) -> Result<Vec<F>, Error> {
+) -> Result<Vec<String>, Error> {
     let selected_value = match interaction {
         ComponentInteractionDataKind::StringSelect { values } => values.first(),
         _ => None,
@@ -41,35 +42,23 @@ fn parse_string_select_as<F: FromStr>(
         ))));
     };
 
-    let mut result = Vec::new();
-
-    for x in selected_value.split("_") {
-        match x.parse::<F>() {
-            Ok(value) => result.push(value),
-            Err(e) => {
-                return Err(ParseError::new(format!(
-                    "Error whilst parsing string_select value {x}."
-                ))
-                .into());
-            }
-        }
-    }
-
-    Ok(result)
+    Ok(selected_value.split("_").map(|x| x.to_string()).collect())
 }
 
 async fn dataset_select(
-    context: &Context,
+    context: &SerenityContext,
     framework: FrameworkContext<'_>,
     interaction: &&ComponentInteraction,
 ) -> Result<(), Error> {
-    let args = parse_string_select_as::<i64>(&interaction.data.kind)?;
+    let args = extract_interaction_args(&interaction.data.kind)?;
 
-    if args.len() != 1 {
+    if args.len() != 3 {
         return Err(ParseError::new(format!("Unexpected arguments: {args:?}")).into());
     }
 
-    let desired_dataset_id = args[0];
+    let desired_dataset_id = args[0].parse::<i64>()?;
+    let command = &args[1];
+    let name = &args[2];
 
     let user_id = interaction.user.id.get() as i64;
     let _ = sqlx::query!(
@@ -80,20 +69,27 @@ async fn dataset_select(
     .execute(&framework.user_data.database)
     .await;
 
-    interaction
-        .create_response(
-            context,
-            CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("Dataset updated.\n\
-                    Auto-updating whatever you are seeing in the previous message here is not yet implemented, \
-                    but if you run the command again (just press up on your keyboard), it will use the selected dataset."),
-            ), // CreateInteractionResponseMessage::new()
-               //     .content("TODO")
-               //     .components(Vec::new()),
-               // ),
-        )
-        .await?;
+    let (content, components) = build_poke_stats_response(
+        context,
+        &framework.user_data.game,
+        interaction.user.id,
+        interaction.guild_id,
+        &framework.user_data.database,
+        &name,
+    )
+    .await?;
+
+    let message = match command.as_str() {
+        STATS_ID => CreateInteractionResponse::UpdateMessage(CreateInteractionResponseMessage::new()
+            .content(content)
+            .components(components)),
+        _ => CreateInteractionResponse::Message(CreateInteractionResponseMessage::new()
+            .content("Dataset updated.\n\
+                Auto-updating whatever you are seeing in the previous message here is not yet implemented, \
+                but if you run the command again (just press up on your keyboard), it will use the selected dataset.")),
+    };
+
+    interaction.create_response(context, message).await?;
 
     Ok(())
 }
@@ -103,14 +99,14 @@ async fn timestamp_offset(
     framework: FrameworkContext<'_>,
     interaction: &&ComponentInteraction,
 ) -> Result<(), Error> {
-    let args = parse_string_select_as::<i32>(&interaction.data.kind)?;
+    let args = extract_interaction_args(&interaction.data.kind)?;
 
     if args.len() != 2 {
         return Err(ParseError::new(format!("Unexpected arguments: {args:?}")).into());
     }
 
-    let hours = args[0];
-    let minutes = args[1];
+    let hours = args[0].parse::<i32>()?;
+    let minutes = args[1].parse::<i32>()?;
 
     let user_id = interaction.user.id.get() as i64;
     let user = sqlx::query!(
