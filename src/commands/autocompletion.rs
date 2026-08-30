@@ -1,4 +1,5 @@
 use crate::commands::get_servers_this_user_is_active_in;
+use crate::shared;
 use crate::shared::PoiseContext;
 use crate::shared::enums::RegularPokemonTypes;
 use std::cmp::Ordering;
@@ -183,6 +184,23 @@ pub async fn autocomplete_retired_character_name<'a>(
             .filter(|(_, cache_item)| cache_item.guild_id == guild_id)
             .filter(|(_, cache_item)| cache_item.is_retired)
             .map(|(_, cache_item)| cache_item.get_autocomplete_name()),
+        0,
+    )
+}
+
+pub async fn autocomplete_dataset_name<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+    let data = ctx.data();
+
+    filter_and_sort(
+        partial,
+        shared::persistence::get_user_data_sources(
+            &data.database,
+            &data.game,
+            ctx.author().id.get() as i64,
+        )
+        .await
+        .iter()
+        .map(|x| &x.name),
         0,
     )
 }

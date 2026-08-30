@@ -1,3 +1,4 @@
+use crate::shared::errors::DatabaseError;
 use crate::shared::game_data::{BASE_DATA_ID, MultiSourceGameData};
 use log::warn;
 use sqlx::{Pool, Sqlite};
@@ -77,4 +78,44 @@ pub async fn get_user_active_data_source_id(database: &Pool<Sqlite>, user_id: i6
             BASE_DATA_ID
         }
     }
+}
+
+pub async fn set_guild_dataset(
+    database: &Pool<Sqlite>,
+    guild_id: i64,
+    dataset_id: i64,
+) -> Result<(), DatabaseError> {
+    let result = sqlx::query!(
+        "UPDATE guild SET data_source_id = ? WHERE id = ?",
+        dataset_id,
+        guild_id
+    )
+    .execute(database)
+    .await;
+
+    let Err(e) = result else {
+        return Ok(());
+    };
+
+    Err(DatabaseError::new(format!(
+        "Error while trying to set guild {guild_id} data source to {dataset_id}: {e:?}"
+    )))
+}
+
+pub(crate) async fn set_guild_name(
+    database: &Pool<Sqlite>,
+    guild_id: i64,
+    name: String,
+) -> Result<(), DatabaseError> {
+    let result = sqlx::query!("UPDATE guild SET name = ? WHERE id = ?", name, guild_id)
+        .execute(database)
+        .await;
+
+    let Err(e) = result else {
+        return Ok(());
+    };
+
+    Err(DatabaseError::new(format!(
+        "Error while trying to set guild {guild_id} name to {name}: {e:?}"
+    )))
 }
