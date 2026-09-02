@@ -1,11 +1,9 @@
 use crate::commands::autocompletion::autocomplete_character_name;
-use crate::commands::character_commands::{build_character_list, change_character_stat};
-use crate::commands::{Error, parse_variadic_args, send_error};
-use crate::shared::action_log::ActionType;
-use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
-use crate::shared::{PoiseContext, emoji};
+use crate::commands::character_commands::reward_currency;
+use crate::commands::{Error, parse_variadic_args};
+use crate::shared::{PoiseContext, persistence};
 
-/// Reward players with cash.
+/// Reward players with the default currency of this server.
 #[allow(clippy::too_many_arguments)]
 #[poise::command(
     slash_command,
@@ -27,34 +25,13 @@ pub async fn reward_money(
     #[autocomplete = "autocomplete_character_name"] character8: Option<String>,
     #[autocomplete = "autocomplete_character_name"] character9: Option<String>,
 ) -> Result<(), Error> {
-    // TODO: Button to undo the transaction which lasts for a minute or so.
+    let guild_id = ctx.guild_id().expect("Command is guild_only!").get() as i64;
     let args = parse_variadic_args(
         character1, character2, character3, character4, character5, character6, character7,
         character8, character9,
     );
 
-    match change_character_stat(
-        &ctx,
-        ChangeCharacterStatDatabaseColumn::Money,
-        &args,
-        amount as i64,
-        ActionType::Reward,
-    )
-    .await
-    {
-        Ok(characters) => {
-            ctx.say(format!(
-                "{} received {} {}!",
-                build_character_list(&characters),
-                amount,
-                emoji::POKE_COIN
-            ))
-            .await?;
-        }
-        Err(err) => {
-            send_error(&ctx, err.as_str()).await?;
-        }
-    }
+    let currency = persistence::get_guild_default_currency(&ctx.data().database, guild_id).await?;
 
-    Ok(())
+    reward_currency::execute_reward_currency(&ctx, amount, guild_id, currency, args).await
 }

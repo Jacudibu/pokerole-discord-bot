@@ -5,6 +5,10 @@ pub fn validate_user_input<'a>(text: &str, max_length: usize) -> Result<(), &'a 
         return Err("Input string too long!");
     }
 
+    if text.is_empty() {
+        return Err("Input string is empty!");
+    }
+
     let regex = Regex::new(r"^[\w ']*$").unwrap();
     if regex.is_match(text) {
         Ok(())

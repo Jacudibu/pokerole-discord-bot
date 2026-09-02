@@ -1,12 +1,7 @@
 use crate::Error;
-use crate::commands::character_commands::EntityWithNameAndNumericValue;
-use crate::commands::{
-    BuildUpdatedStatMessageStringResult, handle_error_during_message_edit, send_error,
-};
-use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
-use crate::shared::cache::WalletCacheItem;
+use crate::commands::{BuildUpdatedStatMessageStringResult, handle_error_during_message_edit};
+use crate::shared::PoiseContext;
 use crate::shared::data::Data;
-use crate::shared::{PoiseContext, emoji};
 use poise::Command;
 use serenity::all::{ChannelId, EditMessage, MessageId};
 
@@ -62,7 +57,7 @@ async fn build_wallet_string<'a>(
     wallet_id: i64,
 ) -> Option<BuildUpdatedStatMessageStringResult> {
     let entry = sqlx::query!(
-        "SELECT name, money, bot_message_id, bot_message_channel_id, creation_timestamp \
+        "SELECT name, bot_message_id, bot_message_channel_id, creation_timestamp \
             FROM wallet WHERE id = ? ORDER BY rowid LIMIT 1",
         wallet_id
     )
@@ -82,7 +77,7 @@ async fn build_wallet_string<'a>(
         if owners.is_empty() {
             owner_line = String::new()
         } else if owners.len() == 1 {
-            owner_line = format!("\n**Owner**: {}", owners.get(0).expect("len = 1").name);
+            owner_line = format!("\n**Owner**: {}", owners.first().expect("len = 1").name);
         } else {
             owner_line = format!(
                 "\n**Owners**: {}",
@@ -97,17 +92,38 @@ async fn build_wallet_string<'a>(
         owner_line = String::new()
     }
 
+    let wallet_content = sqlx::query!(
+        "
+SELECT currency_wallet.amount as amount, currency.emoji AS emoji
+    FROM currency_wallet
+JOIN currency
+    ON currency.id = currency_wallet.currency_id
+WHERE wallet_id = ?
+ORDER BY currency.id",
+        wallet_id
+    )
+    .fetch_all(&ctx.data().database)
+    .await;
+
+    let mut wallet_content_string = if let Ok(wallet_content) = wallet_content {
+        wallet_content
+            .iter()
+            .filter(|x| x.amount > 0)
+            .map(|x| format!("{} {}\n", x.amount, x.emoji))
+            .collect()
+    } else {
+        String::new()
+    };
+
+    if wallet_content_string.is_empty() {
+        wallet_content_string = String::from("-# Full of emptiness!")
+    }
+
     match entry {
         Ok(entry) => Some(BuildUpdatedStatMessageStringResult {
             message: format!(
-                "\
-## 👛 {}{}
-{} {}
-",
-                entry.name,
-                owner_line,
-                entry.money,
-                emoji::POKE_COIN,
+                "## 👛 {}{}\n{}",
+                entry.name, owner_line, wallet_content_string
             ),
             name: entry.name,
             components: Vec::new(),
@@ -115,54 +131,5 @@ async fn build_wallet_string<'a>(
             stat_message_id: entry.bot_message_id,
         }),
         Err(_) => None,
-    }
-}
-
-pub async fn change_wallet_stat_after_validation<'a>(
-    ctx: &PoiseContext<'a>,
-    wallet: &WalletCacheItem,
-    amount: i64,
-    action_type: &ActionType,
-) -> Result<(), Error> {
-    ctx.defer().await?;
-    let record = sqlx::query_as::<_, EntityWithNameAndNumericValue>(
-        "SELECT id, name, money as value FROM wallet WHERE id = ?",
-    )
-    .bind(wallet.id)
-    .fetch_one(&ctx.data().database)
-    .await;
-
-    match record {
-        Ok(record) => {
-            let new_value = record.value + amount;
-            let result = sqlx::query(
-                "UPDATE wallet SET money = ? WHERE id = ? AND money = ?")
-                .bind(new_value)
-                .bind(record.id)
-                .bind(record.value)
-                .execute(&ctx.data().database).await;
-
-            if result.is_err() || result.unwrap().rows_affected() != 1 {
-                return crate::commands::character_commands::send_stale_data_error(ctx).await
-            }
-
-            update_wallet_post(ctx, record.id).await;
-            let added_or_removed: &str;
-            let to_or_from: &str;
-            if amount > 0 {
-                added_or_removed = "Added";
-                to_or_from = "to";
-            } else {
-                added_or_removed = "Removed";
-                to_or_from = "from";
-            }
-
-            log_action(action_type,
-                       LogActionArguments::triggered_by_user(ctx),
-                       format!("{} {} {} {} {}", added_or_removed, amount.abs(), emoji::POKE_COIN, to_or_from, record.name).as_str()).await
-        }
-        Err(_) => {
-            send_error(ctx, format!("Unable to find a wallet named {}.\n**Internal cache must be out of date. Please let me know if this ever happens.**", wallet.name).as_str()).await
-        }
     }
 }

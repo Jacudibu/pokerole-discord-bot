@@ -31,9 +31,7 @@ pub async fn character_sheet(
         Err(e) => {
             return Err(Box::new(DatabaseError::new(format!(
                 "Encountered an error when looking up character {} (id {}) in db: {}",
-                character.name,
-                character.id,
-                e.to_string()
+                character.name, character.id, e
             ))));
         }
     }

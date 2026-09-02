@@ -1,5 +1,6 @@
 use crate::commands::autocompletion::{autocomplete_character_name, autocomplete_wallet_name};
 use crate::commands::character_commands::validate_user_input;
+use crate::commands::wallet_commands::update_wallet_post;
 use crate::commands::{
     Error, ensure_guild_exists, find_character, find_wallet, send_ephemeral_reply, send_error,
 };
@@ -28,9 +29,9 @@ pub async fn add_wallet_owner(
     }
 
     let guild_id = ctx.guild_id().expect("Command is guild_only").get();
-    ensure_guild_exists(&ctx, guild_id as i64).await;
+    ensure_guild_exists(&ctx, guild_id as i64).await?;
 
-    add_wallet_owner_impl(ctx.data(), &wallet_name, &character_name, guild_id).await?;
+    let wallet = add_wallet_owner_impl(ctx.data(), &wallet_name, &character_name, guild_id).await?;
 
     send_ephemeral_reply(
         &ctx,
@@ -47,6 +48,8 @@ pub async fn add_wallet_owner(
         &format!("Added {} as owner for {}", character_name, wallet_name,),
     )
     .await?;
+
+    update_wallet_post(&ctx, wallet.id).await;
     Ok(())
 }
 
@@ -55,15 +58,15 @@ async fn add_wallet_owner_impl(
     wallet_name: &str,
     character_name: &str,
     guild_id: u64,
-) -> Result<(), Error> {
+) -> Result<WalletCacheItem, Error> {
     let character = find_character(data, guild_id, character_name).await?;
     let wallet = find_wallet(data, guild_id, wallet_name).await?;
-    add_wallet_owner_to_db(wallet, character, data).await?;
-    Ok(())
+    add_wallet_owner_to_db(&wallet, character, data).await?;
+    Ok(wallet)
 }
 
 async fn add_wallet_owner_to_db(
-    wallet: WalletCacheItem,
+    wallet: &WalletCacheItem,
     character: CharacterCacheItem,
     data: &Data,
 ) -> Result<(), String> {

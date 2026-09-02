@@ -7,17 +7,15 @@ use std::fmt::Formatter;
 
 #[derive(PartialEq)]
 pub enum ActionType {
-    Initialization,
+    GuildSetup,
     Reward,
     Payment,
     BackpackUpgrade,
     HiddenAbilityUnlock,
     TradeOutgoing,
-    TradeIncoming,
     WalletChange,
     WalletPayment,
     WalletWithdrawal,
-    Undo,
     Spar,
     NewPlayerCombatTutorial,
     NewPlayerTour,
@@ -38,17 +36,15 @@ pub enum ActionType {
 impl fmt::Display for ActionType {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            ActionType::Initialization => "🌟 [Init]",
+            ActionType::GuildSetup => "🌟 [Guild Setup]",
             ActionType::Reward => "✨ [Reward]",
             ActionType::BackpackUpgrade => "🎒 [Upgrade]",
             ActionType::HiddenAbilityUnlock => "💊 [HA Unlock]",
             ActionType::Payment => "💰 [Payment]",
-            ActionType::TradeOutgoing => "➡️ [Trade]",
-            ActionType::TradeIncoming => "⬅️ [Trade]",
+            ActionType::TradeOutgoing => "⚖️ [Trade]",
             ActionType::WalletChange => "👛 [Wallet]",
             ActionType::WalletPayment => "👛⬅️ [Payment]",
             ActionType::WalletWithdrawal => "👛➡️ [Withdrawal]",
-            ActionType::Undo => "↩️ [Undo]",
             ActionType::Spar => "🤺 [Spar]",
             ActionType::NewPlayerCombatTutorial => "⚔️ [Combat Tutorial]",
             ActionType::NewPlayerTour => "🎫 [Tour]",

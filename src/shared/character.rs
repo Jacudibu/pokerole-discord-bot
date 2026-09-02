@@ -11,7 +11,7 @@ use serenity::all::{
 };
 use sqlx::{Pool, Sqlite};
 
-pub async fn build_character_string(
+pub async fn build_character_sheet_message(
     context: &serenity::all::Context,
     database: &Pool<Sqlite>,
     game_data: &GameData,
@@ -106,8 +106,25 @@ pub async fn build_character_string(
 
             let retired_or_not = if record.is_retired { "[RETIRED]" } else { "" };
 
-            let battle_point = if record.battle_points > 0 {
-                format!("\n{} {}", record.battle_points, emoji::BATTLE_POINT)
+            let wallet_content = sqlx::query!(
+                "
+SELECT currency_character.amount as amount, currency.emoji AS emoji
+    FROM currency_character
+JOIN currency
+    ON currency.id = currency_character.currency_id
+WHERE character_id = ?
+ORDER BY currency.id",
+                character_id
+            )
+            .fetch_all(database)
+            .await;
+
+            let wallet_content_string = if let Ok(wallet_content) = wallet_content {
+                wallet_content
+                    .iter()
+                    .filter(|x| x.amount > 0)
+                    .map(|x| format!("\n{} {}", x.amount, x.emoji))
+                    .collect()
             } else {
                 String::new()
             };
@@ -140,13 +157,13 @@ pub async fn build_character_string(
                 "\
 ## {} {} {} {}
 **Level {}** `({} / 100)`
-{} {} {}
+{}
 ### Stats {}{}
 ```
 {}
 {}
 ```
-### Abilities 
+### Abilities
 {}{}### Statistics
 {} Backpack Slots: {}\n\n",
                 rank.emoji_string(),
@@ -155,9 +172,7 @@ pub async fn build_character_string(
                 retired_or_not,
                 level,
                 experience,
-                record.money,
-                emoji::POKE_COIN,
-                battle_point,
+                wallet_content_string,
                 type_emojis,
                 species_override_for_stats,
                 combat_stats.build_string(),
@@ -290,7 +305,7 @@ pub async fn update_character_post_with_serenity_context(
     data: &Data,
     character_id: i64,
 ) {
-    if let Some(result) = build_character_string(
+    if let Some(result) = build_character_sheet_message(
         context,
         &data.database,
         data.game.get(guild_id, owner_id, &data.database).await,

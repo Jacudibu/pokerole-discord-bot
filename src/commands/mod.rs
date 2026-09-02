@@ -1,17 +1,20 @@
 use std::borrow::Cow;
 
 use crate::Error;
-use crate::shared::PoiseContext;
+use crate::commands::character_commands::validate_user_input;
 use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
 use crate::shared::data::Data;
 use crate::shared::errors::{ParseError, ValidationError};
 use crate::shared::game_data::pokemon::Pokemon;
+use crate::shared::persistence::CurrencyEntity;
 use crate::shared::utility::error_handling;
+use crate::shared::{PoiseContext, persistence};
 use poise::{Command, CreateReply, ReplyHandle};
 use serenity::all::{CreateActionRow, Message};
 use serenity::model::guild::Member;
 use serenity::model::id::{GuildId, UserId};
 use serenity::model::prelude::User;
+use sqlx::SqliteTransaction;
 
 mod autocompletion;
 
@@ -41,6 +44,7 @@ mod admin_intervention;
 mod area_attack_roll;
 mod attack_roll;
 mod character_commands;
+mod edit_guild;
 mod edit_rules;
 mod pin_or_unpin;
 mod player_info;
@@ -49,7 +53,6 @@ mod quest_commands;
 mod say;
 mod server_stats;
 mod setting_time_offset;
-mod setup_guild;
 mod store_gm_experience;
 mod successive_action_roll;
 mod use_gm_experience;
@@ -58,7 +61,7 @@ mod wallet_commands;
 pub fn get_all_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
         admin_intervention::admin_intervention(),
-        setup_guild::setup_guild(),
+        edit_guild::edit_guild(),
         roll::roll(),
         roll::r(),
         r#move::poke_move(),
@@ -124,17 +127,17 @@ pub async fn send_ephemeral_reply<'a>(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn parse_variadic_args<T>(
-    arg1: T,
-    arg2: Option<T>,
-    arg3: Option<T>,
-    arg4: Option<T>,
-    arg5: Option<T>,
-    arg6: Option<T>,
-    arg7: Option<T>,
-    arg8: Option<T>,
-    arg9: Option<T>,
-) -> Vec<T> {
+pub fn parse_variadic_args(
+    arg1: String,
+    arg2: Option<String>,
+    arg3: Option<String>,
+    arg4: Option<String>,
+    arg5: Option<String>,
+    arg6: Option<String>,
+    arg7: Option<String>,
+    arg8: Option<String>,
+    arg9: Option<String>,
+) -> Vec<String> {
     let mut result = vec![arg1];
     add_if_some(&mut result, arg2);
     add_if_some(&mut result, arg3);
@@ -148,9 +151,11 @@ pub fn parse_variadic_args<T>(
     result
 }
 
-fn add_if_some<T>(vec: &mut Vec<T>, option: Option<T>) {
+fn add_if_some(vec: &mut Vec<String>, option: Option<String>) {
     if let Some(x) = option {
-        vec.push(x);
+        if validate_user_input(x.as_str()).is_ok() {
+            vec.push(x);
+        }
     }
 }
 
@@ -275,10 +280,62 @@ pub async fn parse_user_input_to_wallet(
     }
 }
 
-async fn ensure_guild_exists<'a>(ctx: &PoiseContext<'a>, guild_id: i64) {
-    let _ = sqlx::query!("INSERT OR IGNORE INTO guild (id) VALUES (?)", guild_id)
-        .execute(&ctx.data().database)
-        .await;
+const MISSING_GUILD_SETUP_ERROR_RESPONSE: &str =
+    "Guild has not been set up! Please use `/setup_guild` first.";
+
+/// Ensures that a guild with the specified guild_id exists.
+/// If none is found, a new one is created.
+async fn ensure_guild_exists<'a>(ctx: &PoiseContext<'a>, guild_id: i64) -> Result<(), Error> {
+    let result = sqlx::query!(
+        "SELECT default_currency_id FROM guild WHERE id = ?",
+        guild_id
+    )
+    .fetch_optional(&ctx.data().database)
+    .await;
+
+    let Ok(record) = result else {
+        return Err("Error whilst checking whether guild exists!".into());
+    };
+
+    if record.is_some() {
+        return Ok(());
+    }
+
+    persistence::create_guild(&ctx.data().database, guild_id).await
+}
+
+async fn get_guild_default_currency<'a>(
+    ctx: &PoiseContext<'a>,
+    guild_id: i64,
+) -> Result<DefaultCurrency, Error> {
+    let default_currency_id = sqlx::query!(
+        "SELECT default_currency_id FROM guild WHERE id = ?",
+        guild_id
+    )
+    .fetch_one(&ctx.data().database)
+    .await?
+    .default_currency_id;
+
+    let Some(default_currency_id) = default_currency_id else {
+        return Err(Error::from(MISSING_GUILD_SETUP_ERROR_RESPONSE.to_string()));
+    };
+
+    let currency = sqlx::query!(
+        "SELECT emoji FROM currency WHERE id = ?",
+        default_currency_id
+    )
+    .fetch_one(&ctx.data().database)
+    .await?;
+
+    Ok(DefaultCurrency {
+        id: default_currency_id,
+        emoji: currency.emoji,
+    })
+}
+
+struct DefaultCurrency {
+    pub id: i64,
+    pub emoji: String,
 }
 
 async fn ensure_user_exists<'a>(ctx: &PoiseContext<'a>, user_id: i64, guild_id: i64) {
@@ -327,63 +384,51 @@ pub struct BuildUpdatedStatMessageStringResult {
     pub stat_message_id: i64,
 }
 
-#[derive(sqlx::FromRow)]
-struct MoneyRecord {
-    pub money: i64,
-}
-
-pub async fn ensure_character_has_money(
-    data: &Data,
+pub async fn ensure_character_has_currency(
+    transaction: &mut SqliteTransaction<'_>,
     character: &CharacterCacheItem,
-    amount: i64,
+    currency: &CurrencyEntity,
+    required_amount: i64,
     verb: &str,
-) -> Result<(), ValidationError> {
-    let character_record = sqlx::query_as("SELECT money FROM character WHERE id = ?")
-        .bind(character.id)
-        .fetch_one(&data.database)
-        .await;
-
-    ensure_money_record_has_money(&character.name, amount, verb, character_record)
+) -> Result<i64, ValidationError> {
+    let owned_amount =
+        persistence::get_currency_character_amount(transaction, currency.id, character.id).await?;
+    ensure_currency_record_has_at_least(
+        &character.name,
+        currency,
+        required_amount,
+        verb,
+        owned_amount,
+    )
 }
 
-pub async fn ensure_wallet_has_money(
-    data: &Data,
+pub async fn ensure_wallet_has_currency(
+    transaction: &mut SqliteTransaction<'_>,
     wallet: &WalletCacheItem,
-    amount: i64,
+    currency: &CurrencyEntity,
+    required_amount: i64,
     verb: &str,
-) -> Result<(), ValidationError> {
-    let record = sqlx::query_as("SELECT money FROM wallet WHERE id = ?")
-        .bind(wallet.id)
-        .fetch_one(&data.database)
-        .await;
+) -> Result<i64, ValidationError> {
+    let owned_amount =
+        persistence::get_currency_wallet_amount(transaction, currency.id, wallet.id).await?;
 
-    ensure_money_record_has_money(&wallet.name, amount, verb, record)
+    ensure_currency_record_has_at_least(&wallet.name, currency, required_amount, verb, owned_amount)
 }
 
-fn ensure_money_record_has_money(
+fn ensure_currency_record_has_at_least(
     entity_name: &str,
-    amount: i64,
+    currency: &CurrencyEntity,
+    required_amount: i64,
     verb: &str,
-    character_record: Result<MoneyRecord, sqlx::Error>,
-) -> Result<(), ValidationError> {
-    if let Ok(character_record) = character_record {
-        if character_record.money >= amount {
-            Ok(())
-        } else {
-            Err(ValidationError::new(format!(
-                "**Unable to {} {} {}.**\n*{} only owns {} {}.*",
-                verb,
-                amount,
-                crate::shared::emoji::POKE_COIN,
-                entity_name,
-                character_record.money,
-                crate::shared::emoji::POKE_COIN
-            )))
-        }
+    owned_amount: i64,
+) -> Result<i64, ValidationError> {
+    if owned_amount >= required_amount {
+        Ok(owned_amount)
     } else {
-        Err(ValidationError::new(format!("**Something went wrong when checking how much money {} has. Please try again. Let me know if this ever happens.**",
-                                         entity_name).as_str()
-        ))
+        Err(ValidationError::new(format!(
+            "**Unable to {} {} {}.**\n*{} only owns {} {}.*",
+            verb, required_amount, currency.emoji, entity_name, owned_amount, currency.emoji,
+        )))
     }
 }
 

@@ -4,7 +4,7 @@ use poise::{CreateReply, ReplyHandle};
 use serenity::all::{ButtonStyle, CreateActionRow};
 
 use crate::commands::autocompletion::autocomplete_owned_character_name;
-use crate::commands::{Error, find_character};
+use crate::commands::{Error, ensure_guild_exists, find_character, get_guild_default_currency};
 use crate::shared::action_log::{ActionType, LogActionArguments};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::errors::ValidationError;
@@ -27,8 +27,19 @@ pub async fn unlock_hidden_ability(
     let guild_id = ctx.guild_id().expect("Command is guild_only").get();
     let character = find_character(ctx.data(), guild_id, &character).await?;
     let character_record = sqlx::query!(
-        "SELECT money, is_hidden_ability_unlocked FROM character WHERE id = ?",
+        "SELECT is_hidden_ability_unlocked FROM character WHERE id = ?",
         character.id
+    )
+    .fetch_one(&ctx.data().database)
+    .await?;
+
+    ensure_guild_exists(&ctx, guild_id as i64).await?;
+    let currency_data = get_guild_default_currency(&ctx, guild_id as i64).await?;
+
+    let money_record = sqlx::query!(
+        "SELECT amount FROM currency_character WHERE character_id = ? AND currency_id = ?",
+        character.id,
+        currency_data.id
     )
     .fetch_one(&ctx.data().database)
     .await?;
@@ -39,15 +50,15 @@ pub async fn unlock_hidden_ability(
         )));
     }
 
-    if character_record.money < PRICE {
+    if money_record.amount < PRICE {
         return Err(Box::new(ValidationError::new(format!(
             "**Unable to unlock {}'s hidden ability.**\n*That would require {} {}. Right now, {} only owns {} {}.*",
             character.name,
             PRICE,
             emoji::POKE_COIN,
             character.name,
-            character_record.money,
-            emoji::POKE_COIN
+            money_record.amount,
+            currency_data.emoji
         ))));
     }
 
@@ -88,18 +99,25 @@ pub async fn unlock_hidden_ability(
 
     if let Some(interaction) = interaction {
         if interaction.data.custom_id == CONFIRM {
-            let updated_money = character_record.money - PRICE;
+            let updated_money = money_record.amount - PRICE;
 
             let query_result = sqlx::query!(
-                        "UPDATE character SET money = ?, is_hidden_ability_unlocked = true WHERE id = ? AND money = ?",
+                        "UPDATE currency_character SET amount = ? WHERE character_id = ? AND currency_id = ? AND amount = ?",
                         updated_money,
                         character.id,
-                        character_record.money,
+                        currency_data.id,
+                        money_record.amount,
                     )
                 .execute(&ctx.data().database)
                 .await;
 
-            if query_result.is_ok() && query_result.unwrap().rows_affected() == 1 {
+            if query_result?.rows_affected() == 1 {
+                let _ = sqlx::query!(
+                    "UPDATE character SET is_hidden_ability_unlocked = true WHERE id = ?",
+                    character.id,
+                )
+                .execute(&ctx.data().database)
+                .await;
                 action_log::log_action(
                     &ActionType::Payment,
                     LogActionArguments::triggered_by_user(&ctx),

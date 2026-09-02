@@ -4,7 +4,9 @@ use poise::{CreateReply, ReplyHandle};
 use serenity::all::{ButtonStyle, CreateActionRow};
 
 use crate::commands::autocompletion::autocomplete_owned_character_name;
-use crate::commands::{Error, find_character, send_error};
+use crate::commands::{
+    Error, ensure_guild_exists, find_character, get_guild_default_currency, send_error,
+};
 use crate::shared::action_log::{ActionType, LogActionArguments};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::utility::button_building;
@@ -27,8 +29,19 @@ pub async fn upgrade_backpack(
     let guild_id = ctx.guild_id().expect("Command is guild_only").get();
     let character = find_character(ctx.data(), guild_id, &character).await?;
     let character_record = sqlx::query!(
-        "SELECT money, backpack_upgrade_count FROM character WHERE id = ?",
+        "SELECT backpack_upgrade_count FROM character WHERE id = ?",
         character.id
+    )
+    .fetch_one(&ctx.data().database)
+    .await?;
+
+    ensure_guild_exists(&ctx, guild_id as i64).await?;
+    let currency_data = get_guild_default_currency(&ctx, guild_id as i64).await?;
+
+    let money_record = sqlx::query!(
+        "SELECT amount FROM currency_character WHERE character_id = ? AND currency_id = ?",
+        character.id,
+        currency_data.id
     )
     .fetch_one(&ctx.data().database)
     .await?;
@@ -36,7 +49,7 @@ pub async fn upgrade_backpack(
     let required_money = BASE_PRICE + MONEY_PER_LEVEL * character_record.backpack_upgrade_count;
     let target_slots =
         constants::DEFAULT_BACKPACK_SLOTS + character_record.backpack_upgrade_count + 1;
-    if character_record.money < required_money {
+    if money_record.amount < required_money {
         return send_error(
             &ctx,
             format!(
@@ -46,8 +59,8 @@ pub async fn upgrade_backpack(
                 required_money,
                 emoji::POKE_COIN,
                 character.name,
-                character_record.money,
-                emoji::POKE_COIN
+                money_record.amount,
+                currency_data.emoji
             )
                 .as_str(),
         )
@@ -92,21 +105,29 @@ pub async fn upgrade_backpack(
 
     if let Some(interaction) = interaction {
         if interaction.data.custom_id == CONFIRM {
-            let updated_money = character_record.money - required_money;
+            let updated_money = money_record.amount - required_money;
             let updated_backpack_upgrade_count = character_record.backpack_upgrade_count + 1;
 
             let query_result = sqlx::query!(
-                        "UPDATE character SET money = ?, backpack_upgrade_count = ? WHERE id = ? AND money = ? and backpack_upgrade_count = ?",
+                        "UPDATE currency_character SET amount = ? WHERE character_id = ? AND currency_id = ? AND amount = ?",
                         updated_money,
-                        updated_backpack_upgrade_count,
                         character.id,
-                        character_record.money,
-                        character_record.backpack_upgrade_count,
+                        currency_data.id,
+                        money_record.amount,
                     )
                 .execute(&ctx.data().database)
                 .await;
 
-            if query_result.is_ok() && query_result.unwrap().rows_affected() == 1 {
+            if query_result?.rows_affected() == 1 {
+                let _ = sqlx::query!(
+                        "UPDATE character SET backpack_upgrade_count = ? WHERE id = ? AND backpack_upgrade_count = ?",
+                        updated_backpack_upgrade_count,
+                        character.id,
+                        character_record.backpack_upgrade_count,
+                    )
+                    .execute(&ctx.data().database)
+                    .await;
+
                 action_log::log_action(
                     &ActionType::Payment,
                     LogActionArguments::triggered_by_user(&ctx),

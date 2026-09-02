@@ -1,4 +1,4 @@
-use crate::commands::Error;
+use crate::commands::{Error, ensure_guild_exists};
 use crate::shared::game_data::GameData;
 use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::utility::message_splitting;
@@ -12,11 +12,13 @@ pub async fn server_stats(ctx: PoiseContext<'_>) -> Result<(), Error> {
     let defer = ctx.defer();
     let guild_id = ctx.guild_id().expect("Command is guild_only!").get() as i64;
 
+    ensure_guild_exists(&ctx, guild_id).await?;
+
     let mut result = String::from("# Server Stats\n");
 
     let quests = count_quests(guild_id, &ctx.data().database);
-    let character_money = sum_character_money(guild_id, &ctx.data().database);
-    let wallet_money = sum_wallet_money(guild_id, &ctx.data().database);
+    let character_money = sum_character_currencies(&ctx.data().database);
+    let wallet_money = sum_wallet_currencies(&ctx.data().database);
     let pokemon = count_pokemon(
         guild_id,
         ctx.serenity_context(),
@@ -28,8 +30,9 @@ pub async fn server_stats(ctx: PoiseContext<'_>) -> Result<(), Error> {
         tokio::join!(quests, character_money, wallet_money, pokemon);
 
     result.push_str(&quests);
-    result.push_str(&character_money);
-    result.push_str(&wallet_money);
+    // TODO:
+    // result.push_str(&character_money);
+    // result.push_str(&wallet_money);
     result.push_str(&pokemon);
 
     result.push_str("\n*(Got any other ideas for what should be displayed here? Lemme know and I might add it!)*");
@@ -62,36 +65,38 @@ async fn count_quests(guild_id: i64, database: &Pool<Sqlite>) -> String {
     format!("- Completed Quests: {}\n", result.count)
 }
 
-async fn sum_character_money(guild_id: i64, database: &Pool<Sqlite>) -> String {
-    let result = sqlx::query!(
-        "SELECT SUM(money) as sum FROM character WHERE guild_id = ? AND is_retired = false",
-        guild_id
-    )
-    .fetch_one(database)
-    .await
-    .unwrap();
-
-    format!(
-        "- Total character wealth: {} {}\n",
-        result.sum.unwrap_or(0),
-        emoji::POKE_COIN
-    )
+async fn sum_character_currencies(database: &Pool<Sqlite>) -> String {
+    String::new()
+    // let result = sqlx::query!(
+    //     "SELECT SUM(money) as sum FROM character WHERE guild_id = ? AND is_retired = false",
+    //     guild_id
+    // )
+    // .fetch_one(database)
+    // .await
+    // .unwrap();
+    //
+    // format!(
+    //     "- Total character wealth: {} {}\n",
+    //     result.sum.unwrap_or(0),
+    //     emoji::POKE_COIN
+    // )
 }
 
-async fn sum_wallet_money(guild_id: i64, database: &Pool<Sqlite>) -> String {
-    let result = sqlx::query!(
-        "SELECT SUM(money) as sum FROM wallet WHERE guild_id = ?",
-        guild_id
-    )
-    .fetch_one(database)
-    .await
-    .unwrap();
-
-    format!(
-        "- Total shop wealth: {} {}\n",
-        result.sum.unwrap_or(0),
-        emoji::POKE_COIN
-    )
+async fn sum_wallet_currencies(database: &Pool<Sqlite>) -> String {
+    String::new()
+    // let result = sqlx::query!(
+    //     "SELECT SUM(money) as sum FROM wallet WHERE guild_id = ?",
+    //     guild_id
+    // )
+    // .fetch_one(database)
+    // .await
+    // .unwrap();
+    //
+    // format!(
+    //     "- Total shop wealth: {} {}\n",
+    //     result.sum.unwrap_or(0),
+    //     emoji::POKE_COIN
+    // )
 }
 
 async fn count_pokemon(

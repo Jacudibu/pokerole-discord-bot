@@ -19,7 +19,7 @@ mod edit_character;
 mod give_money;
 mod reset_character_stats;
 mod retire_character;
-mod reward_battle_points;
+mod reward_currency;
 mod reward_experience;
 mod reward_giving_combat_tutorial;
 mod reward_giving_tour;
@@ -35,7 +35,7 @@ pub fn get_all_commands() -> Vec<Command<Data, Error>> {
     vec![
         character_sheet::character_sheet(),
         edit_character::edit_character(),
-        give_money::give_money(),
+        give_money::give_currency(),
         create_character::create_character(),
         create_character::initialize_character(),
         create_character_post::create_character_post(),
@@ -43,7 +43,7 @@ pub fn get_all_commands() -> Vec<Command<Data, Error>> {
         reward_money::reward_money(),
         upgrade_backpack::upgrade_backpack(),
         unlock_hidden_ability::unlock_hidden_ability(),
-        reward_battle_points::reward_battle_points(),
+        reward_currency::reward_currency(),
         reward_spar::reward_spar(),
         reward_giving_combat_tutorial::reward_giving_combat_tutorial(),
         reward_giving_tour::reward_giving_tour(),
@@ -161,8 +161,6 @@ pub async fn change_character_stat_after_validation<'a>(
 
             update_character_post_with_poise_context(ctx, record.id).await;
             let action = match database_column {
-                ChangeCharacterStatDatabaseColumn::Money => String::from(emoji::POKE_COIN),
-                ChangeCharacterStatDatabaseColumn::BattlePoints => String::from(emoji::BATTLE_POINT),
                 ChangeCharacterStatDatabaseColumn::TeraUnlockedNormal => RegularPokemonTypes::Normal.to_string(),
                 ChangeCharacterStatDatabaseColumn::TeraUnlockedFighting => RegularPokemonTypes::Fighting.to_string(),
                 ChangeCharacterStatDatabaseColumn::TeraUnlockedFlying => RegularPokemonTypes::Flying.to_string(),

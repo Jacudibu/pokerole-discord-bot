@@ -1,61 +1,71 @@
 use crate::commands::autocompletion::{
-    autocomplete_owned_character_name, autocomplete_wallet_name,
+    autocomplete_currency_name, autocomplete_owned_character_name, autocomplete_wallet_name,
 };
-use crate::commands::character_commands::change_character_stat_after_validation;
-use crate::commands::wallet_commands::change_wallet_stat_after_validation;
+use crate::commands::wallet_commands::update_wallet_post;
 use crate::commands::{
-    Error, ensure_character_has_money, ensure_user_owns_character, find_character, find_wallet,
+    Error, ensure_character_has_currency, ensure_user_owns_character, find_character, find_wallet,
 };
-use crate::shared::action_log::ActionType;
+use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
-use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
-use crate::shared::{PoiseContext, emoji};
+use crate::shared::character::update_character_post_with_poise_context;
+use crate::shared::{PoiseContext, persistence};
 
 async fn transfer_money_from_character_to_wallet<'a>(
     ctx: &PoiseContext<'a>,
+    guild_id: i64,
     character: CharacterCacheItem,
     wallet: WalletCacheItem,
+    currency_name: String,
     amount: i64,
 ) -> Result<(), Error> {
+    let defer = ctx.defer();
     ensure_user_owns_character(ctx.author(), &character)?;
-    ensure_character_has_money(ctx.data(), &character, amount, "pay").await?;
 
-    // TODO: Potential flaw: Money gets transferred by someone else in between, this might not be detected. Figure out how to use sqlx transactions instead.
-    // For now, it should be fine if we only subtract the money - people are way more likely to complain in that case. :'D
-    if let Ok(_) = change_character_stat_after_validation(
-        ctx,
-        ChangeCharacterStatDatabaseColumn::Money,
-        &character,
-        -amount,
-        &ActionType::WalletPayment,
+    let currency =
+        persistence::get_currency(&ctx.data().database, guild_id, &currency_name).await?;
+    let mut transaction = ctx.data().database.begin().await?;
+    let current_character_amount =
+        ensure_character_has_currency(&mut transaction, &character, &currency, amount, "pay")
+            .await?;
+    let current_wallet_amount =
+        persistence::get_currency_wallet_amount(&mut transaction, currency.id, wallet.id).await?;
+
+    persistence::set_currency_character_amount(
+        &mut transaction,
+        currency.id,
+        character.id,
+        current_character_amount,
+        current_character_amount - amount,
     )
-    .await
-    {
-        if let Ok(_) =
-            change_wallet_stat_after_validation(ctx, &wallet, amount, &ActionType::WalletPayment)
-                .await
-        {
-            ctx.say(format!(
-                "***{}** paid {} {} to **{}***!",
-                character.name,
-                amount,
-                emoji::POKE_COIN,
-                wallet.name
-            ))
-            .await?;
-        } else {
-            // TODO: The undo might fail.
-            change_character_stat_after_validation(
-                ctx,
-                ChangeCharacterStatDatabaseColumn::Money,
-                &character,
-                amount,
-                &ActionType::Undo,
-            )
-            .await?;
-        }
-    }
+    .await?;
 
+    persistence::set_currency_wallet_amount(
+        &mut transaction,
+        currency.id,
+        wallet.id,
+        current_wallet_amount,
+        current_wallet_amount + amount,
+    )
+    .await?;
+
+    let message = format!(
+        "***{}** paid {} {} to **{}***!",
+        character.name, amount, currency.emoji, wallet.name
+    );
+
+    defer.await?;
+    ctx.say(&message).await?;
+    log_action(
+        &ActionType::WalletPayment,
+        LogActionArguments::triggered_by_user(ctx),
+        message,
+    )
+    .await?;
+
+    transaction.commit().await?;
+
+    update_character_post_with_poise_context(ctx, character.id).await;
+    update_wallet_post(ctx, wallet.id).await;
     Ok(())
 }
 
@@ -66,15 +76,23 @@ pub async fn pay(
     #[description = "Who's paying?"]
     #[autocomplete = "autocomplete_owned_character_name"]
     character: String,
+    #[autocomplete = "autocomplete_currency_name"] currency: String,
     #[min = 1_u32] amount: u32,
     #[description = "What's the wallet's name?"]
     #[autocomplete = "autocomplete_wallet_name"]
     wallet: String,
 ) -> Result<(), Error> {
-    // TODO: Button to undo the transaction which lasts for a minute or so.
     let guild_id = ctx.guild_id().expect("Command is guild_only").get();
     let character = find_character(ctx.data(), guild_id, &character).await?;
     let wallet = find_wallet(ctx.data(), guild_id, &wallet).await?;
 
-    transfer_money_from_character_to_wallet(&ctx, character, wallet, amount as i64).await
+    transfer_money_from_character_to_wallet(
+        &ctx,
+        guild_id as i64,
+        character,
+        wallet,
+        currency,
+        amount as i64,
+    )
+    .await
 }

@@ -204,3 +204,19 @@ pub async fn autocomplete_dataset_name<'a>(ctx: PoiseContext<'a>, partial: &'a s
         0,
     )
 }
+
+pub async fn autocomplete_currency_name<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> Vec<String> {
+    let guild_id = ctx.guild_id().expect("Command should be guild_only!").get() as i64;
+    let data = ctx.data();
+
+    filter_and_sort(
+        partial,
+        shared::persistence::get_all_guild_currency_names(&data.database, guild_id)
+            .await
+            .iter(),
+        0,
+    )
+}

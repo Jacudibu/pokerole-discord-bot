@@ -1,92 +1,106 @@
 use crate::commands::autocompletion::autocomplete_character_name;
+use crate::commands::autocompletion::autocomplete_currency_name;
 use crate::commands::autocompletion::autocomplete_owned_character_name;
-use crate::commands::character_commands::change_character_stat_after_validation;
 use crate::commands::{
-    Error, ensure_character_has_money, ensure_user_owns_character, find_character,
+    Error, ensure_character_has_currency, ensure_user_owns_character, find_character,
 };
-use crate::shared::action_log::ActionType;
+use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::cache::CharacterCacheItem;
-use crate::shared::enums::ChangeCharacterStatDatabaseColumn;
+use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::errors::ValidationError;
-use crate::shared::{PoiseContext, emoji};
+use crate::shared::{PoiseContext, persistence};
 
 async fn transfer_money_between_characters<'a>(
     ctx: &PoiseContext<'a>,
+    guild_id: i64,
     giver: CharacterCacheItem,
     receiver: CharacterCacheItem,
+    currency_name: String,
     amount: i64,
 ) -> Result<(), Error> {
+    let defer = ctx.defer();
     ensure_user_owns_character(ctx.author(), &giver)?;
+
+    let currency =
+        persistence::get_currency(&ctx.data().database, guild_id, &currency_name).await?;
+
     if giver.id == receiver.id {
-        return Err(Box::new(ValidationError::new(&format!(
+        return Err(Box::new(ValidationError::new(format!(
             "*You successfully transferred {} {} from your left to your right hand. Ha. Ha.*",
-            amount,
-            emoji::POKE_COIN
+            amount, currency.emoji,
         ))));
     }
 
-    ensure_character_has_money(ctx.data(), &giver, amount, "give").await?;
+    let mut transaction = ctx.data().database.begin().await?;
+    let giver_current_amount =
+        ensure_character_has_currency(&mut transaction, &giver, &currency, amount, "give").await?;
+    let receiver_current_amount =
+        persistence::get_currency_character_amount(&mut transaction, currency.id, receiver.id)
+            .await?;
 
-    // TODO: Potential flaw: Money gets transferred by someone else in between this might not be detected.
-    // For now, it should be fine if we only subtract the money - people are way more likely to complain in that case. :'D
-    if let Ok(_) = change_character_stat_after_validation(
-        ctx,
-        ChangeCharacterStatDatabaseColumn::Money,
-        &giver,
-        -amount,
-        &ActionType::TradeOutgoing,
+    persistence::set_currency_character_amount(
+        &mut transaction,
+        currency.id,
+        giver.id,
+        giver_current_amount,
+        giver_current_amount - amount,
     )
-    .await
-    {
-        if let Ok(_) = change_character_stat_after_validation(
-            ctx,
-            ChangeCharacterStatDatabaseColumn::Money,
-            &receiver,
-            amount,
-            &ActionType::TradeIncoming,
-        )
-        .await
-        {
-            ctx.say(format!(
-                "***{}** gave {} {} to **{}***!",
-                giver.name,
-                amount,
-                emoji::POKE_COIN,
-                receiver.name
-            ))
-            .await?;
-        } else {
-            // TODO: The undo might fail.
-            change_character_stat_after_validation(
-                ctx,
-                ChangeCharacterStatDatabaseColumn::Money,
-                &giver,
-                amount,
-                &ActionType::Undo,
-            )
-            .await?;
-        }
-    }
+    .await?;
 
+    persistence::set_currency_character_amount(
+        &mut transaction,
+        currency.id,
+        receiver.id,
+        receiver_current_amount,
+        receiver_current_amount + amount,
+    )
+    .await?;
+
+    let message = format!(
+        "***{}** gave {} {} to **{}***!",
+        giver.name, amount, currency.emoji, receiver.name
+    );
+
+    defer.await?;
+    ctx.say(&message).await?;
+    log_action(
+        &ActionType::TradeOutgoing,
+        LogActionArguments::triggered_by_user(ctx),
+        message,
+    )
+    .await?;
+
+    transaction.commit().await?;
+
+    update_character_post_with_poise_context(ctx, receiver.id).await;
+    update_character_post_with_poise_context(ctx, giver.id).await;
     Ok(())
 }
 
-/// Transfer money between characters.
+/// Transfer any currency between characters.
 #[poise::command(slash_command, guild_only)]
-pub async fn give_money(
+pub async fn give_currency(
     ctx: PoiseContext<'_>,
     #[description = "Who gives the money?"]
     #[autocomplete = "autocomplete_owned_character_name"]
     giver: String,
+    #[autocomplete = "autocomplete_currency_name"] currency: String,
     #[min = 1_u32] amount: u32,
     #[description = "To whom?"]
     #[autocomplete = "autocomplete_character_name"]
     receiver: String,
 ) -> Result<(), Error> {
-    // TODO: Button to undo the transaction which lasts for a minute or so.
     let guild_id = ctx.guild_id().expect("Command is guild_only").get();
     let giver = find_character(ctx.data(), guild_id, &giver).await?;
     let receiver = find_character(ctx.data(), guild_id, &receiver).await?;
 
-    transfer_money_between_characters(&ctx, giver, receiver, amount as i64).await
+    transfer_money_between_characters(
+        &ctx,
+        guild_id as i64,
+        giver,
+        receiver,
+        currency,
+        amount as i64,
+    )
+    .await
 }

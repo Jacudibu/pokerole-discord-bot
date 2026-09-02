@@ -278,7 +278,9 @@ async fn update_character_post<'a>(
     game_data: &GameData,
     id: i64,
 ) {
-    if let Some(result) = character::build_character_string(ctx, database, game_data, id).await {
+    if let Some(result) =
+        character::build_character_sheet_message(ctx, database, game_data, id).await
+    {
         let message = ctx
             .http
             .get_message(

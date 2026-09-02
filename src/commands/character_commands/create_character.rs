@@ -4,14 +4,14 @@ use serenity::model::user::User;
 use crate::commands::autocompletion::autocomplete_pokemon;
 use crate::commands::character_commands::validate_user_input;
 use crate::commands::{
-    Error, create_emojis, ensure_guild_exists, ensure_user_exists,
+    Error, create_emojis, ensure_guild_exists, ensure_user_exists, get_guild_default_currency,
     pokemon_from_autocomplete_string, send_ephemeral_reply, send_error,
 };
+use crate::shared::PoiseContext;
 use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::enums::Gender;
 use crate::shared::utility::level_calculations;
-use crate::shared::{PoiseContext, emoji};
 
 /// Create a new character within the database.
 #[allow(clippy::too_many_arguments)]
@@ -103,6 +103,12 @@ async fn execute(
         return send_error(&ctx, e).await;
     }
 
+    let user_id = player.id.get() as i64;
+    let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
+
+    ensure_guild_exists(&ctx, guild_id).await?;
+    ensure_user_exists(&ctx, user_id, guild_id).await;
+
     let pokemon = pokemon_from_autocomplete_string(&ctx, &pokemon_species).await?;
     let is_shiny = is_shiny.unwrap_or(false);
     let exp = exp.unwrap_or(0);
@@ -127,12 +133,6 @@ async fn execute(
         }
     }
 
-    let user_id = player.id.get() as i64;
-    let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
-
-    ensure_guild_exists(&ctx, guild_id).await;
-    ensure_user_exists(&ctx, user_id, guild_id).await;
-
     let stat_message_id = message.id.get() as i64;
     let stat_channel_id = message.channel_id.get() as i64;
     let creation_date = chrono::Utc::now().date_naive();
@@ -146,9 +146,9 @@ async fn execute(
     );
 
     let record = sqlx::query!(
-        "INSERT INTO character (id, user_id, guild_id, name, stat_message_id, stat_channel_id, creation_date, experience, money, species_api_id, is_shiny, phenotype,\
+        "INSERT INTO character (id, user_id, guild_id, name, stat_message_id, stat_channel_id, creation_date, experience, species_api_id, is_shiny, phenotype,\
                                 stat_strength, stat_dexterity, stat_vitality, stat_special, stat_insight
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
         Option::<u32>::None, // id is auto-generated
         user_id,
         guild_id,
@@ -157,7 +157,6 @@ async fn execute(
         stat_channel_id,
         creation_date,
         exp,
-        money,
         pokemon.species_id.0,
         is_shiny,
         phenotype,
@@ -172,18 +171,25 @@ async fn execute(
     create_emojis::create_emojis_for_pokemon(&ctx, pokemon, &gender, is_shiny).await;
 
     if let Ok(record) = record {
+        let currency_data = get_guild_default_currency(&ctx, guild_id).await?;
+
+        let _ = sqlx::query!(
+            "INSERT INTO currency_character (character_id, currency_id, amount) VALUES (?, ?, ?)",
+            record.id,
+            currency_data.id,
+            money
+        )
+        .execute(&ctx.data().database)
+        .await;
+
         send_ephemeral_reply(&ctx, "Character has been successfully created!").await?;
         update_character_post_with_poise_context(&ctx, record.id).await;
         log_action(
-            &ActionType::Initialization,
+            &ActionType::GuildSetup,
             LogActionArguments::triggered_by_user(&ctx),
             &format!(
                 "Initialized character {} ({}) with {} {} and {} exp.",
-                name,
-                pokemon.name,
-                money,
-                emoji::POKE_COIN,
-                exp
+                name, pokemon.name, money, currency_data.emoji, exp
             ),
         )
         .await?;

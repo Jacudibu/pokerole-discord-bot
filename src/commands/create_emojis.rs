@@ -162,7 +162,10 @@ async fn create_emoji_and_notify_user<'a>(
     is_animated: bool,
 ) {
     let guild_id = ctx.guild_id().expect("Creating emoji is guild_only!").get() as i64;
-    ensure_guild_exists(ctx, guild_id).await;
+    if let Err(e) = ensure_guild_exists(ctx, guild_id).await {
+        let _ = send_error(ctx, &e.to_string()).await;
+        return;
+    }
 
     match emoji::get_emoji_data(pokemon, gender, is_shiny, is_animated) {
         Ok(emoji_data) => match upload_emoji_to_guild(ctx, emoji_data).await {

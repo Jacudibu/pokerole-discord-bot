@@ -21,10 +21,28 @@ pub mod create_mock {
 
     pub async fn guild(db: &Pool<Sqlite>, guild_id: i64) {
         let _ = sqlx::query!(
-            "INSERT INTO guild (id, money, action_log_channel_id) VALUES (?, ?, ?)",
+            "INSERT INTO guild (id, action_log_channel_id) VALUES (?, ?)",
             guild_id,
             0,
-            0
+        )
+        .execute(db)
+        .await;
+
+        let currency = sqlx::query!(
+            "INSERT INTO currency(id, guild_id, name, emoji) VALUES (?, ?, ?, ?) RETURNING *",
+            guild_id,
+            guild_id,
+            "Poke",
+            "PokeEmojiCode"
+        )
+        .fetch_one(db)
+        .await
+        .unwrap();
+
+        let _ = sqlx::query!(
+            "UPDATE guild SET default_currency_id = ? WHERE id = ?",
+            currency.id,
+            guild_id,
         )
         .execute(db)
         .await;
@@ -62,7 +80,7 @@ pub mod create_mock {
     ) {
         let timestamp = Utc::now().timestamp();
         let _ = sqlx::query!(
-            "INSERT INTO character (id, user_id, guild_id, name, stat_message_id, stat_channel_id, creation_date, experience, money) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+            "INSERT INTO character (id, user_id, guild_id, name, stat_message_id, stat_channel_id, creation_date, experience) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
             character_id,
             user_id,
             guild_id,
@@ -70,7 +88,6 @@ pub mod create_mock {
             0,
             0,
             timestamp,
-            0,
             0
         ).fetch_one(&data.database)
             .await;
@@ -80,14 +97,13 @@ pub mod create_mock {
 
     pub async fn wallet(db: &Pool<Sqlite>, guild_id: i64, wallet_id: i64, name: &String) {
         let timestamp = Utc::now().timestamp();
-        let _ = sqlx::query!("INSERT INTO wallet (id, name, guild_id, bot_message_channel_id, bot_message_id, creation_timestamp, money) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id", 
+        let _ = sqlx::query!("INSERT INTO wallet (id, name, guild_id, bot_message_channel_id, bot_message_id, creation_timestamp) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
             wallet_id,
             name,
             guild_id,
             0,
             0,
-            timestamp,
-            0
+            timestamp
         ).fetch_one(db)
             .await;
     }
