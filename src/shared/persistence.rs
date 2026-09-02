@@ -545,3 +545,45 @@ ON CONFLICT DO UPDATE SET amount = ? WHERE currency_id = ? AND wallet_id = ? AND
         ))),
     }
 }
+
+pub async fn get_total_character_count(
+    database: &Pool<Sqlite>,
+    guild_id: Option<i64>,
+) -> Result<i64, DatabaseError> {
+    if let Some(guild_id) = guild_id {
+        match sqlx::query!(
+            "SELECT COUNT(*) as count FROM character WHERE guild_id = ? AND is_retired = false",
+            guild_id
+        )
+        .fetch_one(database)
+        .await
+        {
+            Ok(record) => Ok(record.count),
+            Err(e) => Err(DatabaseError::new(format!(
+                "Error whilst counting characters for guild {guild_id}: {e:?}"
+            ))),
+        }
+    } else {
+        match sqlx::query!("SELECT COUNT(*) as count FROM character WHERE is_retired = false")
+            .fetch_one(database)
+            .await
+        {
+            Ok(record) => Ok(record.count),
+            Err(e) => Err(DatabaseError::new(format!(
+                "Error whilst counting characters: {e:?}"
+            ))),
+        }
+    }
+}
+
+pub async fn get_total_guild_count(database: &Pool<Sqlite>) -> Result<i64, DatabaseError> {
+    match sqlx::query!("SELECT COUNT(*) as count FROM guild")
+        .fetch_one(database)
+        .await
+    {
+        Ok(record) => Ok(record.count),
+        Err(e) => Err(DatabaseError::new(format!(
+            "Error whilst counting guilds: {e:?}"
+        ))),
+    }
+}
