@@ -19,7 +19,6 @@ pub async fn reward_giving_tour(
     #[autocomplete = "autocomplete_character_name"]
     character: String,
 ) -> Result<(), Error> {
-    // TODO: Button to undo the transaction which lasts for a minute or so.
     match handle_giving_tour(&ctx, character).await {
         Ok(result) => {
             ctx.say(format!(
