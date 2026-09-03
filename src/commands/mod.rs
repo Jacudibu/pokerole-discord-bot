@@ -153,9 +153,7 @@ pub fn parse_variadic_args(
 
 fn add_if_some(vec: &mut Vec<String>, option: Option<String>) {
     if let Some(x) = option {
-        if validate_user_input(x.as_str()).is_ok() {
-            vec.push(x);
-        }
+        vec.push(x);
     }
 }
 
