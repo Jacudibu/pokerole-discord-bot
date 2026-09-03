@@ -3,10 +3,12 @@ mod database_mocks;
 mod events;
 mod shared;
 
+use crate::shared::constants;
 use env_logger::Builder;
 use log::LevelFilter;
 use poise::builtins::on_error;
 use poise::{CreateReply, FrameworkError, serenity_prelude as serenity};
+use serenity::all::GuildId;
 use shared::data::Data;
 use shared::errors::CommandInvocationError;
 use shared::game_data;
@@ -26,19 +28,30 @@ async fn main() {
     )
     .await;
 
+    let global_commands = commands::get_all_global_commands();
+    let coc_commands = commands::coc_specific::get_coc_commands();
+
+    let mut all_commands = commands::get_all_global_commands();
+    all_commands.append(&mut commands::coc_specific::get_coc_commands());
+
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
-            commands: commands::get_all_commands(),
+            commands: all_commands,
             event_handler: |serenity_ctx, event, ctx, _| {
                 Box::pin(events::handle_events(serenity_ctx, event, ctx))
             },
             on_error: |error| Box::pin(handle_error(error)),
-            // owners: [UserId::new(197790856692891649)].into_iter().collect(),
             ..Default::default()
         })
-        .setup(|ctx, _ready, framework| {
+        .setup(|ctx, _ready, _framework| {
             Box::pin(async move {
-                poise::builtins::register_globally(ctx, &framework.options().commands).await?;
+                poise::builtins::register_globally(ctx, &global_commands).await?;
+                poise::builtins::register_in_guild(
+                    ctx,
+                    &coc_commands,
+                    GuildId::from(constants::COC_SERVER_ID),
+                )
+                .await?;
                 Ok(data)
             })
         })

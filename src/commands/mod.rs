@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 
 use crate::Error;
-use crate::commands::character_commands::validate_user_input;
 use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
 use crate::shared::data::Data;
 use crate::shared::errors::{ParseError, ValidationError};
@@ -44,6 +43,7 @@ mod admin_intervention;
 mod area_attack_roll;
 mod attack_roll;
 mod character_commands;
+pub mod coc_specific;
 mod edit_guild;
 mod edit_rules;
 mod pin_or_unpin;
@@ -58,7 +58,7 @@ mod successive_action_roll;
 mod use_gm_experience;
 mod wallet_commands;
 
-pub fn get_all_commands() -> Vec<Command<Data, Error>> {
+pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
         admin_intervention::admin_intervention(),
         edit_guild::edit_guild(),

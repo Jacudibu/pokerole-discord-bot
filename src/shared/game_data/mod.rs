@@ -22,6 +22,7 @@ mod pokerole_data;
 
 pub mod enums;
 
+pub mod coc_boon;
 pub mod parser;
 mod pokemon_abilities;
 pub mod pokemon_types;
@@ -51,6 +52,9 @@ pub struct GameData {
     pub status_effects_names: Vec<String>,
     pub weather: HashMap<String, weather::Weather>,
     pub weather_names: Vec<String>,
+
+    pub coc_boons: HashMap<String, coc_boon::CocBoon>,
+    pub coc_boon_names: Vec<String>,
 
     // This works on the assumption that issues will be resolved ASAP by the respective data maintainers, so it should never take up much space
     pub issues: Option<IssueStorage>,

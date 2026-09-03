@@ -1,6 +1,7 @@
 use crate::shared::errors::DataParsingError;
 use crate::shared::game_data::GameData;
 use crate::shared::game_data::ability::Ability;
+use crate::shared::game_data::coc_boon::CocBoon;
 use crate::shared::game_data::item::Item;
 use crate::shared::game_data::r#move::Move;
 use crate::shared::game_data::parser::custom_data::parser::CustomDataBundle;
@@ -133,6 +134,14 @@ pub fn parse_custom(
         &mut data.weather,
         &mut data.weather_names,
         Weather::from_custom_data,
+        |x| x.name.clone(),
+    );
+
+    add_custom_data(
+        custom.boons,
+        &mut data.coc_boons,
+        &mut data.coc_boon_names,
+        CocBoon::from_custom_data,
         |x| x.name.clone(),
     );
 

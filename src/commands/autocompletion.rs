@@ -46,6 +46,11 @@ pub async fn autocomplete_ability<'a>(ctx: PoiseContext<'a>, partial: &'a str) -
     filter_and_sort(partial, game_data.ability_names.iter(), 2)
 }
 
+pub async fn autocomplete_coc_boon<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+    let game_data = ctx.data().game.get_by_context(&ctx).await;
+    filter_and_sort(partial, game_data.coc_boon_names.iter(), 0)
+}
+
 pub async fn autocomplete_pokemon<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
     let game_data = ctx.data().game.get_by_context(&ctx).await;
     filter_and_sort(partial, game_data.pokemon_names.iter(), 2)

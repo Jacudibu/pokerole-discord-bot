@@ -1,8 +1,8 @@
 use crate::Error;
-use crate::shared::SerenityContext;
 use crate::shared::action_log::LogActionArguments;
 use crate::shared::data::Data;
 use crate::shared::retire_character::retire_character_with_id;
+use crate::shared::{SerenityContext, constants};
 use serenity::all::{ChannelId, CreateAllowedMentions, CreateMessage, GuildId, User};
 
 struct QueryItem {
@@ -56,7 +56,7 @@ async fn notify_server(
     let channel_id = if guild_id == 1113123066059436093 {
         // Explorers of the Sea
         Some(1113127675586941140)
-    } else if guild_id == 1115690620342763645 {
+    } else if guild_id == (constants::DEVELOPMENT_SERVER_ID as i64) {
         // Test Server
         Some(1120344272571486309)
     } else {

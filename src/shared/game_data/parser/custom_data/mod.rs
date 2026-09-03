@@ -6,6 +6,7 @@ pub mod custom_potion;
 pub mod custom_status_effect;
 pub mod custom_weather;
 pub mod parser;
+pub mod raw_coc_boon;
 
 /// A unique identifier for Pokémon.
 /// For values < 50.000, this usually reflects a [PokemonApiId]

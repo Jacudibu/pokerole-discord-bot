@@ -5,6 +5,7 @@ use crate::shared::game_data::parser::custom_data::custom_pokemon::CustomPokemon
 use crate::shared::game_data::parser::custom_data::custom_potion::CustomPotion;
 use crate::shared::game_data::parser::custom_data::custom_status_effect::CustomStatusEffect;
 use crate::shared::game_data::parser::custom_data::custom_weather::CustomWeather;
+use crate::shared::game_data::parser::custom_data::raw_coc_boon::RawCocBoon;
 use crate::shared::game_data::parser::file_reader;
 use crate::shared::game_data::parser::issue_handler::IssueStorage;
 use std::path::Path;
@@ -17,6 +18,7 @@ pub struct CustomDataBundle {
     pub status_effects: Vec<CustomStatusEffect>,
     pub potions: Vec<CustomPotion>,
     pub weather: Vec<CustomWeather>,
+    pub boons: Vec<RawCocBoon>,
 }
 
 pub fn parse(custom_data_path: &Path) -> (CustomDataBundle, IssueStorage) {
@@ -34,6 +36,7 @@ pub fn parse(custom_data_path: &Path) -> (CustomDataBundle, IssueStorage) {
             ),
             potions: file_reader::parse_directory(custom_data_path, "Potions", &mut issues),
             weather: file_reader::parse_directory(custom_data_path, "Weather", &mut issues),
+            boons: file_reader::parse_directory(custom_data_path, "Boons", &mut issues),
         },
         issues,
     )
