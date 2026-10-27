@@ -1,13 +1,13 @@
 use crate::Error;
-use crate::shared::constants;
 use crate::shared::data::Data;
 use crate::shared::enums::{Gender, PokemonType, RegionalVariant};
 use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::pokemon::Pokemon;
 use crate::shared::utility::error_handling;
+use crate::shared::{SerenityContext, constants};
 use image::{DynamicImage, GenericImageView, ImageFormat};
 use rand::RngExt;
-use serenity::all::{CreateAttachment, CreateMessage, Emoji};
+use serenity::all::{CreateAttachment, CreateMessage, Emoji, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 use std::fs::File;
 use std::io::{BufReader, Cursor, Read, Seek};
@@ -37,12 +37,12 @@ pub const DOT_FILLED: char = '⬤';
 pub const DOT_OVERCHARGED: char = '⧳';
 
 pub async fn get_character_emoji(
-    context: &serenity::all::Context,
+    context: &SerenityContext,
     data: &Data,
     character_id: i64,
 ) -> Option<String> {
     let result = sqlx::query!(
-        "SELECT guild_id, species_api_id, is_shiny, phenotype FROM character WHERE id = ?",
+        "SELECT guild_id, user_id, species_api_id, is_shiny, phenotype FROM character WHERE id = ?",
         character_id
     )
     .fetch_one(&data.database)
@@ -51,7 +51,17 @@ pub async fn get_character_emoji(
     if let Ok(record) = result {
         let gender = Gender::from_phenotype(record.phenotype);
         let db_id = PokemonSpeciesId(record.species_api_id as u16);
-        let Some(pokemon) = data.game.base_data.pokemon_by_database_id.get(&db_id) else {
+
+        let guild_id = Some(GuildId::new(record.guild_id as u64));
+        let user_id = UserId::new(record.user_id as u64);
+
+        let Some(pokemon) = data
+            .game
+            .get(guild_id, user_id, &data.database)
+            .await
+            .pokemon_by_database_id
+            .get(&db_id)
+        else {
             error_handling::log_error(context, format!("DB species ID should always be set, but was unable to find a Pokemon for api_id {db_id:?}!")).await;
             return None;
         };

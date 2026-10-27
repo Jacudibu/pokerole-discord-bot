@@ -1,5 +1,5 @@
 use crate::shared::data::Data;
-use crate::shared::emoji;
+use crate::shared::{emoji, SerenityContext};
 use crate::shared::enums::QuestParticipantSelectionMechanism;
 use crate::shared::utility::button_building;
 use crate::shared::utility::channel_id_ext::ChannelIdExt;
@@ -18,7 +18,7 @@ struct QuestSignup {
 const MAX_SIGNUP_DISPLAY_COUNT: usize = 18;
 
 pub async fn generate_quest_post_message_content(
-    context: &Context,
+    context: &SerenityContext,
     data: &Data,
     channel_id: i64,
     maximum_participants: i64,

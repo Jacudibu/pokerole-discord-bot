@@ -111,7 +111,17 @@ async fn build_reply(
         let channel_id = ChannelId::new(character.stat_channel_id as u64);
         let db_id = PokemonSpeciesId(character.species_api_id as u16);
 
-        let Some(pokemon) = data.game.base_data.pokemon_by_database_id.get(&db_id) else {
+        let Some(pokemon) = data
+            .game
+            .get(
+                user_in_guild.guild_id.into(),
+                user_in_guild.user.id,
+                &data.database,
+            )
+            .await
+            .pokemon_by_database_id
+            .get(&db_id)
+        else {
             error_handling::log_error(ctx, format!(
                 "Database values should always be valid, but couldn't find an API entry for character with id {:?} and poke_api id {:?}",
                 user_in_guild.user.id,
