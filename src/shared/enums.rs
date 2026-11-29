@@ -1,7 +1,6 @@
 use std::fmt;
 use std::fmt::{Display, Formatter};
 use std::iter::Iterator;
-use std::string::ToString;
 
 use poise::ChoiceParameter;
 use serde::Deserialize;
@@ -60,7 +59,18 @@ impl Display for PokemonType {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, EnumString, Hash, EnumIter)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    Deserialize,
+    PartialEq,
+    Eq,
+    EnumString,
+    Hash,
+    EnumIter,
+    poise::ChoiceParameter,
+)]
 #[strum(ascii_case_insensitive)]
 pub enum RegularPokemonTypes {
     Normal,

@@ -1,5 +1,4 @@
 use crate::shared::game_data::ability::Ability;
-use crate::shared::game_data::coc_boon::CocBoon;
 use crate::shared::game_data::item::Item;
 use crate::shared::game_data::r#move::Move;
 use crate::shared::game_data::nature::Nature;
@@ -11,7 +10,6 @@ use crate::shared::game_data::parser::custom_data::custom_pokemon::CustomPokemon
 use crate::shared::game_data::parser::custom_data::custom_potion::CustomPotion;
 use crate::shared::game_data::parser::custom_data::custom_status_effect::CustomStatusEffect;
 use crate::shared::game_data::parser::custom_data::custom_weather::CustomWeather;
-use crate::shared::game_data::parser::custom_data::raw_coc_boon::RawCocBoon;
 use crate::shared::game_data::parser::issue_handler::{IssueHandler, IssueStorage};
 use crate::shared::game_data::parser::{custom_data, custom_dataset_parser};
 use crate::shared::game_data::pokemon::{ApiIssueType, DataSource, LearnablePokemonMoves, Pokemon};

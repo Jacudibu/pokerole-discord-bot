@@ -1,5 +1,4 @@
 use crate::events::FrameworkContext;
-use crate::shared::SerenityContext;
 use crate::shared::errors::ParseError;
 use crate::shared::response_builders::build_poke_stats_response;
 use crate::shared::utility::dataset_selector::{DATASET_SELECT_ID, STATS_ID};
@@ -8,10 +7,8 @@ use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, CreateInteractionResponse,
     CreateInteractionResponseMessage,
 };
-use serenity::client::Context;
 
 pub async fn handle_select_menu_interaction(
-    context: &SerenityContext,
     framework: FrameworkContext<'_>,
     interaction: &&ComponentInteraction,
 ) -> Result<(), Error> {
@@ -21,8 +18,8 @@ pub async fn handle_select_menu_interaction(
 
     let (command, _) = events::parse_interaction_command(interaction.data.custom_id.as_str());
     match command {
-        DATASET_SELECT_ID => dataset_select(context, framework, interaction).await,
-        "timestamp-offset" => timestamp_offset(context, framework, interaction).await,
+        DATASET_SELECT_ID => dataset_select(framework, interaction).await,
+        "timestamp-offset" => timestamp_offset(framework, interaction).await,
         _ => Ok(()),
     }
 }
@@ -46,7 +43,6 @@ fn extract_interaction_args(
 }
 
 async fn dataset_select(
-    context: &SerenityContext,
     framework: FrameworkContext<'_>,
     interaction: &&ComponentInteraction,
 ) -> Result<(), Error> {
@@ -70,7 +66,7 @@ async fn dataset_select(
     .await;
 
     let (content, components) = build_poke_stats_response(
-        context,
+        framework.serenity_context,
         &framework.user_data.game,
         interaction.user.id,
         interaction.guild_id,
@@ -89,13 +85,14 @@ async fn dataset_select(
                 but if you run the command again (just press up on your keyboard), it will use the selected dataset.")),
     };
 
-    interaction.create_response(context, message).await?;
+    interaction
+        .create_response(framework.serenity_context, message)
+        .await?;
 
     Ok(())
 }
 
 async fn timestamp_offset(
-    context: &Context,
     framework: FrameworkContext<'_>,
     interaction: &&ComponentInteraction,
 ) -> Result<(), Error> {
@@ -127,7 +124,7 @@ async fn timestamp_offset(
             if result.is_ok() && result?.rows_affected() == 1 {
                 events::send_ephemeral_reply(
                     interaction,
-                    context,
+                    framework.serenity_context,
                     "Successfully set your local time!",
                 )
                 .await?;
@@ -135,7 +132,7 @@ async fn timestamp_offset(
             } else {
                 events::send_error(
                     interaction,
-                    context,
+                    framework.serenity_context,
                     "Unable to update your time offsets. Mh! Weird.",
                 )
                 .await?;
@@ -153,7 +150,7 @@ async fn timestamp_offset(
             if result.is_ok() {
                 events::send_ephemeral_reply(
                     interaction,
-                    context,
+                    framework.serenity_context,
                     "Successfully set your local time!",
                 )
                 .await?;
@@ -161,7 +158,7 @@ async fn timestamp_offset(
             } else {
                 events::send_error(
                     interaction,
-                    context,
+                    framework.serenity_context,
                     "Unable to create a user entry for you. Mh! Weird.",
                 )
                 .await?;

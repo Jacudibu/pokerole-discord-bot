@@ -37,21 +37,28 @@ async fn main() {
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: all_commands,
-            event_handler: |serenity_ctx, event, ctx, _| {
-                Box::pin(events::handle_events(serenity_ctx, event, ctx))
+            event_handler: |framework_context, full_event| {
+                Box::pin(events::handle_events(full_event, framework_context))
             },
             on_error: |error| Box::pin(handle_error(error)),
             ..Default::default()
         })
         .setup(|ctx, _ready, _framework| {
             Box::pin(async move {
-                poise::builtins::register_globally(ctx, &global_commands).await?;
-                poise::builtins::register_in_guild(
+                poise::builtins::register_globally(ctx, &global_commands)
+                    .await
+                    .map_err(|e| format!("Failed to register global commands: {}", e))?;
+
+                if let Err(e) = poise::builtins::register_in_guild(
                     ctx,
                     &coc_commands,
                     GuildId::from(constants::COC_SERVER_ID),
                 )
-                .await?;
+                .await
+                {
+                    log::error!("Failed to register COC commands: {}", e);
+                }
+
                 Ok(data)
             })
         })

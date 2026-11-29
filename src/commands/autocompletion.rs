@@ -2,15 +2,19 @@ use crate::commands::get_servers_this_user_is_active_in;
 use crate::shared;
 use crate::shared::PoiseContext;
 use crate::shared::enums::RegularPokemonTypes;
+use serenity::all::{AutocompleteChoice, CreateAutocompleteResponse};
 use std::cmp::Ordering;
+
+// TODO: With the new autocomplete having the option to have values that aren't the strings,
+//       we could simplify a lot of the lookup logic by just using the internal ID as value
 
 fn filter_and_sort<'a>(
     partial: &str,
     commands: impl Iterator<Item = &'a String>,
     minimum_query_length: usize,
-) -> Vec<String> {
+) -> CreateAutocompleteResponse {
     if partial.len() < minimum_query_length {
-        return Vec::default();
+        return CreateAutocompleteResponse::new();
     }
 
     let lowercase_user_input = &partial.to_lowercase();
@@ -33,35 +37,58 @@ fn filter_and_sort<'a>(
         Ordering::Equal
     });
 
-    result
+    CreateAutocompleteResponse::new().set_choices(
+        result
+            .into_iter()
+            .map(AutocompleteChoice::from)
+            .collect::<Vec<AutocompleteChoice>>(),
+    )
 }
 
-pub async fn autocomplete_move<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_move<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let game_data = ctx.data().game.get_by_context(&ctx).await;
     filter_and_sort(partial, game_data.move_names.iter(), 2)
 }
 
-pub async fn autocomplete_ability<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_ability<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let game_data = ctx.data().game.get_by_context(&ctx).await;
     filter_and_sort(partial, game_data.ability_names.iter(), 2)
 }
 
-pub async fn autocomplete_coc_boon<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_coc_boon<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let game_data = ctx.data().game.get_by_context(&ctx).await;
     filter_and_sort(partial, game_data.coc_boon_names.iter(), 0)
 }
 
-pub async fn autocomplete_pokemon<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_pokemon<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let game_data = ctx.data().game.get_by_context(&ctx).await;
     filter_and_sort(partial, game_data.pokemon_names.iter(), 2)
 }
 
-pub async fn autocomplete_item<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_item<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let game_data = ctx.data().game.get_by_context(&ctx).await;
     filter_and_sort(partial, game_data.item_names.iter(), 2)
 }
 
-pub async fn autocomplete_weather<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_weather<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let game_data = ctx.data().game.get_by_context(&ctx).await;
     filter_and_sort(partial, game_data.weather_names.iter(), 0)
 }
@@ -69,12 +96,15 @@ pub async fn autocomplete_weather<'a>(ctx: PoiseContext<'a>, partial: &'a str) -
 pub async fn autocomplete_status_effect<'a>(
     ctx: PoiseContext<'a>,
     partial: &'a str,
-) -> Vec<String> {
+) -> CreateAutocompleteResponse {
     let game_data = ctx.data().game.get_by_context(&ctx).await;
     filter_and_sort(partial, game_data.status_effects_names.iter(), 0)
 }
 
-pub async fn autocomplete_rule<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_rule<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let guild_id = ctx.guild_id().expect("Command should be guild_only!").get() as i64;
     let entries = sqlx::query!("SELECT name FROM guild_rules WHERE guild_id = ?", guild_id)
         .fetch_all(&ctx.data().database)
@@ -83,27 +113,36 @@ pub async fn autocomplete_rule<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> V
     if let Ok(entries) = entries {
         filter_and_sort(partial, entries.iter().map(|x| &x.name), 0)
     } else {
-        Vec::new()
+        CreateAutocompleteResponse::new()
     }
 }
 
 /// Lists names for servers the user has been registered on.
-pub async fn autocomplete_server_name<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_server_name<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let known_servers = get_servers_this_user_is_active_in(&ctx).await;
 
     if let Ok(entries) = known_servers {
         filter_and_sort(partial, entries.iter().map(|x| x.name.as_ref().unwrap()), 0)
     } else {
-        Vec::new()
+        CreateAutocompleteResponse::new()
     }
 }
 
-pub async fn autocomplete_nature<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_nature<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let game_data = ctx.data().game.get_by_context(&ctx).await;
     filter_and_sort(partial, game_data.nature_names.iter(), 0)
 }
 
-pub async fn autocomplete_potion<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_potion<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let game_data = ctx.data().game.get_by_context(&ctx).await;
     filter_and_sort(partial, game_data.potion_names.iter(), 0)
 }
@@ -111,14 +150,14 @@ pub async fn autocomplete_potion<'a>(ctx: PoiseContext<'a>, partial: &'a str) ->
 pub async fn autocomplete_pokemon_type<'a>(
     _ctx: PoiseContext<'a>,
     partial: &'a str,
-) -> Vec<String> {
+) -> CreateAutocompleteResponse {
     filter_and_sort(partial, RegularPokemonTypes::get_names_vec().iter(), 0)
 }
 
 pub async fn autocomplete_character_name<'a>(
     ctx: PoiseContext<'a>,
     partial: &'a str,
-) -> Vec<String> {
+) -> CreateAutocompleteResponse {
     let guild_id = ctx.guild_id().expect("Command should be guild_only!").get();
 
     filter_and_sort(
@@ -135,7 +174,10 @@ pub async fn autocomplete_character_name<'a>(
     )
 }
 
-pub async fn autocomplete_wallet_name<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_wallet_name<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let guild_id = ctx.guild_id().expect("Command should be guild_only!").get() as i64;
     let entries = sqlx::query!(
         "SELECT name FROM wallet WHERE wallet.guild_id = ?",
@@ -147,14 +189,14 @@ pub async fn autocomplete_wallet_name<'a>(ctx: PoiseContext<'a>, partial: &'a st
     if let Ok(entries) = entries {
         filter_and_sort(partial, entries.iter().map(|x| &x.name), 0)
     } else {
-        Vec::new()
+        CreateAutocompleteResponse::new()
     }
 }
 
 pub async fn autocomplete_owned_character_name<'a>(
     ctx: PoiseContext<'a>,
     partial: &'a str,
-) -> Vec<String> {
+) -> CreateAutocompleteResponse {
     let guild_id = ctx.guild_id().expect("Command should be guild_only!").get();
     let author_id = ctx.author().id.get();
 
@@ -176,7 +218,7 @@ pub async fn autocomplete_owned_character_name<'a>(
 pub async fn autocomplete_retired_character_name<'a>(
     ctx: PoiseContext<'a>,
     partial: &'a str,
-) -> Vec<String> {
+) -> CreateAutocompleteResponse {
     let guild_id = ctx.guild_id().expect("Command should be guild_only!").get();
 
     filter_and_sort(
@@ -193,7 +235,10 @@ pub async fn autocomplete_retired_character_name<'a>(
     )
 }
 
-pub async fn autocomplete_dataset_name<'a>(ctx: PoiseContext<'a>, partial: &'a str) -> Vec<String> {
+pub async fn autocomplete_dataset_name<'a>(
+    ctx: PoiseContext<'a>,
+    partial: &'a str,
+) -> CreateAutocompleteResponse {
     let data = ctx.data();
 
     filter_and_sort(
@@ -213,7 +258,7 @@ pub async fn autocomplete_dataset_name<'a>(ctx: PoiseContext<'a>, partial: &'a s
 pub async fn autocomplete_currency_name<'a>(
     ctx: PoiseContext<'a>,
     partial: &'a str,
-) -> Vec<String> {
+) -> CreateAutocompleteResponse {
     let guild_id = ctx.guild_id().expect("Command should be guild_only!").get() as i64;
     let data = ctx.data();
 

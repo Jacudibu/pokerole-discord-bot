@@ -7,14 +7,13 @@ use serenity::client::Context;
 use serenity::model::channel::{Reaction, ReactionType};
 
 pub async fn handle_reaction_add(
-    ctx: &Context,
-    _framework: FrameworkContext<'_>,
+    framework: FrameworkContext<'_>,
     reaction: &Reaction,
 ) -> Result<(), Error> {
     let emoji_name = get_emoji_name(&reaction.emoji);
     match emoji_name.as_str() {
         emoji::UNICODE_CROSS_MARK | emoji::UNICODE_CROSS_MARK_BUTTON => {
-            delete_bot_message(ctx, reaction).await
+            delete_bot_message(framework.serenity_context, reaction).await
         }
         _ => Ok(()),
     }
@@ -48,14 +47,6 @@ async fn delete_bot_message(ctx: &Context, reaction: &Reaction) -> Result<(), Er
             }
         }
     }
-    Ok(())
-}
-
-pub async fn handle_reaction_remove(
-    _ctx: &Context,
-    _framework: FrameworkContext<'_>,
-    _reaction: &Reaction,
-) -> Result<(), Error> {
     Ok(())
 }
 

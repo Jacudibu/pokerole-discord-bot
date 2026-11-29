@@ -28,24 +28,22 @@ mod weekly_reset;
 type FrameworkContext<'a> = poise::FrameworkContext<'a, Data, Error>;
 
 pub async fn handle_events<'a>(
-    context: &'a Context,
     event: &FullEvent,
     framework: FrameworkContext<'a>,
 ) -> Result<(), Error> {
     match event {
         FullEvent::InteractionCreate { interaction } => {
-            handle_interaction(context, framework, interaction).await
+            handle_interaction(framework, interaction).await
         }
         FullEvent::ReactionAdd { add_reaction } => {
-            handle_emoji_reaction::handle_reaction_add(context, framework, add_reaction).await
+            handle_emoji_reaction::handle_reaction_add(framework, add_reaction).await
         }
-        FullEvent::ReactionRemove { removed_reaction } => {
-            handle_emoji_reaction::handle_reaction_remove(context, framework, removed_reaction)
-                .await
-        }
+        FullEvent::ReactionRemove {
+            removed_reaction: _removed_reaction,
+        } => Ok(()),
         FullEvent::GuildMemberRemoval { guild_id, user, .. } => {
             guild_member_removal::handle_guild_member_removal(
-                context,
+                framework.serenity_context,
                 framework.user_data,
                 guild_id,
                 user,
@@ -58,10 +56,10 @@ pub async fn handle_events<'a>(
             event,
         } => {
             if let Some(new) = new {
-                handle_guild_member_update(&framework.user_data, new).await
+                handle_guild_member_update(framework.user_data, new).await
             } else {
                 let _ = constants::ERROR_LOG_CHANNEL
-                    .send_message(&context, CreateMessage::new().content(
+                    .send_message(&framework.serenity_context, CreateMessage::new().content(
                         format!("Encountered a weird edge case in GuildMemberUpdate.\n old: {:?}\n new: {:?}, event: {:?}",
                                 old_if_available, new, event)))
                     .await;
@@ -70,7 +68,12 @@ pub async fn handle_events<'a>(
             }
         }
         FullEvent::GuildMemberAddition { new_member } => {
-            handle_guild_member_addition(context, framework.user_data, new_member).await
+            handle_guild_member_addition(
+                framework.serenity_context,
+                framework.user_data,
+                new_member,
+            )
+            .await
         }
         FullEvent::MessageDelete {
             channel_id,
@@ -90,15 +93,27 @@ pub async fn handle_events<'a>(
         }
         FullEvent::Ready { .. } => {
             join!(
-                backups::start_backup_thread(context, framework.user_data),
-                status_message::start_status_updater_thread(context, framework.user_data),
-                weekly_reset::start_weekly_reset_thread(context, framework.user_data),
-                monthly_reset::start_monthly_reset_thread(context, framework.user_data),
-                restart_notifications::send_restart_notification(context, framework.user_data),
+                backups::start_backup_thread(framework.serenity_context, framework.user_data),
+                status_message::start_status_updater_thread(
+                    framework.serenity_context,
+                    framework.user_data
+                ),
+                weekly_reset::start_weekly_reset_thread(
+                    framework.serenity_context,
+                    framework.user_data
+                ),
+                monthly_reset::start_monthly_reset_thread(
+                    framework.serenity_context,
+                    framework.user_data
+                ),
+                restart_notifications::send_restart_notification(
+                    framework.serenity_context,
+                    framework.user_data
+                ),
                 framework
                     .user_data
                     .cache
-                    .rebuild_everything(context, &framework.user_data.database)
+                    .rebuild_everything(framework.serenity_context, &framework.user_data.database)
             );
             Ok(())
         }
@@ -163,34 +178,27 @@ async fn handle_guild_member_update(data: &Data, new: &Member) -> Result<(), Err
 }
 
 async fn handle_interaction(
-    context: &Context,
     framework: FrameworkContext<'_>,
     interaction: &Interaction,
 ) -> Result<(), Error> {
     match interaction {
         Interaction::Component(component) => {
-            handle_message_component_interaction(context, framework, component).await
+            handle_message_component_interaction(framework, component).await
         }
         _ => Ok(()),
     }
 }
 
 async fn handle_message_component_interaction(
-    context: &Context,
     framework: FrameworkContext<'_>,
     interaction: &ComponentInteraction,
 ) -> Result<(), Error> {
     match &interaction.data.kind {
         ComponentInteractionDataKind::Button => {
-            button_interaction::handle_button_interaction(context, framework, &interaction).await?
+            button_interaction::handle_button_interaction(framework, &interaction).await?
         }
         ComponentInteractionDataKind::StringSelect { .. } => {
-            select_menu_interaction::handle_select_menu_interaction(
-                context,
-                framework,
-                &interaction,
-            )
-            .await?
+            select_menu_interaction::handle_select_menu_interaction(framework, &interaction).await?
         }
         ComponentInteractionDataKind::UserSelect { .. } => {}
         ComponentInteractionDataKind::RoleSelect { .. } => {}

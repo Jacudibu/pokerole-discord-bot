@@ -31,7 +31,6 @@ async fn get_game_data<'a>(
 }
 
 pub async fn handle_button_interaction(
-    context: &Context,
     framework: FrameworkContext<'_>,
     interaction: &&ComponentInteraction,
 ) -> Result<(), Error> {
@@ -42,18 +41,21 @@ pub async fn handle_button_interaction(
     let (command, args) = parse_interaction_command(interaction.data.custom_id.as_str());
     match command {
         "metronome" => {
-            disable_button_on_original_message(context, interaction).await?;
+            disable_button_on_original_message(framework.serenity_context, interaction).await?;
             let game_data = get_game_data(&framework, interaction).await;
 
             interaction
                 .message
-                .reply(context, shared::metronome::get_metronome_text(game_data))
+                .reply(
+                    framework.serenity_context,
+                    shared::metronome::get_metronome_text(game_data),
+                )
                 .await?;
         }
         "ignore" => {
             interaction
                 .create_response(
-                    context,
+                    framework.serenity_context,
                     CreateInteractionResponse::Message(
                         CreateInteractionResponseMessage::new()
                             .ephemeral(true)
@@ -63,11 +65,11 @@ pub async fn handle_button_interaction(
                 .await?;
         }
         "learns-all" => {
-            disable_button_on_original_message(context, interaction).await?;
+            disable_button_on_original_message(framework.serenity_context, interaction).await?;
             let game_data = get_game_data(&framework, interaction).await;
             let pokemon = game_data.pokemon.get(args[0]).unwrap();
             let emoji = emoji::get_any_pokemon_emoji_with_space(
-                context,
+                framework.serenity_context,
                 &framework.user_data.database,
                 pokemon,
             )
@@ -75,15 +77,18 @@ pub async fn handle_button_interaction(
             for response_part in message_splitting::split_long_messages(
                 pokemon.build_all_learnable_moves_list(emoji).into(),
             ) {
-                interaction.message.reply(context, response_part).await?;
+                interaction
+                    .message
+                    .reply(framework.serenity_context, response_part)
+                    .await?;
             }
         }
         "efficiency" => {
-            disable_button_on_original_message(context, interaction).await?;
+            disable_button_on_original_message(framework.serenity_context, interaction).await?;
             let game_data = get_game_data(&framework, interaction).await;
             let pokemon = game_data.pokemon.get(args[0]).unwrap();
             let emoji = emoji::get_any_pokemon_emoji_with_space(
-                context,
+                framework.serenity_context,
                 &framework.user_data.database,
                 pokemon,
             )
@@ -91,7 +96,7 @@ pub async fn handle_button_interaction(
             interaction
                 .message
                 .reply(
-                    context,
+                    framework.serenity_context,
                     &framework
                         .user_data
                         .game
@@ -101,39 +106,42 @@ pub async fn handle_button_interaction(
                 .await?;
         }
         "pokedex" => {
-            disable_button_on_original_message(context, interaction).await?;
+            disable_button_on_original_message(framework.serenity_context, interaction).await?;
             let game_data = get_game_data(&framework, interaction).await;
             let pokemon = game_data.pokemon.get(args[0]).unwrap();
             for response_part in
                 message_splitting::split_long_messages(pokemon.build_pokedex_string())
             {
-                interaction.message.reply(context, response_part).await?;
+                interaction
+                    .message
+                    .reply(framework.serenity_context, response_part)
+                    .await?;
             }
         }
         "moves" => {
-            disable_button_on_original_message(context, interaction).await?;
+            disable_button_on_original_message(framework.serenity_context, interaction).await?;
             let game_data = get_game_data(&framework, interaction).await;
             let pokemon = game_data.pokemon.get(args[0]).unwrap();
             let emoji = emoji::get_any_pokemon_emoji_with_space(
-                context,
+                framework.serenity_context,
                 &framework.user_data.database,
                 pokemon,
             )
             .await;
             interaction
                 .create_followup(
-                    context,
+                    framework.serenity_context,
                     clunky_stuff::create_learns_reply(pokemon, emoji)
                         .to_slash_followup_response(CreateInteractionResponseFollowup::new()),
                 )
                 .await?;
         }
         "abilities" => {
-            disable_button_on_original_message(context, interaction).await?;
+            disable_button_on_original_message(framework.serenity_context, interaction).await?;
             let game_data = get_game_data(&framework, interaction).await;
             let pokemon = game_data.pokemon.get(args[0]).unwrap();
             let emoji = emoji::get_any_pokemon_emoji_with_space(
-                context,
+                framework.serenity_context,
                 &framework.user_data.database,
                 pokemon,
             )
@@ -141,7 +149,7 @@ pub async fn handle_button_interaction(
             interaction
                 .message
                 .reply(
-                    context,
+                    framework.serenity_context,
                     pokemon
                         .abilities
                         .build_ability_string(&emoji, &pokemon.name, &game_data.abilities)
@@ -156,7 +164,7 @@ pub async fn handle_button_interaction(
                 .message;
             interaction
                 .create_response(
-                    context,
+                    framework.serenity_context,
                     CreateInteractionResponse::Message(
                         CreateInteractionResponseMessage::new().content(message),
                     ),
@@ -164,16 +172,25 @@ pub async fn handle_button_interaction(
                 .await?;
         }
         "quest-sign-up" => {
-            quests::quest_sign_up::quest_sign_up(context, interaction, framework.user_data, args)
-                .await?;
+            quests::quest_sign_up::quest_sign_up(
+                framework.serenity_context,
+                interaction,
+                framework.user_data,
+                args,
+            )
+            .await?;
         }
         "quest-sign-out" => {
-            quests::quest_sign_out::quest_sign_out(context, interaction, framework.user_data)
-                .await?;
+            quests::quest_sign_out::quest_sign_out(
+                framework.serenity_context,
+                interaction,
+                framework.user_data,
+            )
+            .await?;
         }
         "quest-add-random-participants" => {
             quests::quest_add_random_participants::quest_add_random_participants(
-                context,
+                framework.serenity_context,
                 interaction,
                 framework.user_data,
             )
@@ -181,18 +198,19 @@ pub async fn handle_button_interaction(
         }
         "quest-list-all-participants" => {
             quests::quest_list_all_participants::quest_list_all_participants(
-                context,
+                framework.serenity_context,
                 interaction,
                 framework.user_data,
             )
             .await?;
         }
         "quest-history" => {
-            return post_quest_history(context, &framework, interaction, args).await;
+            return post_quest_history(framework.serenity_context, &framework, interaction, args)
+                .await;
         }
         "ce" => {
             character_stat_edit::handle_character_editor_command(
-                context,
+                framework.serenity_context,
                 interaction,
                 &framework.user_data.database,
                 get_game_data(&framework, interaction).await,
@@ -200,7 +218,9 @@ pub async fn handle_button_interaction(
             )
             .await?;
         }
-        "toggle-role" => toggle_role(context, &framework, interaction, args).await?,
+        "toggle-role" => {
+            toggle_role(framework.serenity_context, &framework, interaction, args).await?
+        }
         &_ => {}
     }
 
