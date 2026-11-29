@@ -548,3 +548,36 @@ WHERE user_in_guild.user_id = ? and guild.name IS NOT NULL",
     .fetch_all(&ctx.data().database)
     .await
 }
+
+#[cfg(test)]
+mod permission_tests {
+    use crate::Error;
+    use crate::shared::data::Data;
+    use poise::Command;
+
+    /// Discord only enforces `default_member_permissions` for slash commands,
+    /// so a restricted command must never be invokable as a prefix command.
+    fn assert_restricted_commands_are_slash_only(
+        commands: &[Command<Data, Error>],
+        parent_is_restricted: bool,
+    ) {
+        for command in commands {
+            let is_restricted =
+                parent_is_restricted || !command.default_member_permissions.is_empty();
+            assert!(
+                !is_restricted || command.prefix_action.is_none(),
+                "/{} is restricted, but can be run as a prefix command",
+                command.name
+            );
+            assert_restricted_commands_are_slash_only(&command.subcommands, is_restricted);
+        }
+    }
+
+    #[test]
+    fn restricted_commands_are_slash_only() {
+        let mut commands = super::get_all_global_commands();
+        commands.append(&mut super::coc_specific::get_coc_commands());
+
+        assert_restricted_commands_are_slash_only(&commands, false);
+    }
+}

@@ -1,27 +1,27 @@
 use crate::commands::autocompletion::{autocomplete_currency_name, autocomplete_dataset_name};
 use crate::commands::{Error, ensure_guild_exists, send_ephemeral_reply};
 use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
-use crate::shared::errors::ParseError;
+use crate::shared::errors::{ParseError, ValidationError};
 use crate::shared::utility::input_validation::validate_user_input;
-use crate::shared::{PoiseContext, persistence};
+use crate::shared::{PoiseContext, permissions, persistence};
 use serenity::all::{Emoji, Role};
 use serenity::model::channel::Channel;
 
 /// Configure this server.
 #[poise::command(
-    prefix_command,
     slash_command,
     guild_only,
     subcommands("dataset", "name", "action_log_channel", "default_role", "currency"),
     subcommand_required,
-    default_member_permissions = "ADMINISTRATOR"
+    default_member_permissions = "ADMINISTRATOR",
+    required_permissions = "ADMINISTRATOR"
 )]
 pub async fn edit_guild(_: PoiseContext<'_>) -> Result<(), Error> {
     Ok(())
 }
 
 /// Set which dataset should be used. Only datasets of servers in which you got a character are shown.
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(slash_command)]
 async fn dataset(
     ctx: PoiseContext<'_>,
     #[autocomplete = "autocomplete_dataset_name"]
@@ -59,7 +59,7 @@ async fn dataset(
 }
 
 /// Set the name of this Guild in the database. Required to use your own custom datasets.
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(slash_command)]
 async fn name(ctx: PoiseContext<'_>, name: String) -> Result<(), Error> {
     let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
     ensure_guild_exists(&ctx, guild_id).await?;
@@ -81,7 +81,7 @@ async fn name(ctx: PoiseContext<'_>, name: String) -> Result<(), Error> {
 }
 
 /// Set where all database actions should be logged. Leave channel empty to stop logging there.
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(slash_command)]
 async fn action_log_channel(ctx: PoiseContext<'_>, channel: Option<Channel>) -> Result<(), Error> {
     let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
     ensure_guild_exists(&ctx, guild_id).await?;
@@ -118,10 +118,20 @@ async fn action_log_channel(ctx: PoiseContext<'_>, channel: Option<Channel>) -> 
 }
 
 /// Set a default role for new server members. Leave the role empty to stop setting default roles.
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(slash_command)]
 async fn default_role(ctx: PoiseContext<'_>, role: Option<Role>) -> Result<(), Error> {
     let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
     ensure_guild_exists(&ctx, guild_id).await?;
+
+    if role
+        .as_ref()
+        .is_some_and(permissions::does_role_have_dangerous_permissions)
+    {
+        return Err(ValidationError::new(
+            "That role has moderation or admin permissions, so it can't be handed out automatically.",
+        )
+        .into());
+    }
 
     if let Err(e) = persistence::set_guild_default_role(
         &ctx.data().database,
@@ -158,7 +168,6 @@ async fn default_role(ctx: PoiseContext<'_>, role: Option<Role>) -> Result<(), E
 
 /// Configure the currencies available to characters on this server.
 #[poise::command(
-    prefix_command,
     slash_command,
     guild_only,
     subcommands("create", "edit", "delete"),
@@ -172,7 +181,7 @@ pub async fn currency(_: PoiseContext<'_>) -> Result<(), Error> {
 const MAX_CURRENCY_NAME_LENGTH: usize = 32;
 
 /// Create a new currency for this server.
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(slash_command)]
 pub async fn create(ctx: PoiseContext<'_>, name: String, emoji: Emoji) -> Result<(), Error> {
     validate_user_input(&name, MAX_CURRENCY_NAME_LENGTH)?;
 
@@ -198,7 +207,7 @@ pub async fn create(ctx: PoiseContext<'_>, name: String, emoji: Emoji) -> Result
 }
 
 /// Edit an existing currency.
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(slash_command)]
 pub async fn edit(
     ctx: PoiseContext<'_>,
     #[autocomplete = "autocomplete_currency_name"] currency: String,
@@ -237,7 +246,7 @@ pub async fn edit(
 }
 
 /// Delete a currency. THIS CANNOT BE UNDONE.
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(slash_command)]
 pub async fn delete(
     ctx: PoiseContext<'_>,
     #[autocomplete = "autocomplete_currency_name"] currency: String,

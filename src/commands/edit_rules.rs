@@ -7,12 +7,12 @@ use crate::shared::errors::{CommandInvocationError, DatabaseError, ValidationErr
 
 /// Edit this server's rules.
 #[poise::command(
-    prefix_command,
     slash_command,
     guild_only,
     subcommands("create_or_update", "delete", "clone"),
     subcommand_required,
-    default_member_permissions = "ADMINISTRATOR"
+    default_member_permissions = "ADMINISTRATOR",
+    required_permissions = "ADMINISTRATOR"
 )]
 pub async fn edit_rules(_: PoiseContext<'_>) -> Result<(), Error> {
     Ok(())
@@ -29,7 +29,7 @@ fn validate(variable_name: &str, max_length: usize, content: &str) -> Result<(),
 }
 
 /// Create a new rule or update an existing one with the same name. Use \n for linebreaks.
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(slash_command)]
 pub async fn create_or_update(
     ctx: PoiseContext<'_>,
     #[description = "How should we call it?"] name: String,
@@ -74,7 +74,7 @@ ON CONFLICT (guild_id, name) DO UPDATE SET (text, flavor, example) = (excluded.t
 }
 
 /// Delete an existing rule.
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(slash_command)]
 pub async fn delete(
     ctx: PoiseContext<'_>,
     #[description = "Which rule?"]
@@ -107,7 +107,7 @@ pub async fn delete(
 }
 
 /// Clone all rules from a different server. You need to own a character on the server to do this.
-#[poise::command(prefix_command, slash_command)]
+#[poise::command(slash_command)]
 pub async fn clone(
     ctx: PoiseContext<'_>,
     #[description = "Which server?"]

@@ -37,6 +37,11 @@ async fn main() {
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: all_commands,
+            // Mentions are a prefix by default, and prefix commands ignore `default_member_permissions`.
+            prefix_options: poise::PrefixFrameworkOptions {
+                mention_as_prefix: false,
+                ..Default::default()
+            },
             event_handler: |framework_context, full_event| {
                 Box::pin(events::handle_events(full_event, framework_context))
             },
