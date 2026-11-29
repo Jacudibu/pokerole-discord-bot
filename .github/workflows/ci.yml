@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # sqlx's query! macros check against this database at compile time
+  DATABASE_URL: sqlite:${{ github.workspace }}/ci.sqlite
+  # Game data, needed by the tests
+  POKEMON_API: ${{ github.workspace }}/data/pokeapi/
+  POKEROLE_DATA: ${{ github.workspace }}/data/Pokerole-Data/
+  CUSTOM_DATA: ${{ github.workspace }}/data/pokerole-custom-data/
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: PokeAPI/pokeapi
+          ref: 99adaed25522105924015301844bd112bd2e2ea3 # 2025-07-03
+          path: data/pokeapi
+          sparse-checkout: data/v2/csv
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Pokerole-Software-Development/Pokerole-Data
+          ref: 1f703b1225de439c1c1cfce660f44cf115d61509 # 2024-02-27
+          path: data/Pokerole-Data
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Jacudibu/pokerole-custom-data
+          path: data/pokerole-custom-data
+
+      # Same Rust version as the Dockerfile
+      - uses: dtolnay/rust-toolchain@1.98.0
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install sqlx-cli
+        run: cargo install sqlx-cli --version 0.9.1 --no-default-features --features sqlite --locked
+
+      - name: Create database
+        run: sqlx database setup
+
+      # Non-blocking until the codebase has been formatted once
+      - name: Check formatting
+        run: cargo fmt --check
+        continue-on-error: true
+
+      # Warnings are allowed for now; add "-- -D warnings" once they are gone
+      - name: Clippy
+        run: cargo clippy --all-targets --locked
+
+      - name: Test
+        run: cargo test --locked
