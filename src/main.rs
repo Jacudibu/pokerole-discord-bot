@@ -39,6 +39,8 @@ async fn main() {
             commands: all_commands,
             // Mentions are a prefix by default, and prefix commands ignore `default_member_permissions`.
             prefix_options: poise::PrefixFrameworkOptions {
+                prefix: None,
+                dynamic_prefix: None,
                 mention_as_prefix: false,
                 ..Default::default()
             },
