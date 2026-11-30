@@ -1,5 +1,5 @@
-use crate::backend::currency;
-use crate::shared::errors::DatabaseError;
+use crate::currency;
+use crate::errors::DatabaseError;
 use sqlx::{Pool, Sqlite};
 use std::fmt;
 
@@ -27,7 +27,7 @@ pub struct Withdrawal {
     pub amount: i64,
 }
 
-/// Why a withdrawal did not happen. Nothing has been changed in any of these cases,
+/// Describes why a withdrawal did not happen. Nothing has been changed in any of these cases,
 /// except possibly for [WithdrawError::Database] if the commit itself failed.
 #[derive(Debug)]
 pub enum WithdrawError {
@@ -84,14 +84,13 @@ pub async fn withdraw(
     actor: Actor,
     request: WithdrawRequest,
 ) -> Result<Withdrawal, WithdrawError> {
-    if !actor.is_gm && !owns_wallet(database, actor.user_id, request.wallet_id).await? {
+    if !actor.is_gm && !does_user_own_wallet(database, actor.user_id, request.wallet_id).await? {
         return Err(WithdrawError::NotAllowed);
     }
 
     let currency =
         currency::get_currency(database, request.guild_id, &request.currency_name).await?;
 
-    // Dropping the transaction without committing rolls everything back.
     let mut transaction = database.begin().await?;
     let wallet_amount =
         currency::get_currency_wallet_amount(&mut transaction, currency.id, request.wallet_id)
@@ -138,7 +137,7 @@ pub async fn withdraw(
 }
 
 /// Whether any of the user's characters owns the wallet.
-async fn owns_wallet(
+async fn does_user_own_wallet(
     database: &Pool<Sqlite>,
     user_id: i64,
     wallet_id: i64,
@@ -255,7 +254,7 @@ mod tests {
         Ok((wallet, character))
     }
 
-    #[sqlx::test]
+    #[sqlx::test(migrations = "../../migrations")]
     async fn owner_can_withdraw(db: Pool<Sqlite>) -> TestResult {
         create_fixture(&db).await?;
 
@@ -274,7 +273,7 @@ mod tests {
         Ok(())
     }
 
-    #[sqlx::test]
+    #[sqlx::test(migrations = "../../migrations")]
     async fn gm_can_withdraw_without_owning_the_wallet(db: Pool<Sqlite>) -> TestResult {
         create_fixture(&db).await?;
         let gm = Actor {
@@ -288,7 +287,7 @@ mod tests {
         Ok(())
     }
 
-    #[sqlx::test]
+    #[sqlx::test(migrations = "../../migrations")]
     async fn other_users_cannot_withdraw(db: Pool<Sqlite>) -> TestResult {
         create_fixture(&db).await?;
         let stranger = Actor {
@@ -303,7 +302,7 @@ mod tests {
         Ok(())
     }
 
-    #[sqlx::test]
+    #[sqlx::test(migrations = "../../migrations")]
     async fn insufficient_funds_change_nothing(db: Pool<Sqlite>) -> TestResult {
         create_fixture(&db).await?;
 
@@ -321,7 +320,7 @@ mod tests {
         Ok(())
     }
 
-    #[sqlx::test]
+    #[sqlx::test(migrations = "../../migrations")]
     async fn unknown_currency_is_rejected(db: Pool<Sqlite>) -> TestResult {
         create_fixture(&db).await?;
         let mut request = request(300);

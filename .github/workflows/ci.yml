@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [ main ]
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # sqlx's query! macros check against this database at compile time
+  # sqlx query! macros check against this database at compile time
   DATABASE_URL: sqlite:${{ github.workspace }}/ci.sqlite
   # Game data, needed by the tests
   POKEMON_API: ${{ github.workspace }}/data/pokeapi/
@@ -28,6 +28,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Same Rust version as the Dockerfile
+      - uses: dtolnay/rust-toolchain@1.98.0
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install sqlx-cli
+        run: cargo install sqlx-cli --version 0.9.1 --no-default-features --features sqlite --locked
+
+      - name: Create database
+        run: sqlx database setup
+
+      - name: fmt (strict)
+        run: cargo fmt -p backend -p discord --check
+
+      - name: fmt (whole project, ignore errors)
+        run: cargo fmt --all --check
+        continue-on-error: true
+
+      - name: Clippy (strict)
+        run: cargo clippy -p backend -p discord --no-deps --all-targets --locked -- -D warnings
+
+      - name: Clippy (whole project, warnings allowed)
+        run: cargo clippy --workspace --all-targets --locked
+
+      # Pull test dependencies
       - uses: actions/checkout@v7
         with:
           repository: PokeAPI/pokeapi
@@ -46,27 +73,5 @@ jobs:
           repository: Jacudibu/pokerole-custom-data
           path: data/pokerole-custom-data
 
-      # Same Rust version as the Dockerfile
-      - uses: dtolnay/rust-toolchain@1.98.0
-        with:
-          components: clippy, rustfmt
-
-      - uses: Swatinem/rust-cache@v2
-
-      - name: Install sqlx-cli
-        run: cargo install sqlx-cli --version 0.9.1 --no-default-features --features sqlite --locked
-
-      - name: Create database
-        run: sqlx database setup
-
-      # Non-blocking until the codebase has been formatted once
-      - name: Check formatting
-        run: cargo fmt --check
-        continue-on-error: true
-
-      # Warnings are allowed for now; add "-- -D warnings" once they are gone
-      - name: Clippy
-        run: cargo clippy --all-targets --locked
-
       - name: Test
-        run: cargo test --locked
+        run: cargo test --workspace --locked

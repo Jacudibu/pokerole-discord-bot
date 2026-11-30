@@ -10,14 +10,12 @@ mod create_wallet;
 mod edit_wallet;
 mod pay;
 mod wallet_info;
-mod withdraw;
 
 pub fn get_all_commands() -> Vec<Command<Data, Error>> {
     vec![
         create_wallet::create_wallet(),
         add_wallet_owner::add_wallet_owner(),
         pay::pay(),
-        withdraw::withdraw(),
         wallet_info::wallet_info(),
         edit_wallet::edit_wallet(),
     ]

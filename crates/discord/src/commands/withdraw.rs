@@ -1,13 +1,11 @@
-use crate::backend::wallet::{self, Actor, WithdrawError, WithdrawRequest, Withdrawal};
-use crate::commands::autocompletion::{
-    autocomplete_character_name, autocomplete_currency_name, autocomplete_wallet_name,
+use backend::errors::ValidationError;
+use backend::wallet::{self, Actor, WithdrawError, WithdrawRequest, Withdrawal};
+use pokerole_discord_bot::{
+    ActionType, Error, LogActionArguments, PoiseContext, autocomplete_character_name,
+    autocomplete_currency_name, autocomplete_wallet_name, find_character, find_wallet,
+    is_user_admin_or_gm, log_action_or_warn, update_character_post_with_poise_context,
+    update_wallet_post,
 };
-use crate::commands::wallet_commands::update_wallet_post;
-use crate::commands::{Error, find_character, find_wallet, is_user_admin_or_gm};
-use crate::shared::PoiseContext;
-use crate::shared::action_log::{ActionType, LogActionArguments, log_action_or_warn};
-use crate::shared::character::update_character_post_with_poise_context;
-use crate::shared::errors::ValidationError;
 
 /// Withdraw money from a wallet one of your character owns.
 #[poise::command(slash_command, guild_only)]

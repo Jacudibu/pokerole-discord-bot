@@ -36,11 +36,11 @@ Rules:
 
 ### Crate split
 
-In the long run, the boundary becomes a crate boundary, so the compiler enforces it. This is not immediate work.
+The boundary is a crate boundary, so the compiler enforces it. The layout was set up right after the proof of concept.
 
 ```
 crates/discord   binary: main.rs and migrated commands
-  ├── existing code (library, current package name)
+  ├── existing code (library in `src/`, current package name)
   │     └── crates/backend   (once it needs something from there)
   └── crates/backend         game and server logic, persistence; no serenity or poise
 ```
@@ -50,24 +50,18 @@ crates/discord   binary: main.rs and migrated commands
 - The existing code becomes a library below `discord`, which can then use its shared helpers and `Data` (poise needs one `Data` type for all commands). The existing code never depends on `discord`.
 - Shared helpers move to `discord` once nothing left in the existing code needs them. The existing library disappears when it is empty.
 
-When the split is made, take care of the following:
+Things to keep in mind:
 
-- Move `main.rs` into `discord` and register old and new commands there, both globally and in the framework.
-- Run the `restricted_commands_are_slash_only` test against that combined command list, so migrated commands stay covered.
-- Give the binary an explicit `[[bin]]` name, such as `pokerole-discord-bot`.
-- Add `backend` and `discord` to the log filter in `init_logging`.
-- Run `cargo test` and `cargo clippy` with `--workspace` in CI.
-- Adjust migration paths, both `sqlx::migrate!` and `#[sqlx::test]` in the new crates.
-- Update the Dockerfile to build the `discord` package.
-- Make the helpers used across crates `pub`.
-
-This layout has not been built or tried yet.
+- `main.rs` in `discord` assembles the command list from old and migrated commands. The `restricted_commands_are_slash_only` test runs against that combined list.
+- `src/lib.rs` re-exports exactly what `discord` uses from the existing code.
+- The binary is named `pokerole-discord-bot`, so it shares its crate name with the library. The log filter for `pokerole_discord_bot` covers both; `backend` has its own entry.
+- `#[sqlx::test]` in `backend` needs `migrations = "../../migrations"`.
+- New crates must be added to `default-members` as well as `members`.
 
 ## Alternatives considered
 
 - **Mock poise's `Context` or serenity as a whole.** Rejected: the logic would stay coupled to both libraries.
 - **Rewrite everything at once.** Rejected: use cases can be moved one at a time.
-- **Split into separate crates right away.** Deferred: the split is the intended direction, but not immediate work.
 - **Only add a `backend` crate and keep the existing package as the Discord side.** Less setup, but no clear line between cleaned-up and old Discord code.
 
 ## Consequences
@@ -85,7 +79,7 @@ This layout has not been built or tried yet.
 2. Move money and character flows first.
 3. Add a small game data fixture, ideally together with the parser rewrite.
 4. Move the rest when it is touched.
-5. Split into the `backend` and `discord` crates (see above). This can happen earlier than steps 3 and 4: first the layout without behaviour changes, then moving cleaned-up code.
+5. ~~Split into the `backend` and `discord` crates.~~ Done early, together with the proof of concept.
 
 ## Proof of concept
 
@@ -95,7 +89,7 @@ It succeeds if:
 
 - tests cover an owner, a GM who is not an owner, an unauthorised user, insufficient funds (balances unchanged) and the rendered success message;
 - those tests pass with `POKEMON_API`, `POKEROLE_DATA` and `CUSTOM_DATA` unset (`DATABASE_URL` is still needed to compile the `sqlx` queries);
-- the business module has no direct or indirect use of serenity or poise;
+- the business logic has no direct or indirect use of serenity or poise;
 - messages and behaviour are unchanged, confirmed by a manual run on a test server.
 
 Afterwards, review whether the extra code was worth it and simplify the pattern if not. This slice does not exercise multi-step flows, injected randomness or Discord traits.

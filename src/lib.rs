@@ -1,0 +1,24 @@
+//! The code which has not been moved into the `backend` or `discord` crates yet.
+//! It never depends on `discord`. See `docs/adr/adr001_decoupling_from_discord.md`.
+
+mod commands;
+mod database_mocks;
+mod events;
+mod shared;
+
+pub type Error = Box<dyn std::error::Error + Send + Sync>;
+
+// Everything `discord` uses from here. This list should only shrink once code moves out.
+pub use commands::autocompletion::{
+    autocomplete_character_name, autocomplete_currency_name, autocomplete_wallet_name,
+};
+pub use commands::coc_specific::get_coc_commands;
+pub use commands::wallet_commands::update_wallet_post;
+pub use commands::{find_character, find_wallet, get_all_global_commands, is_user_admin_or_gm};
+pub use events::handle_events;
+pub use shared::PoiseContext;
+pub use shared::action_log::{ActionType, LogActionArguments, log_action_or_warn};
+pub use shared::character::update_character_post_with_poise_context;
+pub use shared::constants::COC_SERVER_ID;
+pub use shared::data::Data;
+pub use shared::game_data::parser::multi_source_parser::parse_data;

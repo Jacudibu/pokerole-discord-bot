@@ -1,0 +1,19 @@
+[package]
+name = "discord"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "pokerole-discord-bot"
+path = "src/main.rs"
+
+[dependencies]
+backend = { path = "../backend" }
+pokerole-discord-bot = { path = "../.." }
+env_logger = { workspace = true }
+log = { workspace = true }
+poise = { workspace = true }
+serenity = { workspace = true }
+sqlx = { workspace = true }
+tokio = { workspace = true }

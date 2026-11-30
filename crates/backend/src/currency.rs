@@ -1,4 +1,4 @@
-use crate::shared::errors::DatabaseError;
+use crate::errors::DatabaseError;
 use sqlx::{Pool, Sqlite, SqliteTransaction};
 
 pub struct CurrencyEntity {

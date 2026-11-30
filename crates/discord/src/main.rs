@@ -1,43 +1,31 @@
-mod backend;
 mod commands;
-mod database_mocks;
-mod events;
-mod shared;
 
-use crate::shared::constants;
+use backend::errors::CommandInvocationError;
+use commands::withdraw;
 use env_logger::Builder;
 use log::LevelFilter;
 use poise::builtins::on_error;
-use poise::{CreateReply, FrameworkError, serenity_prelude as serenity};
+use poise::{Command, CreateReply, FrameworkError, serenity_prelude as serenity};
+use pokerole_discord_bot::{
+    COC_SERVER_ID, Data, Error, get_coc_commands, handle_events, parse_data,
+};
 use serenity::all::GuildId;
-use shared::data::Data;
-use shared::errors::CommandInvocationError;
-use shared::game_data;
 use sqlx::{Pool, Sqlite};
 use std::str::FromStr;
 use std::sync::Arc;
-
-pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
 #[tokio::main]
 async fn main() {
     init_logging();
 
-    let data = Data::new(
-        initialize_database().await,
-        Arc::new(game_data::parser::multi_source_parser::parse_data().await),
-    )
-    .await;
+    let data = Data::new(initialize_database().await, Arc::new(parse_data().await)).await;
 
-    let global_commands = commands::get_all_global_commands();
-    let coc_commands = commands::coc_specific::get_coc_commands();
-
-    let mut all_commands = commands::get_all_global_commands();
-    all_commands.append(&mut commands::coc_specific::get_coc_commands());
+    let global_commands = get_global_commands();
+    let coc_commands = get_coc_commands();
 
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
-            commands: all_commands,
+            commands: get_all_commands(),
             // Mentions are a prefix by default, and prefix commands ignore `default_member_permissions`.
             prefix_options: poise::PrefixFrameworkOptions {
                 prefix: None,
@@ -46,7 +34,7 @@ async fn main() {
                 ..Default::default()
             },
             event_handler: |framework_context, full_event| {
-                Box::pin(events::handle_events(full_event, framework_context))
+                Box::pin(handle_events(full_event, framework_context))
             },
             on_error: |error| Box::pin(handle_error(error)),
             ..Default::default()
@@ -60,7 +48,7 @@ async fn main() {
                 if let Err(e) = poise::builtins::register_in_guild(
                     ctx,
                     &coc_commands,
-                    GuildId::from(constants::COC_SERVER_ID),
+                    GuildId::from(COC_SERVER_ID),
                 )
                 .await
                 {
@@ -86,6 +74,19 @@ async fn main() {
         .unwrap();
 }
 
+/// Commands of the old code, plus the ones which have been moved into this crate.
+fn get_global_commands() -> Vec<Command<Data, Error>> {
+    let mut commands = pokerole_discord_bot::get_all_global_commands();
+    commands.push(withdraw::withdraw());
+    commands
+}
+
+fn get_all_commands() -> Vec<Command<Data, Error>> {
+    let mut commands = get_global_commands();
+    commands.append(&mut get_coc_commands());
+    commands
+}
+
 async fn handle_error(error: FrameworkError<'_, Data, Error>) {
     match error {
         FrameworkError::Command { ctx, error, .. } => {
@@ -97,7 +98,7 @@ async fn handle_error(error: FrameworkError<'_, Data, Error>) {
             if should_error_get_logged {
                 log::error!(
                     "An error occurred in command /{}: {}",
-                    &ctx.command().name,
+                    ctx.command().name,
                     error
                 );
             }
@@ -124,7 +125,7 @@ async fn handle_error(error: FrameworkError<'_, Data, Error>) {
 async fn initialize_database() -> Pool<Sqlite> {
     let database = get_db_pool().await;
 
-    sqlx::migrate!("./migrations")
+    sqlx::migrate!("../../migrations")
         .run(&database)
         .await
         .expect("Couldn't run database migrations");
@@ -144,10 +145,41 @@ async fn get_db_pool() -> Pool<Sqlite> {
         .expect("Couldn't connect to database")
 }
 
-pub fn init_logging() {
+fn init_logging() {
     Builder::new()
         .format_module_path(true)
         .filter(None, LevelFilter::Warn)
+        // Covers both this binary and the library of the same name.
         .filter_module("pokerole_discord_bot", LevelFilter::max())
+        .filter_module("backend", LevelFilter::max())
         .init();
+}
+
+#[cfg(test)]
+mod permission_tests {
+    use poise::Command;
+    use pokerole_discord_bot::{Data, Error};
+
+    /// Discord only enforces `default_member_permissions` for slash commands,
+    /// so a restricted command must never be invokable as a prefix command.
+    fn assert_restricted_commands_are_slash_only(
+        commands: &[Command<Data, Error>],
+        parent_is_restricted: bool,
+    ) {
+        for command in commands {
+            let is_restricted =
+                parent_is_restricted || !command.default_member_permissions.is_empty();
+            assert!(
+                !is_restricted || command.prefix_action.is_none(),
+                "/{} is restricted, but can be run as a prefix command",
+                command.name
+            );
+            assert_restricted_commands_are_slash_only(&command.subcommands, is_restricted);
+        }
+    }
+
+    #[test]
+    fn restricted_commands_are_slash_only() {
+        assert_restricted_commands_are_slash_only(&super::get_all_commands(), false);
+    }
 }

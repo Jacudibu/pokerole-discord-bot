@@ -7,8 +7,8 @@ ARG DATABASE_URL="sqlite:///build-db.sqlite"
 RUN cargo install sqlx-cli
 RUN sqlx database create
 RUN sqlx migrate run
-RUN cargo sqlx prepare
-RUN cargo install --path .
+RUN cargo sqlx prepare --workspace
+RUN cargo install --path crates/discord
 
 FROM debian:bookworm-slim
 RUN apt-get update & apt-get install -y extra-runtime-dependencies & rm -rf /var/lib/apt/lists/*

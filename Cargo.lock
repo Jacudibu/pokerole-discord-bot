@@ -217,6 +217,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "backend"
+version = "0.1.0"
+dependencies = [
+ "sqlx",
+]
+
+[[package]]
 name = "base64"
 version = "0.21.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -748,6 +755,20 @@ dependencies = [
  "block-buffer 0.12.1",
  "crypto-common 0.2.2",
  "ctutils",
+]
+
+[[package]]
+name = "discord"
+version = "0.1.0"
+dependencies = [
+ "backend",
+ "env_logger",
+ "log",
+ "poise",
+ "pokerole-discord-bot",
+ "serenity",
+ "sqlx",
+ "tokio",
 ]
 
 [[package]]
@@ -2120,6 +2141,7 @@ dependencies = [
 name = "pokerole-discord-bot"
 version = "0.1.0"
 dependencies = [
+ "backend",
  "chrono",
  "csv",
  "env_logger",

@@ -15,7 +15,7 @@ use serenity::model::id::{GuildId, UserId};
 use serenity::model::prelude::User;
 use sqlx::SqliteTransaction;
 
-mod autocompletion;
+pub(crate) mod autocompletion;
 
 mod ability;
 mod about;
@@ -43,7 +43,7 @@ mod admin_intervention;
 mod area_attack_roll;
 mod attack_roll;
 mod character_commands;
-pub mod coc_specific;
+pub(crate) mod coc_specific;
 mod edit_guild;
 mod edit_rules;
 mod pin_or_unpin;
@@ -56,7 +56,7 @@ mod setting_time_offset;
 mod store_gm_experience;
 mod successive_action_roll;
 mod use_gm_experience;
-mod wallet_commands;
+pub(crate) mod wallet_commands;
 
 pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
@@ -503,37 +503,4 @@ WHERE user_in_guild.user_id = ? and guild.name IS NOT NULL",
     )
     .fetch_all(&ctx.data().database)
     .await
-}
-
-#[cfg(test)]
-mod permission_tests {
-    use crate::Error;
-    use crate::shared::data::Data;
-    use poise::Command;
-
-    /// Discord only enforces `default_member_permissions` for slash commands,
-    /// so a restricted command must never be invokable as a prefix command.
-    fn assert_restricted_commands_are_slash_only(
-        commands: &[Command<Data, Error>],
-        parent_is_restricted: bool,
-    ) {
-        for command in commands {
-            let is_restricted =
-                parent_is_restricted || !command.default_member_permissions.is_empty();
-            assert!(
-                !is_restricted || command.prefix_action.is_none(),
-                "/{} is restricted, but can be run as a prefix command",
-                command.name
-            );
-            assert_restricted_commands_are_slash_only(&command.subcommands, is_restricted);
-        }
-    }
-
-    #[test]
-    fn restricted_commands_are_slash_only() {
-        let mut commands = super::get_all_global_commands();
-        commands.append(&mut super::coc_specific::get_coc_commands());
-
-        assert_restricted_commands_are_slash_only(&commands, false);
-    }
 }
