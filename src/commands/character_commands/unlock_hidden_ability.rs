@@ -128,13 +128,13 @@ pub async fn unlock_hidden_ability(
                 )
                 .as_str(),
             )
-            .await?;
+            .await;
             action_log::log_action(
                 &ActionType::HiddenAbilityUnlock,
                 LogActionArguments::triggered_by_user(&ctx),
                 format!("Unlocked {}'s hidden ability!", character.name).as_str(),
             )
-            .await?;
+            .await;
 
             respond_to_success(ctx, reply, original_message).await?;
             update_character_post_with_poise_context(&ctx, character.id).await;

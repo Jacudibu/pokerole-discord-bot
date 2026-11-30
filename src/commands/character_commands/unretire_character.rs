@@ -35,7 +35,7 @@ pub async fn unretire_character(
                 ))
                 .await;
 
-            let _ = log_action(
+            log_action(
                 &ActionType::CharacterUnRetirement,
                 LogActionArguments::triggered_by_user(&ctx),
                 &format!("{} has returned from their retirement.", character.name),

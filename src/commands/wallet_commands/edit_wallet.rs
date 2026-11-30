@@ -46,7 +46,7 @@ pub async fn edit_wallet(
     update_wallet_post(&ctx, wallet.id).await;
 
     let action_log = action_log.join(", ");
-    let _ = log_action(
+    log_action(
         &ActionType::WalletEdit,
         LogActionArguments::triggered_by_user(&ctx),
         &format!("Set {}'s {}.", wallet.name, action_log),

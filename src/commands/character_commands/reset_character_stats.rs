@@ -29,7 +29,7 @@ pub async fn reset_character_stats(
     let _ = ctx
         .reply(&format!("{}'s stats have been reset.", character.name))
         .await;
-    let _ = log_action(
+    log_action(
         &ActionType::CharacterStatReset,
         LogActionArguments::triggered_by_user(&ctx),
         &format!("Reset {}'s stats", character.name),

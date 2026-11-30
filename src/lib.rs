@@ -17,7 +17,7 @@ pub use commands::wallet_commands::update_wallet_post;
 pub use commands::{find_character, find_wallet, get_all_global_commands, is_user_admin_or_gm};
 pub use events::handle_events;
 pub use shared::PoiseContext;
-pub use shared::action_log::{ActionType, LogActionArguments, log_action_or_warn};
+pub use shared::action_log::{ActionType, LogActionArguments, log_action};
 pub use shared::character::update_character_post_with_poise_context;
 pub use shared::constants::COC_SERVER_ID;
 pub use shared::data::Data;

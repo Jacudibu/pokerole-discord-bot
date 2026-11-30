@@ -97,10 +97,25 @@ impl<'a> LogActionArguments<'a> {
     }
 }
 
+/// Posts an entry to the guild's action log channel.
+///
+/// A failure is only logged as a warning: the logged change has usually been committed already,
+/// so failing the command would suggest that nothing happened.
 pub async fn log_action<'a>(
     action_type: &ActionType,
     args: LogActionArguments<'a>,
     message: impl Into<String>,
+) {
+    let message = message.into();
+    if let Err(e) = post_action_log(action_type, args, &message).await {
+        log::warn!("Failed to post action log \"{action_type} {message}\": {e}");
+    }
+}
+
+async fn post_action_log<'a>(
+    action_type: &ActionType,
+    args: LogActionArguments<'a>,
+    message: &str,
 ) -> Result<(), Error> {
     // let guild_id = guild_id.expect("should only be called in guild_only").get() as i64;
     let Some(guild_id) = args.guild_id else {
@@ -141,7 +156,7 @@ pub async fn log_action<'a>(
                                 .content(std::format!(
                                     "{} {} (triggered by {}{})",
                                     action_type,
-                                    message.into(),
+                                    message,
                                     author,
                                     origin
                                 ))
@@ -154,19 +169,4 @@ pub async fn log_action<'a>(
     }
 
     Ok(())
-}
-
-/// Same as [log_action], but a failure is only logged as a warning.
-///
-/// Use this once the logged change has been committed: failing the command at that point would
-/// suggest that nothing happened, and a retry would apply the change a second time.
-pub async fn log_action_or_warn<'a>(
-    action_type: &ActionType,
-    args: LogActionArguments<'a>,
-    message: impl Into<String>,
-) {
-    let message = message.into();
-    if let Err(e) = log_action(action_type, args, message.as_str()).await {
-        log::warn!("Failed to post action log \"{action_type} {message}\": {e}");
-    }
 }

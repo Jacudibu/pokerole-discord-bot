@@ -192,7 +192,7 @@ async fn execute(
                 name, pokemon.name, money, currency_data.emoji, exp
             ),
         )
-        .await?;
+        .await;
         ctx.data()
             .cache
             .update_character_names(&ctx.data().database)

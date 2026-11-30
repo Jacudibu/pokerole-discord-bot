@@ -47,7 +47,7 @@ pub async fn add_wallet_owner(
         LogActionArguments::triggered_by_user(&ctx),
         &format!("Added {} as owner for {}", character_name, wallet_name,),
     )
-    .await?;
+    .await;
 
     update_wallet_post(&ctx, wallet.id).await;
     Ok(())

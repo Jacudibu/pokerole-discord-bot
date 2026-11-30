@@ -75,7 +75,7 @@ async fn name(ctx: PoiseContext<'_>, name: String) -> Result<(), Error> {
         LogActionArguments::triggered_by_user(&ctx),
         format!("Guild Name has been set to **{name}**"),
     )
-    .await?;
+    .await;
 
     Ok(())
 }
@@ -112,7 +112,7 @@ async fn action_log_channel(ctx: PoiseContext<'_>, channel: Option<Channel>) -> 
 
     log_action(&ActionType::GuildSetup,
                LogActionArguments::triggered_by_user(&ctx),
-               "The action log channel has been set to this lovely place here. I recommend muting this channel, lul.").await?;
+               "The action log channel has been set to this lovely place here. I recommend muting this channel, lul.").await;
 
     Ok(())
 }
@@ -146,7 +146,7 @@ async fn default_role(ctx: PoiseContext<'_>, role: Option<Role>) -> Result<(), E
     if let Some(role) = role {
         let message = format!("Guild default role has been set to {}", role);
         let _ = send_ephemeral_reply(&ctx, &message).await;
-        let _ = log_action(
+        log_action(
             &ActionType::GuildSetup,
             LogActionArguments::triggered_by_user(&ctx),
             message,
@@ -155,7 +155,7 @@ async fn default_role(ctx: PoiseContext<'_>, role: Option<Role>) -> Result<(), E
     } else {
         let message = "Guild default role has been removed.";
         let _ = send_ephemeral_reply(&ctx, message).await;
-        let _ = log_action(
+        log_action(
             &ActionType::GuildSetup,
             LogActionArguments::triggered_by_user(&ctx),
             message,
@@ -201,7 +201,7 @@ pub async fn create(ctx: PoiseContext<'_>, name: String, emoji: Emoji) -> Result
         LogActionArguments::triggered_by_user(&ctx),
         message,
     )
-    .await?;
+    .await;
 
     Ok(())
 }
@@ -240,7 +240,7 @@ pub async fn edit(
         LogActionArguments::triggered_by_user(&ctx),
         message,
     )
-    .await?;
+    .await;
 
     Ok(())
 }
@@ -296,7 +296,7 @@ pub async fn delete(
         LogActionArguments::triggered_by_user(&ctx),
         message,
     )
-    .await?;
+    .await;
 
     Ok(())
 }

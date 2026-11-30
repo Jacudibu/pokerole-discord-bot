@@ -212,10 +212,10 @@ pub async fn change_character_stat_after_validation<'a>(
             if action_type != &ActionType::DoNotLog {
                 action_log::log_action(action_type,
                                        LogActionArguments::triggered_by_user(ctx),
-                                       format!("{} {} {} {} {}", added_or_removed, amount.abs(), action, to_or_from, record.name).as_str()).await
-            } else {
-                Ok(())
+                                       format!("{} {} {} {} {}", added_or_removed, amount.abs(), action, to_or_from, record.name).as_str()).await;
             }
+
+            Ok(())
         }
         Err(_) => {
             send_error(ctx, format!("Unable to find a character named {}.\n**Internal cache must be out of date. Please let me know if this ever happens.**", character.name).as_str()).await

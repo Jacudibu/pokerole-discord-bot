@@ -102,7 +102,7 @@ async fn track_tour_for_character<'a>(
     .execute(&ctx.data().database)
     .await;
 
-    let _ = log_action(
+    log_action(
         &ActionType::NewPlayerTour,
         LogActionArguments::triggered_by_user(ctx),
         &format!("{} gave a tour to a new character!", character.name),

@@ -1,7 +1,7 @@
 use crate::Error;
 use crate::commands::autocompletion::{autocomplete_character_name, autocomplete_currency_name};
 use crate::commands::{parse_character_names, parse_variadic_args};
-use crate::shared::action_log::{ActionType, LogActionArguments, log_action_or_warn};
+use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::persistence::CurrencyEntity;
 use crate::shared::{PoiseContext, persistence};
@@ -73,7 +73,7 @@ pub async fn execute_reward_currency(
         currency.name,
     );
 
-    log_action_or_warn(
+    log_action(
         &ActionType::Reward,
         LogActionArguments::triggered_by_user(ctx),
         &message,

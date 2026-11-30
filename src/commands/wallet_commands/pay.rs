@@ -5,7 +5,7 @@ use crate::commands::wallet_commands::update_wallet_post;
 use crate::commands::{
     Error, ensure_character_has_currency, ensure_user_owns_character, find_character, find_wallet,
 };
-use crate::shared::action_log::{ActionType, LogActionArguments, log_action_or_warn};
+use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::{PoiseContext, persistence};
@@ -57,7 +57,7 @@ async fn transfer_money_from_character_to_wallet<'a>(
 
     // The money has moved, so a failed reply must not skip the log entry or the post updates.
     let reply_result = ctx.say(&message).await.map(|_| ());
-    log_action_or_warn(
+    log_action(
         &ActionType::WalletPayment,
         LogActionArguments::triggered_by_user(ctx),
         message,

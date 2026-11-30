@@ -66,7 +66,7 @@ ON CONFLICT (guild_id, name) DO UPDATE SET (text, flavor, example) = (excluded.t
         Ok(_) => {
             send_ephemeral_reply(&ctx, "Rule was created (or updated)!").await?;
             log_action(&ActionType::RuleUpdate,             LogActionArguments::triggered_by_user(&ctx),
-                        format!("Created (or updated) a rule named {name}")).await?;
+                        format!("Created (or updated) a rule named {name}")).await;
             Ok(())
         }
         Err(e) => Err(Box::new(DatabaseError::new(e.to_string()))),
@@ -97,7 +97,7 @@ pub async fn delete(
                 LogActionArguments::triggered_by_user(&ctx),
                 format!("Deleted a rule named {name}"),
             )
-            .await?;
+            .await;
             Ok(())
         }
         Err(e) => Err(Box::new(DatabaseError::new(format!(
@@ -144,7 +144,7 @@ pub async fn clone(
             LogActionArguments::triggered_by_user(&ctx),
             format!("Cloned the rules from {:?}", server.name),
         )
-        .await?;
+        .await;
         Ok(())
     } else {
         Err(Box::new(CommandInvocationError::new(

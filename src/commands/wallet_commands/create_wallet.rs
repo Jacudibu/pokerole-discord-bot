@@ -48,7 +48,7 @@ pub async fn create_wallet(
             LogActionArguments::triggered_by_user(&ctx),
             &format!("Created a wallet for {}.", name,),
         )
-        .await?;
+        .await;
         ctx.data()
             .cache
             .update_character_names(&ctx.data().database)

@@ -208,7 +208,7 @@ You can't (and probably also don't really want to) edit a character's species an
     update_character_post_with_poise_context(&ctx, character.id).await;
 
     let action_log = action_log.join(", ");
-    let _ = log_action(
+    log_action(
         &ActionType::CharacterEdit,
         LogActionArguments::triggered_by_user(&ctx),
         &format!("Set {}'s {}.", character.name, action_log),

@@ -3,8 +3,7 @@ use backend::wallet::{self, Actor, WithdrawError, WithdrawRequest, Withdrawal};
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, autocomplete_character_name,
     autocomplete_currency_name, autocomplete_wallet_name, find_character, find_wallet,
-    is_user_admin_or_gm, log_action_or_warn, update_character_post_with_poise_context,
-    update_wallet_post,
+    is_user_admin_or_gm, log_action, update_character_post_with_poise_context, update_wallet_post,
 };
 
 /// Withdraw money from a wallet one of your character owns.
@@ -50,7 +49,7 @@ pub async fn withdraw(
 
     // The money has moved, so a failed reply must not skip the log entry or the post updates.
     let reply_result = ctx.say(&message).await.map(|_| ());
-    log_action_or_warn(
+    log_action(
         &ActionType::WalletWithdrawal,
         LogActionArguments::triggered_by_user(&ctx),
         message,

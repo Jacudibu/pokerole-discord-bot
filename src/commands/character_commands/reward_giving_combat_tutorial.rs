@@ -107,7 +107,7 @@ async fn track_combat_tutorial_for_character<'a>(
     .execute(&ctx.data().database)
     .await;
 
-    let _ = log_action(
+    log_action(
         &ActionType::NewPlayerCombatTutorial,
         LogActionArguments::triggered_by_user(&ctx),
         &format!("{} gave a combat tutorial!", character.name),

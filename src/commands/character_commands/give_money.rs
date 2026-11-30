@@ -4,7 +4,7 @@ use crate::commands::autocompletion::autocomplete_owned_character_name;
 use crate::commands::{
     Error, ensure_character_has_currency, ensure_user_owns_character, find_character,
 };
-use crate::shared::action_log::{ActionType, LogActionArguments, log_action_or_warn};
+use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::cache::CharacterCacheItem;
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::errors::ValidationError;
@@ -65,7 +65,7 @@ async fn transfer_money_between_characters<'a>(
 
     // The money has moved, so a failed reply must not skip the log entry or the post updates.
     let reply_result = ctx.say(&message).await.map(|_| ());
-    log_action_or_warn(
+    log_action(
         &ActionType::TradeOutgoing,
         LogActionArguments::triggered_by_user(ctx),
         message,

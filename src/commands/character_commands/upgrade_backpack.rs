@@ -134,13 +134,13 @@ pub async fn upgrade_backpack(
                 )
                 .as_str(),
             )
-            .await?;
+            .await;
             action_log::log_action(
                 &ActionType::BackpackUpgrade,
                 LogActionArguments::triggered_by_user(&ctx),
                 format!("Increased {}'s backpack size by 1", character.name).as_str(),
             )
-            .await?;
+            .await;
 
             respond_to_success(ctx, reply, original_message).await?;
             update_character_post_with_poise_context(&ctx, character.id).await;

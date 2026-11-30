@@ -154,7 +154,7 @@ async fn track_spar_for_character<'a>(
     .execute(&ctx.data().database)
     .await;
 
-    let _ = log_action(
+    log_action(
         &ActionType::Spar,
         LogActionArguments::triggered_by_user(ctx),
         &format!("Tracked a sparring session for {}!", character.name),
