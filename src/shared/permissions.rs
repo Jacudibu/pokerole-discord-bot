@@ -1,6 +1,6 @@
 use serenity::all::{Permissions, Role};
 
-const DANGEROUS_PERMISSIONS: [Permissions; 19] = [
+const DANGEROUS_PERMISSIONS: [Permissions; 21] = [
     Permissions::KICK_MEMBERS,
     Permissions::BAN_MEMBERS,
     Permissions::ADMINISTRATOR,
@@ -20,14 +20,39 @@ const DANGEROUS_PERMISSIONS: [Permissions; 19] = [
     Permissions::VIEW_CREATOR_MONETIZATION_ANALYTICS,
     Permissions::CREATE_GUILD_EXPRESSIONS,
     Permissions::CREATE_EVENTS,
+    Permissions::MANAGE_GUILD,
+    Permissions::MENTION_EVERYONE,
 ];
 
 pub fn does_role_have_dangerous_permissions(role: &Role) -> bool {
-    for permission in DANGEROUS_PERMISSIONS {
-        if role.has_permission(permission) {
-            return true;
-        }
+    has_dangerous_permissions(role.permissions)
+}
+
+fn has_dangerous_permissions(permissions: Permissions) -> bool {
+    DANGEROUS_PERMISSIONS
+        .iter()
+        .any(|dangerous| permissions.contains(*dangerous))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::has_dangerous_permissions;
+    use serenity::all::Permissions;
+
+    #[test]
+    fn server_management_and_mass_mentions_are_dangerous() {
+        assert!(has_dangerous_permissions(Permissions::MANAGE_GUILD));
+        assert!(has_dangerous_permissions(Permissions::MENTION_EVERYONE));
+        assert!(has_dangerous_permissions(
+            Permissions::SEND_MESSAGES | Permissions::MANAGE_GUILD
+        ));
     }
 
-    false
+    #[test]
+    fn ordinary_permissions_are_not_dangerous() {
+        assert!(!has_dangerous_permissions(Permissions::empty()));
+        assert!(!has_dangerous_permissions(
+            Permissions::VIEW_CHANNEL | Permissions::SEND_MESSAGES
+        ));
+    }
 }
