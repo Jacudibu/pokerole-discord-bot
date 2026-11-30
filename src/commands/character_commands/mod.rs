@@ -17,6 +17,7 @@ mod create_character;
 mod create_character_post;
 mod edit_character;
 mod give_money;
+mod purchase_responses;
 mod reset_character_stats;
 mod retire_character;
 mod reward_currency;

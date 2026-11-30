@@ -4,12 +4,14 @@ use poise::{CreateReply, ReplyHandle};
 use serenity::all::{ButtonStyle, CreateActionRow};
 
 use crate::commands::autocompletion::autocomplete_owned_character_name;
+use crate::commands::character_commands::purchase_responses::render_purchase_error;
 use crate::commands::{Error, ensure_guild_exists, find_character, get_guild_default_currency};
 use crate::shared::action_log::{ActionType, LogActionArguments};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::errors::ValidationError;
+use crate::shared::purchases::PurchaseError;
 use crate::shared::utility::button_building;
-use crate::shared::{PoiseContext, action_log, emoji};
+use crate::shared::{PoiseContext, action_log, purchases};
 
 const CONFIRM: &str = "unlock_hidden_ability_proceed";
 const ABORT: &str = "unlock_hidden_ability_abort";
@@ -41,8 +43,10 @@ pub async fn unlock_hidden_ability(
         character.id,
         currency_data.id
     )
-    .fetch_one(&ctx.data().database)
+    .fetch_optional(&ctx.data().database)
     .await?;
+    // Characters who never owned this currency have no row for it.
+    let owned_money = money_record.map_or(0, |record| record.amount);
 
     if character_record.is_hidden_ability_unlocked {
         return Err(Box::new(ValidationError::new(
@@ -50,23 +54,21 @@ pub async fn unlock_hidden_ability(
         )));
     }
 
-    if money_record.amount < PRICE {
+    if owned_money < PRICE {
         return Err(Box::new(ValidationError::new(format!(
             "**Unable to unlock {}'s hidden ability.**\n*That would require {} {}. Right now, {} only owns {} {}.*",
             character.name,
             PRICE,
-            emoji::POKE_COIN,
+            currency_data.emoji,
             character.name,
-            money_record.amount,
+            owned_money,
             currency_data.emoji
         ))));
     }
 
     let original_message = format!(
         "**Unlocking {}'s hidden ability will require {} {}.**",
-        character.name,
-        PRICE,
-        emoji::POKE_COIN,
+        character.name, PRICE, currency_data.emoji,
     );
 
     let reply = ctx
@@ -99,53 +101,47 @@ pub async fn unlock_hidden_ability(
 
     if let Some(interaction) = interaction {
         if interaction.data.custom_id == CONFIRM {
-            let updated_money = money_record.amount - PRICE;
+            let purchase = purchases::purchase_hidden_ability_unlock(
+                &ctx.data().database,
+                character.id,
+                currency_data.id,
+                PRICE,
+            )
+            .await;
 
-            let query_result = sqlx::query!(
-                        "UPDATE currency_character SET amount = ? WHERE character_id = ? AND currency_id = ? AND amount = ?",
-                        updated_money,
-                        character.id,
-                        currency_data.id,
-                        money_record.amount,
-                    )
-                .execute(&ctx.data().database)
-                .await;
-
-            if query_result?.rows_affected() == 1 {
-                let _ = sqlx::query!(
-                    "UPDATE character SET is_hidden_ability_unlocked = true WHERE id = ?",
-                    character.id,
-                )
-                .execute(&ctx.data().database)
-                .await;
-                action_log::log_action(
-                    &ActionType::Payment,
-                    LogActionArguments::triggered_by_user(&ctx),
-                    format!(
-                        "Removed {} {} from {}",
-                        PRICE,
-                        emoji::POKE_COIN,
-                        character.name,
-                    )
-                    .as_str(),
-                )
-                .await?;
-                action_log::log_action(
-                    &ActionType::HiddenAbilityUnlock,
-                    LogActionArguments::triggered_by_user(&ctx),
-                    format!("Unlocked {}'s hidden ability!", character.name).as_str(),
-                )
-                .await?;
-
-                respond_to_success(ctx, reply, original_message).await?;
-                update_character_post_with_poise_context(&ctx, character.id).await;
-                return Ok(());
+            if let Err(error) = purchase {
+                if let PurchaseError::Database(_) = error {
+                    log::error!(
+                        "The hidden ability unlock for character {} failed: {error}",
+                        character.id
+                    );
+                }
+                return respond_to_failure(ctx, reply, original_message, &error).await;
             }
+
+            action_log::log_action(
+                &ActionType::Payment,
+                LogActionArguments::triggered_by_user(&ctx),
+                format!(
+                    "Removed {} {} from {}",
+                    PRICE, currency_data.emoji, character.name,
+                )
+                .as_str(),
+            )
+            .await?;
+            action_log::log_action(
+                &ActionType::HiddenAbilityUnlock,
+                LogActionArguments::triggered_by_user(&ctx),
+                format!("Unlocked {}'s hidden ability!", character.name).as_str(),
+            )
+            .await?;
+
+            respond_to_success(ctx, reply, original_message).await?;
+            update_character_post_with_poise_context(&ctx, character.id).await;
+            return Ok(());
         } else {
             return respond_to_cancellation(ctx, reply, original_message).await;
         }
-
-        return respond_to_unexpected_behaviour(ctx, reply, original_message).await;
     }
 
     respond_to_timeout(ctx, reply, original_message).await
@@ -173,16 +169,18 @@ async fn respond_to_cancellation<'a>(
     .await
 }
 
-async fn respond_to_unexpected_behaviour<'a>(
+async fn respond_to_failure<'a>(
     ctx: PoiseContext<'a>,
     reply: ReplyHandle<'a>,
     original_message: String,
+    error: &PurchaseError,
 ) -> Result<(), Error> {
     edit_message_and_delete_buttons(
         ctx,
         reply,
-        original_message + "\n\n**Something went wrong.**\n*This should only happen if you're actively trying to game the system... and if that's the case, thanks for trying, but... please stop? xD*")
-        .await
+        format!("{original_message}\n\n**{}**", render_purchase_error(error)),
+    )
+    .await
 }
 
 async fn respond_to_timeout<'a>(

@@ -4,13 +4,15 @@ use poise::{CreateReply, ReplyHandle};
 use serenity::all::{ButtonStyle, CreateActionRow};
 
 use crate::commands::autocompletion::autocomplete_owned_character_name;
+use crate::commands::character_commands::purchase_responses::render_purchase_error;
 use crate::commands::{
     Error, ensure_guild_exists, find_character, get_guild_default_currency, send_error,
 };
 use crate::shared::action_log::{ActionType, LogActionArguments};
 use crate::shared::character::update_character_post_with_poise_context;
+use crate::shared::purchases::PurchaseError;
 use crate::shared::utility::button_building;
-use crate::shared::{PoiseContext, action_log, constants, emoji};
+use crate::shared::{PoiseContext, action_log, constants, purchases};
 
 const CONFIRM: &str = "upgrade_backpack_proceed";
 const ABORT: &str = "upgrade_backpack_abort";
@@ -43,13 +45,15 @@ pub async fn upgrade_backpack(
         character.id,
         currency_data.id
     )
-    .fetch_one(&ctx.data().database)
+    .fetch_optional(&ctx.data().database)
     .await?;
+    // Characters who never owned this currency have no row for it.
+    let owned_money = money_record.map_or(0, |record| record.amount);
 
     let required_money = BASE_PRICE + MONEY_PER_LEVEL * character_record.backpack_upgrade_count;
     let target_slots =
         constants::DEFAULT_BACKPACK_SLOTS + character_record.backpack_upgrade_count + 1;
-    if money_record.amount < required_money {
+    if owned_money < required_money {
         return send_error(
             &ctx,
             format!(
@@ -57,9 +61,9 @@ pub async fn upgrade_backpack(
                 character.name,
                 target_slots,
                 required_money,
-                emoji::POKE_COIN,
+                currency_data.emoji,
                 character.name,
-                money_record.amount,
+                owned_money,
                 currency_data.emoji
             )
                 .as_str(),
@@ -69,10 +73,7 @@ pub async fn upgrade_backpack(
 
     let original_message = format!(
         "**Upgrading {}'s backpack to {} slots will require {} {}.**",
-        character.name,
-        target_slots,
-        required_money,
-        emoji::POKE_COIN,
+        character.name, target_slots, required_money, currency_data.emoji,
     );
 
     let reply = ctx
@@ -105,57 +106,48 @@ pub async fn upgrade_backpack(
 
     if let Some(interaction) = interaction {
         if interaction.data.custom_id == CONFIRM {
-            let updated_money = money_record.amount - required_money;
-            let updated_backpack_upgrade_count = character_record.backpack_upgrade_count + 1;
+            let purchase = purchases::purchase_backpack_upgrade(
+                &ctx.data().database,
+                character.id,
+                currency_data.id,
+                required_money,
+                character_record.backpack_upgrade_count,
+            )
+            .await;
 
-            let query_result = sqlx::query!(
-                        "UPDATE currency_character SET amount = ? WHERE character_id = ? AND currency_id = ? AND amount = ?",
-                        updated_money,
-                        character.id,
-                        currency_data.id,
-                        money_record.amount,
-                    )
-                .execute(&ctx.data().database)
-                .await;
-
-            if query_result?.rows_affected() == 1 {
-                let _ = sqlx::query!(
-                        "UPDATE character SET backpack_upgrade_count = ? WHERE id = ? AND backpack_upgrade_count = ?",
-                        updated_backpack_upgrade_count,
-                        character.id,
-                        character_record.backpack_upgrade_count,
-                    )
-                    .execute(&ctx.data().database)
-                    .await;
-
-                action_log::log_action(
-                    &ActionType::Payment,
-                    LogActionArguments::triggered_by_user(&ctx),
-                    format!(
-                        "Removed {} {} from {}",
-                        required_money,
-                        emoji::POKE_COIN,
-                        character.name,
-                    )
-                    .as_str(),
-                )
-                .await?;
-                action_log::log_action(
-                    &ActionType::BackpackUpgrade,
-                    LogActionArguments::triggered_by_user(&ctx),
-                    format!("Increased {}'s backpack size by 1", character.name).as_str(),
-                )
-                .await?;
-
-                respond_to_success(ctx, reply, original_message).await?;
-                update_character_post_with_poise_context(&ctx, character.id).await;
-                return Ok(());
+            if let Err(error) = purchase {
+                if let PurchaseError::Database(_) = error {
+                    log::error!(
+                        "The backpack upgrade for character {} failed: {error}",
+                        character.id
+                    );
+                }
+                return respond_to_failure(ctx, reply, original_message, &error).await;
             }
+
+            action_log::log_action(
+                &ActionType::Payment,
+                LogActionArguments::triggered_by_user(&ctx),
+                format!(
+                    "Removed {} {} from {}",
+                    required_money, currency_data.emoji, character.name,
+                )
+                .as_str(),
+            )
+            .await?;
+            action_log::log_action(
+                &ActionType::BackpackUpgrade,
+                LogActionArguments::triggered_by_user(&ctx),
+                format!("Increased {}'s backpack size by 1", character.name).as_str(),
+            )
+            .await?;
+
+            respond_to_success(ctx, reply, original_message).await?;
+            update_character_post_with_poise_context(&ctx, character.id).await;
+            return Ok(());
         } else {
             return respond_to_cancellation(ctx, reply, original_message).await;
         }
-
-        return respond_to_unexpected_behaviour(ctx, reply, original_message).await;
     }
 
     respond_to_timeout(ctx, reply, original_message).await
@@ -183,16 +175,18 @@ async fn respond_to_cancellation<'a>(
     .await
 }
 
-async fn respond_to_unexpected_behaviour<'a>(
+async fn respond_to_failure<'a>(
     ctx: PoiseContext<'a>,
     reply: ReplyHandle<'a>,
     original_message: String,
+    error: &PurchaseError,
 ) -> Result<(), Error> {
     edit_message_and_delete_buttons(
         ctx,
         reply,
-        original_message + "\n\n**Something went wrong.**\n*This should only happen if you're actively trying to game the system... and if that's the case, thanks for trying, but... please stop? xD*")
-        .await
+        format!("{original_message}\n\n**{}**", render_purchase_error(error)),
+    )
+    .await
 }
 
 async fn respond_to_timeout<'a>(
