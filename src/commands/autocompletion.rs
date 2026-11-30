@@ -2,11 +2,15 @@ use crate::commands::get_servers_this_user_is_active_in;
 use crate::shared;
 use crate::shared::PoiseContext;
 use crate::shared::enums::RegularPokemonTypes;
+use log::info;
 use serenity::all::{AutocompleteChoice, CreateAutocompleteResponse};
 use std::cmp::Ordering;
-
 // TODO: With the new autocomplete having the option to have values that aren't the strings,
 //       we could simplify a lot of the lookup logic by just using the internal ID as value
+
+/// Discord will reject autocompletion attempts with more characters,
+/// so we can save some cpu cycles by taking that into account.
+const DISCORD_MAX_AUTOCOMPLETION_CHOICES: usize = 25;
 
 fn filter_and_sort<'a>(
     partial: &str,
@@ -22,6 +26,10 @@ fn filter_and_sort<'a>(
         .filter(move |x| x.to_lowercase().contains(lowercase_user_input))
         .cloned()
         .collect();
+
+    if result.len() > DISCORD_MAX_AUTOCOMPLETION_CHOICES {
+        return CreateAutocompleteResponse::new();
+    }
 
     result.sort_by(|a, b| {
         if a.to_lowercase().starts_with(lowercase_user_input) {
