@@ -6,7 +6,7 @@ use crate::commands::{
     Error, ensure_user_owns_wallet_or_is_gm, ensure_wallet_has_currency, find_character,
     find_wallet,
 };
-use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
+use crate::shared::action_log::{ActionType, LogActionArguments, log_action_or_warn};
 use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::{PoiseContext, persistence};
@@ -19,7 +19,7 @@ async fn transfer_money_from_wallet_to_character<'a>(
     currency_name: String,
     amount: i64,
 ) -> Result<(), Error> {
-    let defer = ctx.defer();
+    ctx.defer().await?;
     ensure_user_owns_wallet_or_is_gm(
         ctx.data(),
         ctx.author().id.get() as i64,
@@ -63,19 +63,20 @@ async fn transfer_money_from_wallet_to_character<'a>(
         character.name, amount, currency.emoji, wallet.name
     );
 
-    defer.await?;
-    ctx.say(&message).await?;
-    log_action(
+    transaction.commit().await?;
+
+    // The money has moved, so a failed reply must not skip the log entry or the post updates.
+    let reply_result = ctx.say(&message).await.map(|_| ());
+    log_action_or_warn(
         &ActionType::WalletWithdrawal,
         LogActionArguments::triggered_by_user(ctx),
         message,
     )
-    .await?;
-
-    transaction.commit().await?;
+    .await;
 
     update_character_post_with_poise_context(ctx, character.id).await;
     update_wallet_post(ctx, wallet.id).await;
+    reply_result?;
     Ok(())
 }
 

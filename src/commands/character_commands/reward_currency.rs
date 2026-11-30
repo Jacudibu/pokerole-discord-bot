@@ -1,7 +1,7 @@
 use crate::Error;
 use crate::commands::autocompletion::{autocomplete_character_name, autocomplete_currency_name};
 use crate::commands::{parse_character_names, parse_variadic_args};
-use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
+use crate::shared::action_log::{ActionType, LogActionArguments, log_action_or_warn};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::persistence::CurrencyEntity;
 use crate::shared::{PoiseContext, persistence};
@@ -45,7 +45,7 @@ pub async fn execute_reward_currency(
     currency: CurrencyEntity,
     character_names: Vec<String>,
 ) -> Result<(), Error> {
-    let defer = ctx.defer();
+    ctx.defer().await?;
     let characters = parse_character_names(ctx, guild_id as u64, &character_names).await?;
 
     let mut tx = ctx.data().database.begin().await?;
@@ -73,19 +73,19 @@ pub async fn execute_reward_currency(
         currency.name,
     );
 
-    log_action(
+    log_action_or_warn(
         &ActionType::Reward,
         LogActionArguments::triggered_by_user(ctx),
         &message,
     )
-    .await?;
+    .await;
 
-    defer.await?;
-    ctx.reply(message).await?;
+    let reply_result = ctx.reply(message).await.map(|_| ());
 
     for x in &characters {
         update_character_post_with_poise_context(ctx, x.id).await;
     }
 
+    reply_result?;
     Ok(())
 }

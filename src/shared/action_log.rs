@@ -155,3 +155,18 @@ pub async fn log_action<'a>(
 
     Ok(())
 }
+
+/// Same as [log_action], but a failure is only logged as a warning.
+///
+/// Use this once the logged change has been committed: failing the command at that point would
+/// suggest that nothing happened, and a retry would apply the change a second time.
+pub async fn log_action_or_warn<'a>(
+    action_type: &ActionType,
+    args: LogActionArguments<'a>,
+    message: impl Into<String>,
+) {
+    let message = message.into();
+    if let Err(e) = log_action(action_type, args, message.as_str()).await {
+        log::warn!("Failed to post action log \"{action_type} {message}\": {e}");
+    }
+}

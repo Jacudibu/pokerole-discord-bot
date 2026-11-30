@@ -4,7 +4,7 @@ use crate::commands::autocompletion::autocomplete_owned_character_name;
 use crate::commands::{
     Error, ensure_character_has_currency, ensure_user_owns_character, find_character,
 };
-use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
+use crate::shared::action_log::{ActionType, LogActionArguments, log_action_or_warn};
 use crate::shared::cache::CharacterCacheItem;
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::errors::ValidationError;
@@ -18,7 +18,7 @@ async fn transfer_money_between_characters<'a>(
     currency_name: String,
     amount: i64,
 ) -> Result<(), Error> {
-    let defer = ctx.defer();
+    ctx.defer().await?;
     ensure_user_owns_character(ctx.author(), &giver)?;
 
     let currency =
@@ -61,19 +61,20 @@ async fn transfer_money_between_characters<'a>(
         giver.name, amount, currency.emoji, receiver.name
     );
 
-    defer.await?;
-    ctx.say(&message).await?;
-    log_action(
+    transaction.commit().await?;
+
+    // The money has moved, so a failed reply must not skip the log entry or the post updates.
+    let reply_result = ctx.say(&message).await.map(|_| ());
+    log_action_or_warn(
         &ActionType::TradeOutgoing,
         LogActionArguments::triggered_by_user(ctx),
         message,
     )
-    .await?;
-
-    transaction.commit().await?;
+    .await;
 
     update_character_post_with_poise_context(ctx, receiver.id).await;
     update_character_post_with_poise_context(ctx, giver.id).await;
+    reply_result?;
     Ok(())
 }
 
