@@ -54,6 +54,7 @@ pub struct Cache {
     character_cache: Mutex<HashMap<i64, CharacterCacheItem>>,
 }
 
+#[derive(Default)]
 pub struct GuildCacheItem {
     member_names: HashMap<UserId, String>,
 }
@@ -103,9 +104,8 @@ impl Cache {
     ) {
         let mut guild_cache = self.guild_cache.lock().await;
 
-        let Some(guild) = guild_cache.get_mut(guild_id) else {
-            todo!()
-        };
+        // The cache is only built on Ready, so servers added afterwards don't have an entry yet.
+        let guild = guild_cache.entry(*guild_id).or_default();
 
         guild.member_names.insert(*user_id, new_name);
 
@@ -179,5 +179,38 @@ impl Cache {
                 ),
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Error, database_mocks};
+    use serenity::all::{GuildId, UserId};
+    use sqlx::{Pool, Sqlite};
+
+    #[sqlx::test]
+    async fn user_name_can_be_added_for_an_uncached_guild(db: Pool<Sqlite>) -> Result<(), Error> {
+        let data = database_mocks::create_mock::data(db).await;
+        let (guild_id, user_id, character_id) = (100, 200, 300);
+        database_mocks::create_mock::guild(&data.database, guild_id).await;
+        database_mocks::create_mock::user(&data.database, user_id).await;
+        let name = String::from("Test Character");
+        database_mocks::create_mock::character(&data, guild_id, user_id, character_id, &name).await;
+
+        data.cache
+            .update_or_add_user_name(
+                &GuildId::from(guild_id as u64),
+                &UserId::from(user_id as u64),
+                String::from("Nickname"),
+                &data.database,
+            )
+            .await;
+
+        let character = data.cache.get_character(character_id).await.unwrap();
+        assert_eq!(
+            "Test Character (@Nickname)",
+            character.get_autocomplete_name()
+        );
+        Ok(())
     }
 }
