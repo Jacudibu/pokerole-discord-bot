@@ -400,19 +400,6 @@ pub async fn ensure_character_has_currency(
     )
 }
 
-pub async fn ensure_wallet_has_currency(
-    transaction: &mut SqliteTransaction<'_>,
-    wallet: &WalletCacheItem,
-    currency: &CurrencyEntity,
-    required_amount: i64,
-    verb: &str,
-) -> Result<i64, ValidationError> {
-    let owned_amount =
-        persistence::get_currency_wallet_amount(transaction, currency.id, wallet.id).await?;
-
-    ensure_currency_record_has_at_least(&wallet.name, currency, required_amount, verb, owned_amount)
-}
-
 fn ensure_currency_record_has_at_least(
     entity_name: &str,
     currency: &CurrencyEntity,
@@ -444,50 +431,19 @@ pub fn ensure_user_owns_character(
     }
 }
 
-// TODO: Technically this should be persisted in the database and configurable on a per-server basis, but... as long as only one server uses the bot, who cares...? :D
+// TODO: This is heavily outdated - these role IDs only work on EotS, not on CoC and all the other servers!
 const ADMIN_ROLE_ID: u64 = 1113123557292134480;
 const GM_ROLE_ID: u64 = 1114261188323319878;
 const TRIAL_GM_ROLE_ID: u64 = 1119538793310068787;
 
+/// Checks whether the user has an admin or a gm role on EotS.
+///
+/// TODO: Make configurable per server
 pub fn is_user_admin_or_gm(user_member: Cow<'_, Member>) -> bool {
     user_member
         .roles
         .iter()
         .any(|r| r.get() == ADMIN_ROLE_ID || r.get() == GM_ROLE_ID || r.get() == TRIAL_GM_ROLE_ID)
-}
-
-pub async fn ensure_user_owns_wallet_or_is_gm(
-    data: &Data,
-    user_id: i64,
-    user_member: Cow<'_, Member>,
-    wallet: &WalletCacheItem,
-) -> Result<(), ValidationError> {
-    if is_user_admin_or_gm(user_member) {
-        return Ok(());
-    }
-
-    let owners = sqlx::query!(
-        "SELECT * FROM character WHERE user_id = ? and id in (\
-                SELECT character_id FROM wallet_owner WHERE wallet_id = ?)",
-        user_id,
-        wallet.id
-    )
-    .fetch_all(&data.database)
-    .await;
-
-    if let Ok(owners) = owners {
-        if owners.is_empty() {
-            Err(ValidationError::new(
-                "Only wallet owners, GMs and Admins can withdraw money from wallet wallets.",
-            ))
-        } else {
-            Ok(())
-        }
-    } else {
-        Err(ValidationError::new(
-            "Was unable to validate whether you are allowed to access this wallet. Please try again.",
-        ))
-    }
 }
 
 pub(crate) async fn handle_error_during_message_edit<'a>(

@@ -1,3 +1,4 @@
+mod backend;
 mod commands;
 mod database_mocks;
 mod events;
