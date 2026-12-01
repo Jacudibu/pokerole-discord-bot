@@ -16,7 +16,6 @@ mod character_sheet;
 mod create_character;
 mod create_character_post;
 mod edit_character;
-mod give_money;
 mod purchase_responses;
 mod reset_character_stats;
 mod retire_character;
@@ -36,7 +35,6 @@ pub fn get_all_commands() -> Vec<Command<Data, Error>> {
     vec![
         character_sheet::character_sheet(),
         edit_character::edit_character(),
-        give_money::give_currency(),
         create_character::create_character(),
         create_character::initialize_character(),
         create_character_post::create_character_post(),

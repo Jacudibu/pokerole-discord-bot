@@ -5,7 +5,6 @@ use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
 use crate::shared::data::Data;
 use crate::shared::errors::{ParseError, ValidationError};
 use crate::shared::game_data::pokemon::Pokemon;
-use crate::shared::persistence::CurrencyEntity;
 use crate::shared::utility::error_handling;
 use crate::shared::{PoiseContext, persistence};
 use poise::{Command, CreateReply, ReplyHandle};
@@ -13,7 +12,6 @@ use serenity::all::{CreateActionRow, Message};
 use serenity::model::guild::Member;
 use serenity::model::id::{GuildId, UserId};
 use serenity::model::prelude::User;
-use sqlx::SqliteTransaction;
 
 pub(crate) mod autocompletion;
 
@@ -380,41 +378,6 @@ pub struct BuildUpdatedStatMessageStringResult {
     pub name: String,
     pub stat_channel_id: i64,
     pub stat_message_id: i64,
-}
-
-pub async fn ensure_character_has_currency(
-    transaction: &mut SqliteTransaction<'_>,
-    character: &CharacterCacheItem,
-    currency: &CurrencyEntity,
-    required_amount: i64,
-    verb: &str,
-) -> Result<i64, ValidationError> {
-    let owned_amount =
-        persistence::get_currency_character_amount(transaction, currency.id, character.id).await?;
-    ensure_currency_record_has_at_least(
-        &character.name,
-        currency,
-        required_amount,
-        verb,
-        owned_amount,
-    )
-}
-
-fn ensure_currency_record_has_at_least(
-    entity_name: &str,
-    currency: &CurrencyEntity,
-    required_amount: i64,
-    verb: &str,
-    owned_amount: i64,
-) -> Result<i64, ValidationError> {
-    if owned_amount >= required_amount {
-        Ok(owned_amount)
-    } else {
-        Err(ValidationError::new(format!(
-            "**Unable to {} {} {}.**\n*{} only owns {} {}.*",
-            verb, required_amount, currency.emoji, entity_name, owned_amount, currency.emoji,
-        )))
-    }
 }
 
 pub fn ensure_user_owns_character(
