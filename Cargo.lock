@@ -220,6 +220,7 @@ dependencies = [
 name = "backend"
 version = "0.1.0"
 dependencies = [
+ "rand 0.10.4",
  "sqlx",
 ]
 
@@ -766,6 +767,7 @@ dependencies = [
  "log",
  "poise",
  "pokerole-discord-bot",
+ "rand 0.10.4",
  "serenity",
  "sqlx",
  "tokio",

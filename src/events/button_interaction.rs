@@ -18,6 +18,7 @@ use crate::shared::utility::channel_id_ext::ChannelIdExt;
 use crate::shared::utility::message_splitting;
 use crate::shared::{clunky_stuff, dice_rolls, emoji, permissions};
 use crate::{Error, shared};
+use backend::dice;
 
 async fn get_game_data<'a>(
     framework: &'a FrameworkContext<'_>,
@@ -158,10 +159,9 @@ pub async fn handle_button_interaction(
                 .await?;
         }
         "roll-dice" => {
-            let message = dice_rolls::parse_query(args[0])
-                .expect("This should always be a valid query in buttons!")
-                .execute()
-                .message;
+            let query = dice::parse_query(args[0])
+                .expect("This should always be a valid query in buttons!");
+            let message = dice_rolls::render_roll(&query.roll(&mut rand::rng()));
             interaction
                 .create_response(
                     framework.serenity_context,

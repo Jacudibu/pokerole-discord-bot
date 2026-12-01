@@ -9,6 +9,7 @@ poise = "0.7.1"
 tokio = { version = "1.54.1", features = ["rt-multi-thread"] }
 log = "0.4.35"
 env_logger = "0.11.12"
+rand = { version = "0.10.4", features = ["alloc"] }
 sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-rustls", "sqlite", "chrono"] }
 
 # The code which has not been moved into `backend` or `discord` yet.
@@ -32,7 +33,7 @@ serde_with = "3.25.0"
 futures = { version = "0.3.34", default-features = false }
 log = { workspace = true }
 env_logger = { workspace = true }
-rand = { version = "0.10.4", features = ["alloc"] }
+rand = { workspace = true }
 strum = "0.28.0"
 strum_macros = "0.28.0"
 chrono = "0.4.45"

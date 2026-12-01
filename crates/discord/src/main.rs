@@ -1,7 +1,7 @@
 mod commands;
 
 use backend::errors::CommandInvocationError;
-use commands::{give_currency, pay, withdraw};
+use commands::{give_currency, pay, roll, withdraw};
 use env_logger::Builder;
 use log::LevelFilter;
 use poise::builtins::on_error;
@@ -79,6 +79,8 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     let mut commands = pokerole_discord_bot::get_all_global_commands();
     commands.push(give_currency::give_currency());
     commands.push(pay::pay());
+    commands.push(roll::r());
+    commands.push(roll::roll());
     commands.push(withdraw::withdraw());
     commands
 }

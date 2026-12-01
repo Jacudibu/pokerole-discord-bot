@@ -3,5 +3,6 @@
 
 pub mod character_currency;
 pub mod currency;
+pub mod dice;
 pub mod errors;
 pub mod wallet;

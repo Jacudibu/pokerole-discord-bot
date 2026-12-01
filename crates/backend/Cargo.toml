@@ -6,4 +6,5 @@ publish = false
 
 # Must not depend on serenity or poise.
 [dependencies]
+rand = { workspace = true }
 sqlx = { workspace = true }

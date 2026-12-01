@@ -1,7 +1,7 @@
 use crate::Error;
 use crate::commands::send_ephemeral_reply;
-use crate::shared::dice_rolls::ParsedRollQuery;
 use crate::shared::{PoiseContext, dice_rolls};
+use backend::dice::{DEFAULT_CRIT_DIE_COUNT, DiceQuery};
 use rand::prelude::IndexedRandom;
 use std::convert::Into;
 
@@ -36,7 +36,7 @@ pub async fn attack_roll(
 ) -> Result<(), Error> {
     let defer = ctx.defer();
     let required_accuracy = 1 + accuracy_reduction.unwrap_or(0);
-    let crit_6_count = crit_6_count.unwrap_or(dice_rolls::DEFAULT_CRIT_DIE_COUNT);
+    let crit_6_count = crit_6_count.unwrap_or(DEFAULT_CRIT_DIE_COUNT);
 
     let mut message = format!(
         "### Attack roll.\nParameters: Accuracy dies: {accuracy_dies} | Required Accuracy: {required_accuracy} | Damage dies: {damage_dies}"
@@ -51,12 +51,12 @@ pub async fn attack_roll(
         return Ok(());
     }
 
-    let query = ParsedRollQuery::new(accuracy_dies.into(), None, None, Some(crit_6_count));
-    let accuracy_roll_result = query.execute();
+    let query = DiceQuery::new(accuracy_dies.into(), None, None, Some(crit_6_count));
+    let accuracy_roll_result = query.roll(&mut rand::rng());
 
     message.push_str(&format!(
         "**Accuracy roll**: {} ({required_accuracy} needed)\n",
-        accuracy_roll_result.message.replace("\n", " – ")
+        dice_rolls::render_roll(&accuracy_roll_result).replace("\n", " – ")
     ));
 
     if required_accuracy > accuracy_roll_result.success_count {
@@ -68,8 +68,8 @@ pub async fn attack_roll(
     }
 
     if damage_dies > 0 {
-        let query = ParsedRollQuery::new(damage_dies.into(), None, None, None);
-        let damage_roll_result = query.execute();
+        let query = DiceQuery::new(damage_dies.into(), None, None, None);
+        let damage_roll_result = query.roll(&mut rand::rng());
 
         let maybe_crit = if accuracy_roll_result.is_critical_hit {
             "(+CRIT)"
@@ -79,7 +79,7 @@ pub async fn attack_roll(
 
         message.push_str(&format!(
             "**Damage roll**: {} {maybe_crit}\n",
-            damage_roll_result.message.replace("\n", " – ")
+            dice_rolls::render_roll(&damage_roll_result).replace("\n", " – ")
         ));
 
         if damage_roll_result.success_count == 0 {
@@ -107,12 +107,12 @@ pub fn append_status_effect_roll(
         return;
     };
 
-    let query = ParsedRollQuery::new(status_effect_dies.into(), None, None, None);
-    let status_roll_result = query.execute();
+    let query = DiceQuery::new(status_effect_dies.into(), None, None, None);
+    let status_roll_result = query.roll(&mut rand::rng());
 
     message.push_str(&format!(
         "{prefix}**Status Effect {roll_number_string}roll**: {}\n",
-        status_roll_result.message.replace("\n", " – ")
+        dice_rolls::render_roll(&status_roll_result).replace("\n", " – ")
     ));
 }
 

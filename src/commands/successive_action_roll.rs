@@ -1,8 +1,8 @@
 use crate::Error;
 use crate::commands::send_ephemeral_reply;
-use crate::shared::dice_rolls::ParsedRollQuery;
 use crate::shared::utility::message_splitting::split_long_messages;
 use crate::shared::{PoiseContext, dice_rolls};
+use backend::dice::{DEFAULT_CRIT_DIE_COUNT, DiceQuery};
 use rand::prelude::IndexedRandom;
 use std::convert::Into;
 use std::fmt::{Display, Formatter};
@@ -83,7 +83,7 @@ pub async fn successive_action_roll(
         .unwrap_or(action_kind.default_accuracy_reduction_per_throw());
     let mut required_accuracy = 1 + base_accuracy_reduction.unwrap_or(0);
     let damage_change_per_roll = damage_change_per_roll.unwrap_or(0) as i16;
-    let crit_6_count = crit_6_count.unwrap_or(dice_rolls::DEFAULT_CRIT_DIE_COUNT);
+    let crit_6_count = crit_6_count.unwrap_or(DEFAULT_CRIT_DIE_COUNT);
 
     let mut message = format!(
         "### {action_kind} Action roll.\nParameters: Accuracy dies: {accuracy_dies} | Required Accuracy: {required_accuracy}+{accuracy_reduction_per_success} per success | Damage dies: {damage_dies}"
@@ -118,8 +118,8 @@ pub async fn successive_action_roll(
             None
         };
 
-        let query = ParsedRollQuery::new(accuracy_dies.into(), None, None, crit_die);
-        let roll_result = query.execute();
+        let query = DiceQuery::new(accuracy_dies.into(), None, None, crit_die);
+        let roll_result = query.roll(&mut rand::rng());
 
         if roll_result.success_count >= required_accuracy {
             hit_success_count += 1;
@@ -129,7 +129,7 @@ pub async fn successive_action_roll(
 
         message.push_str(&format!(
             "**Roll #{roll_counter}**: {} ({required_accuracy} needed)\n",
-            roll_result.message.replace("\n", " – ")
+            dice_rolls::render_roll(&roll_result).replace("\n", " – ")
         ));
 
         crit_log.push(roll_result.is_critical_hit);
@@ -166,8 +166,8 @@ pub async fn successive_action_roll(
         let mut damage_success_count = 0;
         message.push_str("### Damage rolls:\n");
         for i in 0..hit_success_count {
-            let query = ParsedRollQuery::new(Some(to_die_count(damage_dies)), None, None, None);
-            let roll_result = query.execute();
+            let query = DiceQuery::new(Some(to_die_count(damage_dies)), None, None, None);
+            let roll_result = query.roll(&mut rand::rng());
             damage_success_count += roll_result.success_count as u16;
 
             let maybe_crit = if crit_log[i] { "(+CRIT)" } else { "" };
@@ -175,7 +175,7 @@ pub async fn successive_action_roll(
             message.push_str(&format!(
                 "**Roll #{}**: {} {maybe_crit}\n",
                 i + 1,
-                roll_result.message.replace("\n", " – ")
+                dice_rolls::render_roll(&roll_result).replace("\n", " – ")
             ));
 
             damage_dies += damage_change_per_roll;

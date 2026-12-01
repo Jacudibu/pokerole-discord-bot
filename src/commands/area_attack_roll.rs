@@ -1,8 +1,8 @@
 use crate::Error;
 use crate::commands::{attack_roll, select_random, send_ephemeral_reply};
-use crate::shared::dice_rolls::ParsedRollQuery;
 use crate::shared::utility::message_splitting::split_long_messages;
 use crate::shared::{PoiseContext, dice_rolls};
+use backend::dice::{DEFAULT_CRIT_DIE_COUNT, DiceQuery};
 use std::convert::Into;
 
 /// Roll multiple dice to quickly get the results for area attacks.
@@ -41,7 +41,7 @@ pub async fn area_attack_roll(
 ) -> Result<(), Error> {
     let defer = ctx.defer();
     let required_accuracy = 1 + accuracy_reduction.unwrap_or(0);
-    let crit_6_count = crit_6_count.unwrap_or(dice_rolls::DEFAULT_CRIT_DIE_COUNT);
+    let crit_6_count = crit_6_count.unwrap_or(DEFAULT_CRIT_DIE_COUNT);
     let randomize_order = randomize_order.unwrap_or(false);
 
     let mut message = format!(
@@ -60,12 +60,12 @@ pub async fn area_attack_roll(
         return Ok(());
     }
 
-    let query = ParsedRollQuery::new(accuracy_dies.into(), None, None, Some(crit_6_count));
-    let accuracy_roll_result = query.execute();
+    let query = DiceQuery::new(accuracy_dies.into(), None, None, Some(crit_6_count));
+    let accuracy_roll_result = query.roll(&mut rand::rng());
 
     message.push_str(&format!(
         "**Accuracy roll**: {} ({required_accuracy} needed)\n",
-        accuracy_roll_result.message.replace("\n", " – ")
+        dice_rolls::render_roll(&accuracy_roll_result).replace("\n", " – ")
     ));
 
     if required_accuracy > accuracy_roll_result.success_count {
@@ -95,8 +95,8 @@ pub async fn area_attack_roll(
         message.push_str(&format!("**Targeting {target}!**\n"));
 
         if damage_dies > 0 {
-            let query = ParsedRollQuery::new(Some(damage_dies as u8), None, None, None);
-            let damage_roll_result = query.execute();
+            let query = DiceQuery::new(Some(damage_dies as u8), None, None, None);
+            let damage_roll_result = query.roll(&mut rand::rng());
 
             let maybe_crit = if is_first_hit && accuracy_roll_result.is_critical_hit {
                 "(+CRIT)"
@@ -106,7 +106,7 @@ pub async fn area_attack_roll(
 
             message.push_str(&format!(
                 "> **Damage roll**: {} {maybe_crit}\n",
-                damage_roll_result.message.replace("\n", " – ")
+                dice_rolls::render_roll(&damage_roll_result).replace("\n", " – ")
             ));
         }
 

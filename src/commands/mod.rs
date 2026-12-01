@@ -28,7 +28,6 @@ mod metronome;
 mod r#move;
 mod nature;
 mod potion;
-mod roll;
 mod rule;
 mod scale;
 mod select_random;
@@ -60,8 +59,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
         admin_intervention::admin_intervention(),
         edit_guild::edit_guild(),
-        roll::roll(),
-        roll::r(),
         r#move::poke_move(),
         ability::ability(),
         attack_roll::attack_roll(),
