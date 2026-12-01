@@ -49,8 +49,9 @@ mod say;
 mod server_stats;
 mod setting_time_offset;
 mod store_gm_experience;
-mod use_gm_experience;
 pub(crate) mod wallet_commands;
+
+pub use character_commands::announce_level_up;
 
 pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
@@ -86,7 +87,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         server_stats::server_stats(),
         pin_or_unpin::pin_or_unpin(),
         store_gm_experience::store_gm_experience(),
-        use_gm_experience::use_gm_experience(),
     ];
 
     for x in character_commands::get_all_commands() {
@@ -325,7 +325,7 @@ struct DefaultCurrency {
     pub emoji: String,
 }
 
-async fn ensure_user_exists<'a>(ctx: &PoiseContext<'a>, user_id: i64, guild_id: i64) {
+pub async fn ensure_user_exists<'a>(ctx: &PoiseContext<'a>, user_id: i64, guild_id: i64) {
     let _ = sqlx::query!("INSERT OR IGNORE INTO user (id) VALUES (?)", user_id)
         .execute(&ctx.data().database)
         .await;

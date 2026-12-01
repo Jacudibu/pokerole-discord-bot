@@ -8,3 +8,6 @@ publish = false
 [dependencies]
 rand = { workspace = true }
 sqlx = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros"] }

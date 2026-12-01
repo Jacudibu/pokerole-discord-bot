@@ -2,7 +2,6 @@ use crate::commands::get_servers_this_user_is_active_in;
 use crate::shared;
 use crate::shared::PoiseContext;
 use crate::shared::enums::RegularPokemonTypes;
-use log::info;
 use serenity::all::{AutocompleteChoice, CreateAutocompleteResponse};
 use std::cmp::Ordering;
 // TODO: With the new autocomplete having the option to have values that aren't the strings,

@@ -15,6 +15,7 @@ pub use commands::autocompletion::{
 };
 pub use commands::coc_specific::get_coc_commands;
 pub use commands::wallet_commands::update_wallet_post;
+pub use commands::{announce_level_up, ensure_user_exists};
 pub use commands::{find_character, find_wallet, get_all_global_commands, is_user_admin_or_gm};
 pub use events::handle_events;
 pub use shared::PoiseContext;
@@ -23,6 +24,7 @@ pub use shared::character::update_character_post_with_poise_context;
 pub use shared::constants::COC_SERVER_ID;
 pub use shared::data::Data;
 pub use shared::dice_rolls::render_roll;
+pub use shared::emoji::get_character_emoji;
 pub use shared::game_data::parser::multi_source_parser::parse_data;
 pub use shared::utility::button_building::create_button;
 pub use shared::utility::message_splitting::split_long_messages;
