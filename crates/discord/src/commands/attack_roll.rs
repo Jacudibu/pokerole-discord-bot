@@ -1,9 +1,8 @@
-use crate::Error;
-use crate::commands::send_ephemeral_reply;
-use crate::shared::{PoiseContext, dice_rolls};
-use backend::dice::{DEFAULT_CRIT_DIE_COUNT, DiceQuery};
+use backend::attack::{self, Attack, AttackRequest, NotEnoughAccuracyDice};
+use backend::dice::{DEFAULT_CRIT_DIE_COUNT, RollResult};
+use poise::CreateReply;
+use pokerole_discord_bot::{Error, PoiseContext, append_crit_stat_if_changed, render_roll};
 use rand::prelude::IndexedRandom;
-use std::convert::Into;
 
 /// Quickly get the results for attack actions.
 #[poise::command(slash_command)]
@@ -34,92 +33,114 @@ pub async fn attack_roll(
     #[max = 10_u8]
     accuracy_reduction: Option<u8>,
 ) -> Result<(), Error> {
-    let defer = ctx.defer();
-    let required_accuracy = 1 + accuracy_reduction.unwrap_or(0);
-    let crit_6_count = crit_6_count.unwrap_or(DEFAULT_CRIT_DIE_COUNT);
+    let request = AttackRequest {
+        accuracy_dice: accuracy_dies,
+        damage_dice: damage_dies,
+        accuracy_reduction: accuracy_reduction.unwrap_or(0),
+        crit_die_count: crit_6_count.unwrap_or(DEFAULT_CRIT_DIE_COUNT),
+        status_effect_dice: status_effect_dies,
+        second_status_effect_dice: status_effect_dies_2,
+    };
 
-    let mut message = format!(
-        "### Attack roll.\nParameters: Accuracy dies: {accuracy_dies} | Required Accuracy: {required_accuracy} | Damage dies: {damage_dies}"
-    );
-    dice_rolls::append_crit_stat_if_changed(&mut message, crit_6_count);
+    // The rng must be dropped before the next await.
+    let result = attack::attack(&request, &mut rand::rng());
+    let attack = match result {
+        Ok(attack) => attack,
+        Err(NotEnoughAccuracyDice) => {
+            let message = render_instant_miss(&request);
+            ctx.send(CreateReply::default().content(message).ephemeral(true))
+                .await?;
+            return Ok(());
+        }
+    };
 
-    message.push_str("\n\n");
+    let commentary = commentary_for(&request, &attack).map(pick_random);
+    let message = render_attack(&request, &attack, commentary);
 
-    if required_accuracy > accuracy_dies {
-        message.push_str("### That'd be an instant-miss! Did you typo your accuracy dies?");
-        let _ = send_ephemeral_reply(&ctx, message).await;
-        return Ok(());
+    ctx.defer().await?;
+    ctx.reply(message).await?;
+    Ok(())
+}
+
+fn commentary_for(request: &AttackRequest, attack: &Attack) -> Option<&'static [&'static str]> {
+    let Some(hit) = &attack.hit else {
+        return Some(&COMPLETE_MISS_COMMENTARY);
+    };
+
+    match &hit.damage {
+        Some(damage) if damage.success_count == 0 => Some(&ZERO_DAMAGE_COMMENTARY),
+        Some(damage) if damage.success_count == request.damage_dice => Some(&ALL_HIT_COMMENTARY),
+        _ => None,
     }
+}
 
-    let query = DiceQuery::new(accuracy_dies.into(), None, None, Some(crit_6_count));
-    let accuracy_roll_result = query.roll(&mut rand::rng());
+fn pick_random(from: &'static [&'static str]) -> &'static str {
+    from.choose(&mut rand::rng())
+        .expect("This should never be empty!")
+}
 
+fn render_header(request: &AttackRequest) -> String {
+    let mut message = format!(
+        "### Attack roll.\nParameters: Accuracy dies: {} | Required Accuracy: {} | Damage dies: {}",
+        request.accuracy_dice,
+        request.required_accuracy(),
+        request.damage_dice
+    );
+    append_crit_stat_if_changed(&mut message, request.crit_die_count);
+    message.push_str("\n\n");
+    message
+}
+
+fn render_instant_miss(request: &AttackRequest) -> String {
+    let mut message = render_header(request);
+    message.push_str("### That'd be an instant-miss! Did you typo your accuracy dies?");
+    message
+}
+
+/// The commentary follows the roll it is about: the accuracy roll on a miss, otherwise the damage.
+fn render_attack(request: &AttackRequest, attack: &Attack, commentary: Option<&str>) -> String {
+    let commentary = commentary
+        .map(|text| format!("*{text}*\n"))
+        .unwrap_or_default();
+    let mut message = render_header(request);
     message.push_str(&format!(
-        "**Accuracy roll**: {} ({required_accuracy} needed)\n",
-        dice_rolls::render_roll(&accuracy_roll_result).replace("\n", " – ")
+        "**Accuracy roll**: {} ({} needed)\n",
+        render_inline(&attack.accuracy),
+        request.required_accuracy()
     ));
 
-    if required_accuracy > accuracy_roll_result.success_count {
-        append_random_mockery(&mut message, &COMPLETE_MISS_COMMENTARY);
-        let _ = defer.await;
-        let _ = ctx.reply(message).await;
+    let Some(hit) = &attack.hit else {
+        message.push_str(&commentary);
+        return message;
+    };
 
-        return Ok(());
-    }
-
-    if damage_dies > 0 {
-        let query = DiceQuery::new(damage_dies.into(), None, None, None);
-        let damage_roll_result = query.roll(&mut rand::rng());
-
-        let maybe_crit = if accuracy_roll_result.is_critical_hit {
+    if let Some(damage) = &hit.damage {
+        let maybe_crit = if attack.accuracy.is_critical_hit {
             "(+CRIT)"
         } else {
             ""
         };
-
         message.push_str(&format!(
             "**Damage roll**: {} {maybe_crit}\n",
-            dice_rolls::render_roll(&damage_roll_result).replace("\n", " – ")
+            render_inline(damage)
         ));
+        message.push_str(&commentary);
+    }
 
-        if damage_roll_result.success_count == 0 {
-            append_random_mockery(&mut message, &ZERO_DAMAGE_COMMENTARY);
-        } else if damage_roll_result.success_count == damage_dies {
-            append_random_mockery(&mut message, &ALL_HIT_COMMENTARY);
+    for (number, status_effect) in [("", &hit.status_effect), ("#2 ", &hit.second_status_effect)] {
+        if let Some(result) = status_effect {
+            message.push_str(&format!(
+                "**Status Effect {number}roll**: {}\n",
+                render_inline(result)
+            ));
         }
     }
 
-    append_status_effect_roll(status_effect_dies, "", "", &mut message);
-    append_status_effect_roll(status_effect_dies_2, "", "#2 ", &mut message);
-
-    let _ = defer.await;
-    let _ = ctx.reply(message).await;
-    Ok(())
+    message
 }
 
-pub fn append_status_effect_roll(
-    status_effect_dies: Option<u8>,
-    prefix: &str,
-    roll_number_string: &str,
-    message: &mut String,
-) {
-    let Some(status_effect_dies) = status_effect_dies else {
-        return;
-    };
-
-    let query = DiceQuery::new(status_effect_dies.into(), None, None, None);
-    let status_roll_result = query.roll(&mut rand::rng());
-
-    message.push_str(&format!(
-        "{prefix}**Status Effect {roll_number_string}roll**: {}\n",
-        dice_rolls::render_roll(&status_roll_result).replace("\n", " – ")
-    ));
-}
-
-pub fn append_random_mockery(message: &mut String, from: &'static [&'static str]) {
-    let mut rng = rand::rng();
-    let mockery = from.choose(&mut rng).expect("This should never be empty!");
-    message.push_str(&format!("*{}*\n", mockery));
+fn render_inline(result: &RollResult) -> String {
+    render_roll(result).replace('\n', " – ")
 }
 
 const ALL_HIT_COMMENTARY: [&str; 51] = [
@@ -282,3 +303,61 @@ const COMPLETE_MISS_COMMENTARY: [&str; 50] = [
     "It looked cool. Shame about the result.",
     "It missed, but the drama was top tier.",
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use backend::attack::Hit;
+    use backend::dice::DiceQuery;
+
+    fn request() -> AttackRequest {
+        AttackRequest {
+            accuracy_dice: 2,
+            damage_dice: 1,
+            accuracy_reduction: 0,
+            crit_die_count: DEFAULT_CRIT_DIE_COUNT,
+            status_effect_dice: Some(1),
+            second_status_effect_dice: None,
+        }
+    }
+
+    fn d6(values: Vec<u8>) -> RollResult {
+        DiceQuery::new(Some(values.len() as u8), None, None, None).evaluate(values)
+    }
+
+    #[test]
+    fn renders_miss() {
+        let attack = Attack {
+            accuracy: d6(vec![1, 2]),
+            hit: None,
+        };
+
+        assert_eq!(
+            "### Attack roll.\nParameters: Accuracy dies: 2 | Required Accuracy: 1 | Damage dies: 1\n\n\
+             **Accuracy roll**: 2d6 — 1, 2 – **0** Successes... (1 needed)\n\
+             *Oh no*\n",
+            render_attack(&request(), &attack, Some("Oh no"))
+        );
+    }
+
+    #[test]
+    fn renders_hit() {
+        let attack = Attack {
+            accuracy: d6(vec![4, 2]),
+            hit: Some(Hit {
+                damage: Some(d6(vec![5])),
+                status_effect: Some(d6(vec![3])),
+                second_status_effect: None,
+            }),
+        };
+
+        assert_eq!(
+            "### Attack roll.\nParameters: Accuracy dies: 2 | Required Accuracy: 1 | Damage dies: 1\n\n\
+             **Accuracy roll**: 2d6 — **4**, 2 – **1** Success. (1 needed)\n\
+             **Damage roll**: 1d6 — **5** – **1** Success. \n\
+             *Boom*\n\
+             **Status Effect roll**: 1d6 — 3 – **0** Successes...\n",
+            render_attack(&request(), &attack, Some("Boom"))
+        );
+    }
+}

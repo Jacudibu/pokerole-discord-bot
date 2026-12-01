@@ -22,6 +22,6 @@ pub use shared::action_log::{ActionType, LogActionArguments, log_action};
 pub use shared::character::update_character_post_with_poise_context;
 pub use shared::constants::COC_SERVER_ID;
 pub use shared::data::Data;
-pub use shared::dice_rolls::render_roll;
+pub use shared::dice_rolls::{append_crit_stat_if_changed, render_roll};
 pub use shared::game_data::parser::multi_source_parser::parse_data;
 pub use shared::utility::button_building::create_button;

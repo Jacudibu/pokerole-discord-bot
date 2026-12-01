@@ -38,7 +38,6 @@ mod weather;
 
 mod admin_intervention;
 mod area_attack_roll;
-mod attack_roll;
 mod character_commands;
 pub(crate) mod coc_specific;
 mod edit_guild;
@@ -61,7 +60,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         edit_guild::edit_guild(),
         r#move::poke_move(),
         ability::ability(),
-        attack_roll::attack_roll(),
         area_attack_roll::area_attack_roll(),
         item::item(),
         stats::stats(),

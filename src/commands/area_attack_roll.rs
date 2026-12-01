@@ -1,8 +1,9 @@
 use crate::Error;
-use crate::commands::{attack_roll, select_random, send_ephemeral_reply};
+use crate::commands::{select_random, send_ephemeral_reply};
 use crate::shared::utility::message_splitting::split_long_messages;
 use crate::shared::{PoiseContext, dice_rolls};
 use backend::dice::{DEFAULT_CRIT_DIE_COUNT, DiceQuery};
+use rand::prelude::IndexedRandom;
 use std::convert::Into;
 
 /// Roll multiple dice to quickly get the results for area attacks.
@@ -69,7 +70,7 @@ pub async fn area_attack_roll(
     ));
 
     if required_accuracy > accuracy_roll_result.success_count {
-        attack_roll::append_random_mockery(&mut message, &COMPLETE_MISS_COMMENTARY);
+        append_random_mockery(&mut message, &COMPLETE_MISS_COMMENTARY);
         let _ = defer.await;
         let _ = ctx.reply(message).await;
 
@@ -77,7 +78,7 @@ pub async fn area_attack_roll(
     }
 
     let targets = if randomize_order {
-        attack_roll::append_random_mockery(&mut message, &RANDOM_TARGET_ORDER_COMMENTARY);
+        append_random_mockery(&mut message, &RANDOM_TARGET_ORDER_COMMENTARY);
         select_random::get_randomized_elements_from_csv(None, targets)
     } else {
         select_random::split_csv(targets)
@@ -89,7 +90,7 @@ pub async fn area_attack_roll(
     for target in targets {
         if damage_dies <= 0 {
             message.push_str("**Out  of damage dies!**\n");
-            attack_roll::append_random_mockery(&mut message, &OUT_OF_DAMAGE_DICE_COMMENTARY);
+            append_random_mockery(&mut message, &OUT_OF_DAMAGE_DICE_COMMENTARY);
             break;
         }
         message.push_str(&format!("**Targeting {target}!**\n"));
@@ -110,8 +111,8 @@ pub async fn area_attack_roll(
             ));
         }
 
-        attack_roll::append_status_effect_roll(status_effect_dies, "> ", "", &mut message);
-        attack_roll::append_status_effect_roll(status_effect_dies_2, "> ", "#2 ", &mut message);
+        append_status_effect_roll(status_effect_dies, "> ", "", &mut message);
+        append_status_effect_roll(status_effect_dies_2, "> ", "#2 ", &mut message);
         is_first_hit = false;
         damage_dies -= 1;
     }
@@ -122,6 +123,31 @@ pub async fn area_attack_roll(
         let _ = ctx.reply(message).await;
     }
     Ok(())
+}
+
+fn append_status_effect_roll(
+    status_effect_dies: Option<u8>,
+    prefix: &str,
+    roll_number_string: &str,
+    message: &mut String,
+) {
+    let Some(status_effect_dies) = status_effect_dies else {
+        return;
+    };
+
+    let query = DiceQuery::new(status_effect_dies.into(), None, None, None);
+    let status_roll_result = query.roll(&mut rand::rng());
+
+    message.push_str(&format!(
+        "{prefix}**Status Effect {roll_number_string}roll**: {}\n",
+        dice_rolls::render_roll(&status_roll_result).replace("\n", " – ")
+    ));
+}
+
+fn append_random_mockery(message: &mut String, from: &'static [&'static str]) {
+    let mut rng = rand::rng();
+    let mockery = from.choose(&mut rng).expect("This should never be empty!");
+    message.push_str(&format!("*{}*\n", mockery));
 }
 
 const COMPLETE_MISS_COMMENTARY: [&str; 52] = [
