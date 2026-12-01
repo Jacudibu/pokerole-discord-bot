@@ -1,7 +1,6 @@
 use crate::Error;
 pub use backend::currency::{
-    CurrencyEntity, get_currency, get_currency_character_amount, get_currency_wallet_amount,
-    set_currency_character_amount, set_currency_wallet_amount,
+    CurrencyEntity, get_currency, get_currency_character_amount, set_currency_character_amount,
 };
 use crate::shared::emoji;
 use crate::shared::errors::{CommandInvocationError, DatabaseError};

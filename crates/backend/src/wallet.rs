@@ -136,6 +136,140 @@ pub async fn withdraw(
     })
 }
 
+pub struct PayRequest {
+    pub guild_id: i64,
+    pub wallet_id: i64,
+    pub wallet_name: String,
+    pub character_id: i64,
+    /// The user the paying character belongs to.
+    pub character_user_id: i64,
+    pub character_name: String,
+    pub currency_name: String,
+    pub amount: i64,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Payment {
+    pub wallet_name: String,
+    pub character_name: String,
+    pub currency_emoji: String,
+    pub amount: i64,
+}
+
+/// Describes why a payment did not happen. Nothing has been changed in any of these cases,
+/// except possibly for [PayError::Database] if the commit itself failed.
+#[derive(Debug)]
+pub enum PayError {
+    /// The paying character belongs to someone else.
+    NotYourCharacter {
+        character_name: String,
+    },
+    InsufficientFunds {
+        character_name: String,
+        currency_emoji: String,
+        requested: i64,
+        available: i64,
+    },
+    /// Looking up the currency, or reading or writing a balance failed.
+    Currency(DatabaseError),
+    Database(sqlx::Error),
+}
+
+impl fmt::Display for PayError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            PayError::NotYourCharacter { character_name } => {
+                write!(f, "the character {character_name} belongs to someone else")
+            }
+            PayError::InsufficientFunds {
+                requested,
+                available,
+                ..
+            } => write!(
+                f,
+                "insufficient funds: {requested} requested, {available} available"
+            ),
+            PayError::Currency(e) => write!(f, "{e}"),
+            PayError::Database(e) => write!(f, "database error: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for PayError {}
+
+impl From<DatabaseError> for PayError {
+    fn from(value: DatabaseError) -> Self {
+        PayError::Currency(value)
+    }
+}
+
+impl From<sqlx::Error> for PayError {
+    fn from(value: sqlx::Error) -> Self {
+        PayError::Database(value)
+    }
+}
+
+/// Moves money from a character to a wallet.
+/// Only the user the character belongs to may do this, which excludes GMs.
+pub async fn pay(
+    database: &Pool<Sqlite>,
+    user_id: i64,
+    request: PayRequest,
+) -> Result<Payment, PayError> {
+    if request.character_user_id != user_id {
+        return Err(PayError::NotYourCharacter {
+            character_name: request.character_name,
+        });
+    }
+
+    let currency =
+        currency::get_currency(database, request.guild_id, &request.currency_name).await?;
+
+    let mut transaction = database.begin().await?;
+    let character_amount = currency::get_currency_character_amount(
+        &mut transaction,
+        currency.id,
+        request.character_id,
+    )
+    .await?;
+    if character_amount < request.amount {
+        return Err(PayError::InsufficientFunds {
+            character_name: request.character_name,
+            currency_emoji: currency.emoji,
+            requested: request.amount,
+            available: character_amount,
+        });
+    }
+    let wallet_amount =
+        currency::get_currency_wallet_amount(&mut transaction, currency.id, request.wallet_id)
+            .await?;
+
+    currency::set_currency_character_amount(
+        &mut transaction,
+        currency.id,
+        request.character_id,
+        character_amount,
+        character_amount - request.amount,
+    )
+    .await?;
+    currency::set_currency_wallet_amount(
+        &mut transaction,
+        currency.id,
+        request.wallet_id,
+        wallet_amount,
+        wallet_amount + request.amount,
+    )
+    .await?;
+    transaction.commit().await?;
+
+    Ok(Payment {
+        wallet_name: request.wallet_name,
+        character_name: request.character_name,
+        currency_emoji: currency.emoji,
+        amount: request.amount,
+    })
+}
+
 /// Whether any of the user's characters owns the wallet.
 async fn does_user_own_wallet(
     database: &Pool<Sqlite>,
@@ -330,6 +464,95 @@ mod tests {
 
         assert!(matches!(result, Err(WithdrawError::Currency(_))));
         assert_eq!((WALLET_BALANCE, 0), balances(&db).await?);
+        Ok(())
+    }
+
+    const CHARACTER_BALANCE: i64 = 500;
+
+    async fn create_payment_fixture(db: &Pool<Sqlite>) -> TestResult {
+        create_fixture(db).await?;
+        sqlx::query!(
+            "INSERT INTO currency_character (character_id, currency_id, amount) VALUES (?, ?, ?)",
+            CHARACTER_ID,
+            CURRENCY_ID,
+            CHARACTER_BALANCE
+        )
+        .execute(db)
+        .await?;
+        Ok(())
+    }
+
+    fn payment_request(amount: i64) -> PayRequest {
+        PayRequest {
+            guild_id: GUILD_ID,
+            wallet_id: WALLET_ID,
+            wallet_name: "Team".into(),
+            character_id: CHARACTER_ID,
+            character_user_id: OWNER_ID,
+            character_name: "Ash".into(),
+            currency_name: "Gold".into(),
+            amount,
+        }
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn character_owner_can_pay(db: Pool<Sqlite>) -> TestResult {
+        create_payment_fixture(&db).await?;
+
+        let result = pay(&db, OWNER_ID, payment_request(300)).await?;
+
+        assert_eq!(
+            Payment {
+                wallet_name: "Team".into(),
+                character_name: "Ash".into(),
+                currency_emoji: ":coin:".into(),
+                amount: 300,
+            },
+            result
+        );
+        assert_eq!((1300, 200), balances(&db).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn cannot_pay_with_someone_elses_character(db: Pool<Sqlite>) -> TestResult {
+        create_payment_fixture(&db).await?;
+
+        let result = pay(&db, OTHER_USER_ID, payment_request(300)).await;
+
+        assert!(matches!(result, Err(PayError::NotYourCharacter { .. })));
+        assert_eq!((WALLET_BALANCE, CHARACTER_BALANCE), balances(&db).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn payment_with_insufficient_funds_changes_nothing(db: Pool<Sqlite>) -> TestResult {
+        create_payment_fixture(&db).await?;
+
+        let result = pay(&db, OWNER_ID, payment_request(CHARACTER_BALANCE + 1)).await;
+
+        assert!(matches!(
+            result,
+            Err(PayError::InsufficientFunds {
+                requested: 501,
+                available: CHARACTER_BALANCE,
+                ..
+            })
+        ));
+        assert_eq!((WALLET_BALANCE, CHARACTER_BALANCE), balances(&db).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn payment_in_unknown_currency_is_rejected(db: Pool<Sqlite>) -> TestResult {
+        create_payment_fixture(&db).await?;
+        let mut request = payment_request(300);
+        request.currency_name = "Silver".into();
+
+        let result = pay(&db, OWNER_ID, request).await;
+
+        assert!(matches!(result, Err(PayError::Currency(_))));
+        assert_eq!((WALLET_BALANCE, CHARACTER_BALANCE), balances(&db).await?);
         Ok(())
     }
 }

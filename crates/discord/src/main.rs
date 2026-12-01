@@ -1,7 +1,7 @@
 mod commands;
 
 use backend::errors::CommandInvocationError;
-use commands::withdraw;
+use commands::{pay, withdraw};
 use env_logger::Builder;
 use log::LevelFilter;
 use poise::builtins::on_error;
@@ -77,6 +77,7 @@ async fn main() {
 /// Commands of the old code, plus the ones which have been moved into this crate.
 fn get_global_commands() -> Vec<Command<Data, Error>> {
     let mut commands = pokerole_discord_bot::get_all_global_commands();
+    commands.push(pay::pay());
     commands.push(withdraw::withdraw());
     commands
 }

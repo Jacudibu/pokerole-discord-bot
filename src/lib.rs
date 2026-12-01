@@ -10,7 +10,8 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
 // Everything `discord` uses from here. This list should only shrink once code moves out.
 pub use commands::autocompletion::{
-    autocomplete_character_name, autocomplete_currency_name, autocomplete_wallet_name,
+    autocomplete_character_name, autocomplete_currency_name, autocomplete_owned_character_name,
+    autocomplete_wallet_name,
 };
 pub use commands::coc_specific::get_coc_commands;
 pub use commands::wallet_commands::update_wallet_post;

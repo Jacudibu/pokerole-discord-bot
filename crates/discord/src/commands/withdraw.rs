@@ -77,7 +77,7 @@ fn render_withdrawal(withdrawal: &Withdrawal) -> String {
 fn into_command_error(error: WithdrawError) -> Error {
     match error {
         WithdrawError::NotAllowed => ValidationError::new(
-            "Only wallet owners, GMs and Admins can withdraw money from wallet wallets.",
+            "Only wallet owners, GMs and Admins can withdraw money from wallets.",
         )
         .into(),
         WithdrawError::OwnershipCheckFailed(_) => ValidationError::new(
