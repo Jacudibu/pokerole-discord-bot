@@ -151,6 +151,62 @@ pub async fn use_gm_experience(
     })
 }
 
+#[derive(Debug, PartialEq)]
+pub struct StoredGmExperience {
+    pub amount: i64,
+}
+
+/// Describes why no GM experience was stored. Nothing has been changed in any of these cases.
+#[derive(Debug)]
+pub enum StoreGmExperienceError {
+    UserNotFound { user_id: i64, guild_id: i64 },
+    Database(sqlx::Error),
+}
+
+impl fmt::Display for StoreGmExperienceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            StoreGmExperienceError::UserNotFound { user_id, guild_id } => {
+                write!(f, "user {user_id} not found in guild {guild_id}")
+            }
+            StoreGmExperienceError::Database(e) => write!(f, "database error: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for StoreGmExperienceError {}
+
+impl From<sqlx::Error> for StoreGmExperienceError {
+    fn from(value: sqlx::Error) -> Self {
+        StoreGmExperienceError::Database(value)
+    }
+}
+
+/// Adds GM experience to a user.
+pub async fn store_gm_experience(
+    database: &Pool<Sqlite>,
+    guild_id: i64,
+    user_id: i64,
+    amount: i64,
+) -> Result<StoredGmExperience, StoreGmExperienceError> {
+    // Added in SQL, so a concurrent change of the balance can't be overwritten.
+    let stored = sqlx::query!(
+        "UPDATE user_in_guild SET gm_experience = gm_experience + ? \
+         WHERE user_id = ? AND guild_id = ?",
+        amount,
+        user_id,
+        guild_id
+    )
+    .execute(database)
+    .await?;
+
+    if stored.rows_affected() == 0 {
+        return Err(StoreGmExperienceError::UserNotFound { user_id, guild_id });
+    }
+
+    Ok(StoredGmExperience { amount })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -306,6 +362,61 @@ mod tests {
         assert!(matches!(
             result,
             Err(UseGmExperienceError::CharacterNotFound { .. })
+        ));
+        assert_eq!((GM_EXPERIENCE, EXPERIENCE), balances(&db).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn stores_gm_experience(db: Pool<Sqlite>) -> TestResult {
+        create_fixture(&db).await?;
+
+        let result = store_gm_experience(&db, GUILD_ID, USER_ID, 4).await?;
+
+        assert_eq!(StoredGmExperience { amount: 4 }, result);
+        assert_eq!((GM_EXPERIENCE + 4, EXPERIENCE), balances(&db).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn concurrent_stores_are_all_added(db: Pool<Sqlite>) -> TestResult {
+        create_fixture(&db).await?;
+
+        let (first, second) = tokio::join!(
+            store_gm_experience(&db, GUILD_ID, USER_ID, 4),
+            store_gm_experience(&db, GUILD_ID, USER_ID, 3),
+        );
+        first?;
+        second?;
+
+        assert_eq!((GM_EXPERIENCE + 7, EXPERIENCE), balances(&db).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn concurrent_store_does_not_undo_a_use(db: Pool<Sqlite>) -> TestResult {
+        create_fixture(&db).await?;
+
+        let (stored, used) = tokio::join!(
+            store_gm_experience(&db, GUILD_ID, USER_ID, 4),
+            use_gm_experience(&db, USER_ID, request(GM_EXPERIENCE)),
+        );
+        stored?;
+        used?;
+
+        assert_eq!((4, EXPERIENCE + GM_EXPERIENCE), balances(&db).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn storing_for_an_unknown_user_is_rejected(db: Pool<Sqlite>) -> TestResult {
+        create_fixture(&db).await?;
+
+        let result = store_gm_experience(&db, GUILD_ID, OTHER_USER_ID, 4).await;
+
+        assert!(matches!(
+            result,
+            Err(StoreGmExperienceError::UserNotFound { .. })
         ));
         assert_eq!((GM_EXPERIENCE, EXPERIENCE), balances(&db).await?);
         Ok(())

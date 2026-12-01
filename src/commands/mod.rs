@@ -48,7 +48,6 @@ mod quest_commands;
 mod say;
 mod server_stats;
 mod setting_time_offset;
-mod store_gm_experience;
 pub(crate) mod wallet_commands;
 
 pub use character_commands::announce_level_up;
@@ -86,7 +85,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         //prune_emojis::prune_emojis(),
         server_stats::server_stats(),
         pin_or_unpin::pin_or_unpin(),
-        store_gm_experience::store_gm_experience(),
     ];
 
     for x in character_commands::get_all_commands() {

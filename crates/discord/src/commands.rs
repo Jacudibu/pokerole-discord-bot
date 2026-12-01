@@ -4,6 +4,7 @@ pub mod give_currency;
 pub mod pay;
 pub mod roll;
 mod roll_rendering;
+pub mod store_gm_experience;
 pub mod successive_action_roll;
 pub mod use_gm_experience;
 pub mod withdraw;
