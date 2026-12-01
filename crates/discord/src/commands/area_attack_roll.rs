@@ -39,7 +39,7 @@ pub async fn area_attack_roll(
     #[min = 1_u8]
     #[max = 10_u8]
     accuracy_reduction: Option<u8>,
-    #[description = "Set to false to turn off random target selection. On by default."]
+    #[description = "Set to true to enable random target selection. Off by default."]
     randomize_order: Option<bool>,
 ) -> Result<(), Error> {
     let request = AttackRequest {
@@ -50,7 +50,7 @@ pub async fn area_attack_roll(
         status_effect_dice: status_effect_dies,
         second_status_effect_dice: status_effect_dies_2,
     };
-    let randomize_order = randomize_order.unwrap_or(true);
+    let randomize_order = randomize_order.unwrap_or(false);
 
     // The rng must be dropped before the next await.
     let result = area_attack::area_attack(
