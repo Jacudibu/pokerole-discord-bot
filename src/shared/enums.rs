@@ -140,29 +140,6 @@ impl RegularPokemonTypes {
             RegularPokemonTypes::Fairy => ChangeCharacterStatDatabaseColumn::TeraUnlockedFairy,
         }
     }
-
-    pub fn get_tera_used_column(&self) -> ChangeCharacterStatDatabaseColumn {
-        match self {
-            RegularPokemonTypes::Normal => ChangeCharacterStatDatabaseColumn::TeraUsedNormal,
-            RegularPokemonTypes::Fighting => ChangeCharacterStatDatabaseColumn::TeraUsedFighting,
-            RegularPokemonTypes::Flying => ChangeCharacterStatDatabaseColumn::TeraUsedFlying,
-            RegularPokemonTypes::Poison => ChangeCharacterStatDatabaseColumn::TeraUsedPoison,
-            RegularPokemonTypes::Ground => ChangeCharacterStatDatabaseColumn::TeraUsedGround,
-            RegularPokemonTypes::Rock => ChangeCharacterStatDatabaseColumn::TeraUsedRock,
-            RegularPokemonTypes::Bug => ChangeCharacterStatDatabaseColumn::TeraUsedBug,
-            RegularPokemonTypes::Ghost => ChangeCharacterStatDatabaseColumn::TeraUsedGhost,
-            RegularPokemonTypes::Steel => ChangeCharacterStatDatabaseColumn::TeraUsedSteel,
-            RegularPokemonTypes::Fire => ChangeCharacterStatDatabaseColumn::TeraUsedFire,
-            RegularPokemonTypes::Water => ChangeCharacterStatDatabaseColumn::TeraUsedWater,
-            RegularPokemonTypes::Grass => ChangeCharacterStatDatabaseColumn::TeraUsedGrass,
-            RegularPokemonTypes::Electric => ChangeCharacterStatDatabaseColumn::TeraUsedElectric,
-            RegularPokemonTypes::Psychic => ChangeCharacterStatDatabaseColumn::TeraUsedPsychic,
-            RegularPokemonTypes::Ice => ChangeCharacterStatDatabaseColumn::TeraUsedIce,
-            RegularPokemonTypes::Dragon => ChangeCharacterStatDatabaseColumn::TeraUsedDragon,
-            RegularPokemonTypes::Dark => ChangeCharacterStatDatabaseColumn::TeraUsedDark,
-            RegularPokemonTypes::Fairy => ChangeCharacterStatDatabaseColumn::TeraUsedFairy,
-        }
-    }
 }
 
 impl Display for RegularPokemonTypes {
@@ -211,24 +188,6 @@ pub enum ChangeCharacterStatDatabaseColumn {
     TeraUnlockedDragon,
     TeraUnlockedDark,
     TeraUnlockedFairy,
-    TeraUsedNormal,
-    TeraUsedFighting,
-    TeraUsedFlying,
-    TeraUsedPoison,
-    TeraUsedGround,
-    TeraUsedRock,
-    TeraUsedBug,
-    TeraUsedGhost,
-    TeraUsedSteel,
-    TeraUsedFire,
-    TeraUsedWater,
-    TeraUsedGrass,
-    TeraUsedElectric,
-    TeraUsedPsychic,
-    TeraUsedIce,
-    TeraUsedDragon,
-    TeraUsedDark,
-    TeraUsedFairy,
 }
 
 impl ChangeCharacterStatDatabaseColumn {
@@ -253,24 +212,6 @@ impl ChangeCharacterStatDatabaseColumn {
             ChangeCharacterStatDatabaseColumn::TeraUnlockedDragon => "tera_unlocked_dragon",
             ChangeCharacterStatDatabaseColumn::TeraUnlockedDark => "tera_unlocked_dark",
             ChangeCharacterStatDatabaseColumn::TeraUnlockedFairy => "tera_unlocked_fairy",
-            ChangeCharacterStatDatabaseColumn::TeraUsedNormal => "tera_used_normal",
-            ChangeCharacterStatDatabaseColumn::TeraUsedFighting => "tera_used_fighting",
-            ChangeCharacterStatDatabaseColumn::TeraUsedFlying => "tera_used_flying",
-            ChangeCharacterStatDatabaseColumn::TeraUsedPoison => "tera_used_poison",
-            ChangeCharacterStatDatabaseColumn::TeraUsedGround => "tera_used_ground",
-            ChangeCharacterStatDatabaseColumn::TeraUsedRock => "tera_used_rock",
-            ChangeCharacterStatDatabaseColumn::TeraUsedBug => "tera_used_bug",
-            ChangeCharacterStatDatabaseColumn::TeraUsedGhost => "tera_used_ghost",
-            ChangeCharacterStatDatabaseColumn::TeraUsedSteel => "tera_used_steel",
-            ChangeCharacterStatDatabaseColumn::TeraUsedFire => "tera_used_fire",
-            ChangeCharacterStatDatabaseColumn::TeraUsedWater => "tera_used_water",
-            ChangeCharacterStatDatabaseColumn::TeraUsedGrass => "tera_used_grass",
-            ChangeCharacterStatDatabaseColumn::TeraUsedElectric => "tera_used_electric",
-            ChangeCharacterStatDatabaseColumn::TeraUsedPsychic => "tera_used_psychic",
-            ChangeCharacterStatDatabaseColumn::TeraUsedIce => "tera_used_ice",
-            ChangeCharacterStatDatabaseColumn::TeraUsedDragon => "tera_used_dragon",
-            ChangeCharacterStatDatabaseColumn::TeraUsedDark => "tera_used_dark",
-            ChangeCharacterStatDatabaseColumn::TeraUsedFairy => "tera_used_fairy",
         }
     }
 }
