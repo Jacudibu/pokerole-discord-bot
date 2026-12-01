@@ -29,7 +29,9 @@ pub fn split_long_messages_with_custom_max_length(
 }
 
 fn find_best_split_pos(message: &str, max_length: usize) -> usize {
-    let split = message.split_at(max_length).0;
+    // The limit may fall inside a multi byte character, which can't be split.
+    let max_length = message.floor_char_boundary(max_length);
+    let split = &message[..max_length];
     if let Some(index) = split.rfind("\n# ") {
         if index > MIN_SIZE {
             return index;
@@ -59,4 +61,17 @@ fn find_best_split_pos(message: &str, max_length: usize) -> usize {
     }
 
     max_length
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn does_not_split_inside_a_character() {
+        // The dash takes up bytes 3 to 5.
+        let result = split_long_messages_with_custom_max_length("abc—def".to_string(), 4);
+
+        assert_eq!(vec!["abc", "—d", "ef"], result);
+    }
 }

@@ -50,7 +50,7 @@ pub async fn area_attack_roll(
         status_effect_dice: status_effect_dies,
         second_status_effect_dice: status_effect_dies_2,
     };
-    let randomize_order = randomize_order.unwrap_or(false);
+    let randomize_order = randomize_order.unwrap_or(true);
 
     // The rng must be dropped before the next await.
     let result = area_attack::area_attack(
@@ -133,7 +133,7 @@ fn render_area_attack(
 
     if hits.out_of_damage_dice {
         let text = commentary(&OUT_OF_DAMAGE_DICE_COMMENTARY);
-        message.push_str(&format!("**Out  of damage dies!**\n*{text}*\n"));
+        message.push_str(&format!("**Out of damage dice!**\n*{text}*\n"));
     }
 
     message
@@ -446,7 +446,7 @@ mod tests {
              **Accuracy roll**: 1d6 — **4** – **1** Success. (1 needed)\n\n\
              **Targeting Ash!**\n\
              > **Damage roll**: 1d6 — 2 – **0** Successes... \n\
-             **Out  of damage dies!**\n*Oh no*\n",
+             **Out of damage dice!**\n*Oh no*\n",
             render_area_attack(&request, false, &attack, |_| "Oh no")
         );
     }
