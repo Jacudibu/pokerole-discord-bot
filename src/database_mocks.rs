@@ -2,14 +2,20 @@
 pub mod create_mock {
     use crate::shared::data::Data;
     use crate::shared::enums::QuestParticipantSelectionMechanism;
-    use crate::shared::game_data;
+    use crate::shared::game_data::type_efficiency::TypeEfficiency;
+    use crate::shared::game_data::{GameData, MultiSourceGameData};
     use chrono::Utc;
     use sqlx::{Pool, Sqlite};
+    use std::collections::HashMap;
     use std::sync::Arc;
 
+    /// The game data is empty, so tests don't depend on the external data repositories.
     pub async fn data(db: Pool<Sqlite>) -> Data {
-        // TODO: Only initialize game data arc once every cargo test run
-        let game_data = game_data::parser::multi_source_parser::parse_data().await;
+        let game_data = MultiSourceGameData {
+            base_data: Arc::new(GameData::default()),
+            custom_data: Arc::new(HashMap::new()),
+            type_efficiency: Arc::new(TypeEfficiency::new(HashMap::new())),
+        };
         Data::new(db, Arc::new(game_data)).await
     }
 

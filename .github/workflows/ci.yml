@@ -16,7 +16,7 @@ env:
   CARGO_TERM_COLOR: always
   # sqlx query! macros check against this database at compile time
   DATABASE_URL: sqlite:${{ github.workspace }}/ci.sqlite
-  # Game data, needed by the tests
+  # Game data, needed by the ignored parser test
   POKEMON_API: ${{ github.workspace }}/data/pokeapi/
   POKEROLE_DATA: ${{ github.workspace }}/data/Pokerole-Data/
   CUSTOM_DATA: ${{ github.workspace }}/data/pokerole-custom-data/
@@ -74,4 +74,4 @@ jobs:
           path: data/pokerole-custom-data
 
       - name: Test
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked -- --include-ignored

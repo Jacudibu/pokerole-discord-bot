@@ -323,3 +323,17 @@ fn parse_natures(pokerole_data: &PokeroleDataBundle) -> (Vec<String>, HashMap<St
     }
     (nature_names, nature_hash_map)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test(flavor = "multi_thread")]
+    #[ignore = "needs the game data repositories"]
+    async fn parses_game_data() {
+        let data = parse_data().await;
+
+        assert!(!data.base_data.pokemon.is_empty());
+        assert!(!data.base_data.moves.is_empty());
+    }
+}

@@ -66,6 +66,11 @@ cargo install sqlx-cli
 
 As long as you got a working rust development environment, the rest should be fairly straightforward.
 
+### Tests
+
+`cargo test` only needs `DATABASE_URL`, pointing to a database with all migrations applied. The test which parses the
+game data is ignored by default. With the data variables below set, `cargo test -- --include-ignored` runs it as well.
+
 ### Environment Variables
 
 We poll and combine data from different sources, this allows us to update the data inside the bot without requiring a
