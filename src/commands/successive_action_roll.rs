@@ -108,7 +108,7 @@ pub async fn successive_action_roll(
     let mut crit_log = Vec::new();
     let mut is_first_hit = true;
     message.push_str("### Accuracy rolls:\n");
-    while required_accuracy < accuracy_dies
+    while required_accuracy <= accuracy_dies
         && failed_successive_roll.not()
         && roll_counter <= action_kind.maximum_hits()
     {
@@ -166,13 +166,7 @@ pub async fn successive_action_roll(
         let mut damage_success_count = 0;
         message.push_str("### Damage rolls:\n");
         for i in 0..hit_success_count {
-            let damage_dies_for_this_roll = if damage_dies > u8::MAX as i16 {
-                u8::MAX
-            } else {
-                damage_dies as u8
-            };
-
-            let query = ParsedRollQuery::new(damage_dies_for_this_roll.into(), None, None, None);
+            let query = ParsedRollQuery::new(Some(to_die_count(damage_dies)), None, None, None);
             let roll_result = query.execute();
             damage_success_count += roll_result.success_count as u16;
 
@@ -188,7 +182,7 @@ pub async fn successive_action_roll(
         }
 
         message.push('\n');
-        if hit_success_count == 0 {
+        if damage_success_count == 0 {
             let hit_text = match hit_success_count {
                 1 => "once",
                 2 => "twice",
@@ -216,6 +210,11 @@ pub async fn successive_action_roll(
         let _ = ctx.reply(message).await;
     }
     Ok(())
+}
+
+/// A negative damage change can push the die count below zero, which must not wrap around.
+fn to_die_count(dice: i16) -> u8 {
+    dice.clamp(0, u8::MAX as i16) as u8
 }
 
 fn get_random_mockery(from: &'static [&'static str]) -> &'static str {
@@ -383,3 +382,16 @@ const SINGLE_HIT_COMMENTARY: [&str; 51] = [
     "The first hit was lonely.",
     "A whisper of a combo. A hint of effort.",
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn die_count_does_not_wrap_around() {
+        assert_eq!(0, to_die_count(-1));
+        assert_eq!(0, to_die_count(0));
+        assert_eq!(40, to_die_count(40));
+        assert_eq!(u8::MAX, to_die_count(300));
+    }
+}

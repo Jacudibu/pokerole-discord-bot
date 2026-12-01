@@ -9,6 +9,7 @@ use std::str::FromStr;
 
 const CRIT: u8 = 6;
 const FAIL_THRESHOLD: u8 = 3;
+const MIN_SIDES: u8 = 2;
 
 pub const DEFAULT_CRIT_DIE_COUNT: u8 = 3;
 pub const DEFAULT_CRIT_DIE_COUNT_OPTION: Option<u8> = Some(DEFAULT_CRIT_DIE_COUNT);
@@ -66,7 +67,8 @@ pub fn parse_query(query: &str) -> Result<ParsedRollQuery, Error> {
     };
 
     let sides = match u8::from_str(split[1]) {
-        Ok(value) => Some(value),
+        Ok(value) if value >= MIN_SIDES => Some(value),
+        Ok(_) => return Err(Box::new(ParseError::new("Dice need at least 2 sides."))),
         Err(_) => return Err(Box::new(ParseError::new("Unable to parse query."))),
     };
 
@@ -246,5 +248,18 @@ pub fn append_crit_stat_if_changed(message: &mut String, crit_6_count: u8) {
         } else {
             message.push_str(" | guaranteed critical hit");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_dice_with_less_than_two_sides() {
+        assert!(parse_query("1d0").is_err());
+        assert!(parse_query("1d1").is_err());
+        assert!(parse_query("1d0+5").is_err());
+        assert!(parse_query("1d2").is_ok());
     }
 }
