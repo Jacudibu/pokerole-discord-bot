@@ -1,6 +1,6 @@
 use crate::commands::Error;
 use crate::shared::PoiseContext;
-use backend::targets;
+use backend::rolls::targets;
 
 /// Get randomized targets from a comma separated list of targets.
 #[poise::command(slash_command)]

@@ -1,8 +1,8 @@
 //! One accuracy roll against several targets. Each target gets one damage die less than the last.
 
-use crate::attack::{AttackRequest, Hit, NotEnoughAccuracyDice};
-use crate::dice::{DiceQuery, RollResult};
-use crate::targets;
+use crate::rolls::attack::{AttackRequest, Hit, NotEnoughAccuracyDice};
+use crate::rolls::dice::{DiceQuery, RollResult};
+use crate::rolls::targets;
 use rand::Rng;
 
 /// Randomizing the order also limits the amount of targets.

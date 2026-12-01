@@ -1,6 +1,6 @@
-//! Rendering of dice rolls. The rolls themselves live in [backend::dice].
+//! Rendering of dice rolls. The rolls themselves live in [backend::rolls::dice].
 
-use backend::dice::RollResult;
+use backend::rolls::dice::RollResult;
 
 const CRIT: u8 = 6;
 const FAIL_THRESHOLD: u8 = 3;
@@ -66,7 +66,7 @@ pub fn render_roll(result: &RollResult) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use backend::dice::{DEFAULT_CRIT_DIE_COUNT, DiceQuery};
+    use backend::rolls::dice::{DEFAULT_CRIT_DIE_COUNT, DiceQuery};
 
     fn render(sides: u8, flat_addition: u8, values: Vec<u8>) -> String {
         let query = DiceQuery::new(

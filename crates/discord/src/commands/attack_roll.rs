@@ -2,8 +2,8 @@ use crate::commands::roll_rendering::{
     append_crit_stat_if_changed, pick_random, render_inline, render_status_effects,
     reply_instant_miss,
 };
-use backend::attack::{self, Attack, AttackRequest, NotEnoughAccuracyDice};
-use backend::dice::DEFAULT_CRIT_DIE_COUNT;
+use backend::rolls::attack::{self, Attack, AttackRequest, NotEnoughAccuracyDice};
+use backend::rolls::dice::DEFAULT_CRIT_DIE_COUNT;
 use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Quickly get the results for attack actions.
@@ -283,8 +283,8 @@ const COMPLETE_MISS_COMMENTARY: [&str; 50] = [
 #[cfg(test)]
 mod tests {
     use super::*;
-    use backend::attack::Hit;
-    use backend::dice::{DiceQuery, RollResult};
+    use backend::rolls::attack::Hit;
+    use backend::rolls::dice::{DiceQuery, RollResult};
 
     fn request() -> AttackRequest {
         AttackRequest {

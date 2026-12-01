@@ -1,7 +1,7 @@
 //! Several accuracy rolls which get harder each time, followed by one damage roll per success.
 
-use crate::attack::NotEnoughAccuracyDice;
-use crate::dice::{DiceQuery, RollResult};
+use crate::rolls::attack::NotEnoughAccuracyDice;
+use crate::rolls::dice::{DiceQuery, RollResult};
 use rand::Rng;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

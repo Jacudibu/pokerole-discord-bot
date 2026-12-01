@@ -18,7 +18,7 @@ use crate::shared::utility::channel_id_ext::ChannelIdExt;
 use crate::shared::utility::message_splitting;
 use crate::shared::{clunky_stuff, dice_rolls, emoji, permissions};
 use crate::{Error, shared};
-use backend::dice;
+use backend::rolls::dice;
 
 async fn get_game_data<'a>(
     framework: &'a FrameworkContext<'_>,

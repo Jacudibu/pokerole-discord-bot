@@ -1,5 +1,5 @@
-use backend::dice::{self, DEFAULT_CRIT_DIE_COUNT, DiceQuery};
 use backend::errors::ValidationError;
+use backend::rolls::dice::{self, DEFAULT_CRIT_DIE_COUNT, DiceQuery};
 use poise::CreateReply;
 use pokerole_discord_bot::{Error, PoiseContext, create_button, render_roll};
 use serenity::all::CreateActionRow;

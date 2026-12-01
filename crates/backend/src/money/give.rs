@@ -1,5 +1,5 @@
-use crate::currency;
 use crate::errors::DatabaseError;
+use crate::money::{balances, currency};
 use sqlx::{Pool, Sqlite};
 use std::fmt;
 
@@ -107,7 +107,7 @@ pub async fn give(
 
     let mut transaction = database.begin().await?;
     let giver_amount =
-        currency::get_currency_character_amount(&mut transaction, currency.id, request.giver_id)
+        balances::get_currency_character_amount(&mut transaction, currency.id, request.giver_id)
             .await?;
     if giver_amount < request.amount {
         return Err(GiveError::InsufficientFunds {
@@ -118,10 +118,10 @@ pub async fn give(
         });
     }
     let receiver_amount =
-        currency::get_currency_character_amount(&mut transaction, currency.id, request.receiver_id)
+        balances::get_currency_character_amount(&mut transaction, currency.id, request.receiver_id)
             .await?;
 
-    currency::set_currency_character_amount(
+    balances::set_currency_character_amount(
         &mut transaction,
         currency.id,
         request.giver_id,
@@ -129,7 +129,7 @@ pub async fn give(
         giver_amount - request.amount,
     )
     .await?;
-    currency::set_currency_character_amount(
+    balances::set_currency_character_amount(
         &mut transaction,
         currency.id,
         request.receiver_id,

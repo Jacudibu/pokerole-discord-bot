@@ -1,13 +1,8 @@
-use crate::currency;
+use crate::actor::Actor;
 use crate::errors::DatabaseError;
+use crate::money::{balances, currency};
 use sqlx::{Pool, Sqlite};
 use std::fmt;
-
-/// Who is trying to do something.
-pub struct Actor {
-    pub user_id: i64,
-    pub is_gm: bool,
-}
 
 pub struct WithdrawRequest {
     pub guild_id: i64,
@@ -93,7 +88,7 @@ pub async fn withdraw(
 
     let mut transaction = database.begin().await?;
     let wallet_amount =
-        currency::get_currency_wallet_amount(&mut transaction, currency.id, request.wallet_id)
+        balances::get_currency_wallet_amount(&mut transaction, currency.id, request.wallet_id)
             .await?;
     if wallet_amount < request.amount {
         return Err(WithdrawError::InsufficientFunds {
@@ -103,14 +98,14 @@ pub async fn withdraw(
             available: wallet_amount,
         });
     }
-    let character_amount = currency::get_currency_character_amount(
+    let character_amount = balances::get_currency_character_amount(
         &mut transaction,
         currency.id,
         request.character_id,
     )
     .await?;
 
-    currency::set_currency_wallet_amount(
+    balances::set_currency_wallet_amount(
         &mut transaction,
         currency.id,
         request.wallet_id,
@@ -118,7 +113,7 @@ pub async fn withdraw(
         wallet_amount - request.amount,
     )
     .await?;
-    currency::set_currency_character_amount(
+    balances::set_currency_character_amount(
         &mut transaction,
         currency.id,
         request.character_id,
@@ -226,7 +221,7 @@ pub async fn pay(
         currency::get_currency(database, request.guild_id, &request.currency_name).await?;
 
     let mut transaction = database.begin().await?;
-    let character_amount = currency::get_currency_character_amount(
+    let character_amount = balances::get_currency_character_amount(
         &mut transaction,
         currency.id,
         request.character_id,
@@ -241,10 +236,10 @@ pub async fn pay(
         });
     }
     let wallet_amount =
-        currency::get_currency_wallet_amount(&mut transaction, currency.id, request.wallet_id)
+        balances::get_currency_wallet_amount(&mut transaction, currency.id, request.wallet_id)
             .await?;
 
-    currency::set_currency_character_amount(
+    balances::set_currency_character_amount(
         &mut transaction,
         currency.id,
         request.character_id,
@@ -252,7 +247,7 @@ pub async fn pay(
         character_amount - request.amount,
     )
     .await?;
-    currency::set_currency_wallet_amount(
+    balances::set_currency_wallet_amount(
         &mut transaction,
         currency.id,
         request.wallet_id,

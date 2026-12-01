@@ -1,9 +1,9 @@
 use crate::commands::roll_rendering::{
     append_crit_stat_if_changed, pick_random, render_inline, reply_instant_miss,
 };
-use backend::attack::NotEnoughAccuracyDice;
-use backend::dice::DEFAULT_CRIT_DIE_COUNT;
-use backend::successive_action::{self, Action, ActionKind, ActionRequest};
+use backend::rolls::attack::NotEnoughAccuracyDice;
+use backend::rolls::dice::DEFAULT_CRIT_DIE_COUNT;
+use backend::rolls::successive_action::{self, Action, ActionKind, ActionRequest};
 use pokerole_discord_bot::{Error, PoiseContext, split_long_messages};
 
 /// The choices offered by Discord for [ActionKind].
@@ -341,8 +341,8 @@ const SINGLE_HIT_COMMENTARY: [&str; 51] = [
 #[cfg(test)]
 mod tests {
     use super::*;
-    use backend::dice::{DiceQuery, RollResult};
-    use backend::successive_action::AccuracyRoll;
+    use backend::rolls::dice::{DiceQuery, RollResult};
+    use backend::rolls::successive_action::AccuracyRoll;
 
     fn d6(values: Vec<u8>) -> RollResult {
         DiceQuery::new(Some(values.len() as u8), None, None, None).evaluate(values)

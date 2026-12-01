@@ -1,5 +1,6 @@
+use backend::actor::Actor;
 use backend::errors::ValidationError;
-use backend::wallet::{self, Actor, WithdrawError, WithdrawRequest, Withdrawal};
+use backend::money::wallet::{self, WithdrawError, WithdrawRequest, Withdrawal};
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, autocomplete_character_name,
     autocomplete_currency_name, autocomplete_wallet_name, find_character, find_wallet,

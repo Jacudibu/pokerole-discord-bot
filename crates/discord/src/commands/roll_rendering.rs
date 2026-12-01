@@ -1,7 +1,7 @@
 //! What the attack commands have in common.
 
-use backend::attack::Hit;
-use backend::dice::{DEFAULT_CRIT_DIE_COUNT, RollResult};
+use backend::rolls::attack::Hit;
+use backend::rolls::dice::{DEFAULT_CRIT_DIE_COUNT, RollResult};
 use poise::CreateReply;
 use pokerole_discord_bot::{Error, PoiseContext, render_roll};
 use rand::prelude::IndexedRandom;

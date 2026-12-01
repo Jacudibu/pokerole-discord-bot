@@ -1,6 +1,6 @@
 //! A single attack: an accuracy roll, followed by damage and status effects on a hit.
 
-use crate::dice::{DiceQuery, RollResult};
+use crate::rolls::dice::{DiceQuery, RollResult};
 use rand::Rng;
 
 #[derive(Debug, Clone, Copy)]

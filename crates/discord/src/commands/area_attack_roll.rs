@@ -2,10 +2,10 @@ use crate::commands::roll_rendering::{
     append_crit_stat_if_changed, pick_random, render_inline, render_status_effects,
     reply_instant_miss,
 };
-use backend::area_attack::{self, AreaAttack};
-use backend::attack::{AttackRequest, NotEnoughAccuracyDice};
-use backend::dice::DEFAULT_CRIT_DIE_COUNT;
-use backend::targets::split_csv;
+use backend::rolls::area_attack::{self, AreaAttack};
+use backend::rolls::attack::{AttackRequest, NotEnoughAccuracyDice};
+use backend::rolls::dice::DEFAULT_CRIT_DIE_COUNT;
+use backend::rolls::targets::split_csv;
 use pokerole_discord_bot::{Error, PoiseContext, split_long_messages};
 
 /// Roll multiple dice to quickly get the results for area attacks.
@@ -408,9 +408,9 @@ const OUT_OF_DAMAGE_DICE_COMMENTARY: [&str; 52] = [
 #[cfg(test)]
 mod tests {
     use super::*;
-    use backend::area_attack::{Hits, TargetHit};
-    use backend::attack::Hit;
-    use backend::dice::{DiceQuery, RollResult};
+    use backend::rolls::area_attack::{Hits, TargetHit};
+    use backend::rolls::attack::Hit;
+    use backend::rolls::dice::{DiceQuery, RollResult};
 
     fn d6(values: Vec<u8>) -> RollResult {
         DiceQuery::new(Some(values.len() as u8), None, None, None).evaluate(values)

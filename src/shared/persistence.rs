@@ -1,7 +1,6 @@
 use crate::Error;
-pub use backend::currency::{
-    CurrencyEntity, get_currency, get_currency_character_amount, set_currency_character_amount,
-};
+pub use backend::money::balances::{get_currency_character_amount, set_currency_character_amount};
+pub use backend::money::currency::{CurrencyEntity, get_currency};
 use crate::shared::emoji;
 use crate::shared::errors::{CommandInvocationError, DatabaseError};
 use crate::shared::game_data::{BASE_DATA_ID, MultiSourceGameData};

@@ -1,5 +1,5 @@
-use backend::character_currency::{self, Gift, GiveError, GiveRequest};
 use backend::errors::ValidationError;
+use backend::money::give::{self, Gift, GiveError, GiveRequest};
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, autocomplete_character_name,
     autocomplete_currency_name, autocomplete_owned_character_name, find_character, log_action,
@@ -36,7 +36,7 @@ pub async fn give_currency(
         amount: amount as i64,
     };
 
-    let gift = character_currency::give(&ctx.data().database, user_id, request)
+    let gift = give::give(&ctx.data().database, user_id, request)
         .await
         .map_err(into_command_error)?;
     let message = render_gift(&gift);
