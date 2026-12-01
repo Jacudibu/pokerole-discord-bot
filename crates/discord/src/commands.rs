@@ -2,6 +2,7 @@ pub mod area_attack_roll;
 pub mod attack_roll;
 pub mod give_currency;
 pub mod pay;
+pub mod reward_spar;
 pub mod roll;
 mod roll_rendering;
 pub mod store_gm_experience;

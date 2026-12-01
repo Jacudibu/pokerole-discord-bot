@@ -24,7 +24,6 @@ mod reward_experience;
 mod reward_giving_combat_tutorial;
 mod reward_giving_tour;
 mod reward_money;
-mod reward_spar;
 mod reward_terastallization;
 mod unlock_hidden_ability;
 mod unretire_character;
@@ -43,7 +42,6 @@ pub fn get_all_commands() -> Vec<Command<Data, Error>> {
         upgrade_backpack::upgrade_backpack(),
         unlock_hidden_ability::unlock_hidden_ability(),
         reward_currency::reward_currency(),
-        reward_spar::reward_spar(),
         reward_giving_combat_tutorial::reward_giving_combat_tutorial(),
         reward_giving_tour::reward_giving_tour(),
         reset_character_stats::reset_character_stats(),

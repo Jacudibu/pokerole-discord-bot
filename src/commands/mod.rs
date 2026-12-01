@@ -187,7 +187,7 @@ pub async fn parse_user_input_to_character(
     }
 }
 
-async fn parse_character_names<'a>(
+pub async fn parse_character_names<'a>(
     ctx: &PoiseContext<'a>,
     guild_id: u64,
     names: &Vec<String>,

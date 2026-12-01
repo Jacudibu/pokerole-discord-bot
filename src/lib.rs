@@ -15,7 +15,9 @@ pub use commands::autocompletion::{
 };
 pub use commands::coc_specific::get_coc_commands;
 pub use commands::wallet_commands::update_wallet_post;
-pub use commands::{announce_level_up, ensure_user_exists};
+pub use commands::{
+    announce_level_up, ensure_user_exists, parse_character_names, parse_variadic_args, send_error,
+};
 pub use commands::{find_character, find_wallet, get_all_global_commands, is_user_admin_or_gm};
 pub use events::handle_events;
 pub use shared::PoiseContext;

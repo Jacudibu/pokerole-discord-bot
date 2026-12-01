@@ -2,7 +2,7 @@ mod commands;
 
 use backend::errors::CommandInvocationError;
 use commands::{
-    area_attack_roll, attack_roll, give_currency, pay, roll, store_gm_experience,
+    area_attack_roll, attack_roll, give_currency, pay, reward_spar, roll, store_gm_experience,
     successive_action_roll, use_gm_experience, withdraw,
 };
 use env_logger::Builder;
@@ -84,6 +84,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     commands.push(attack_roll::attack_roll());
     commands.push(give_currency::give_currency());
     commands.push(pay::pay());
+    commands.push(reward_spar::reward_spar());
     commands.push(roll::r());
     commands.push(roll::roll());
     commands.push(successive_action_roll::successive_action_roll());
