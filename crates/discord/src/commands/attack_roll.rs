@@ -1,8 +1,10 @@
+use crate::commands::roll_rendering::{
+    append_crit_stat_if_changed, pick_random, render_inline, render_status_effects,
+    reply_instant_miss,
+};
 use backend::attack::{self, Attack, AttackRequest, NotEnoughAccuracyDice};
-use backend::dice::{DEFAULT_CRIT_DIE_COUNT, RollResult};
-use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext, append_crit_stat_if_changed, render_roll};
-use rand::prelude::IndexedRandom;
+use backend::dice::DEFAULT_CRIT_DIE_COUNT;
+use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Quickly get the results for attack actions.
 #[poise::command(slash_command)]
@@ -47,10 +49,7 @@ pub async fn attack_roll(
     let attack = match result {
         Ok(attack) => attack,
         Err(NotEnoughAccuracyDice) => {
-            let message = render_instant_miss(&request);
-            ctx.send(CreateReply::default().content(message).ephemeral(true))
-                .await?;
-            return Ok(());
+            return reply_instant_miss(ctx, render_header(&request)).await;
         }
     };
 
@@ -74,11 +73,6 @@ fn commentary_for(request: &AttackRequest, attack: &Attack) -> Option<&'static [
     }
 }
 
-fn pick_random(from: &'static [&'static str]) -> &'static str {
-    from.choose(&mut rand::rng())
-        .expect("This should never be empty!")
-}
-
 fn render_header(request: &AttackRequest) -> String {
     let mut message = format!(
         "### Attack roll.\nParameters: Accuracy dies: {} | Required Accuracy: {} | Damage dies: {}",
@@ -88,12 +82,6 @@ fn render_header(request: &AttackRequest) -> String {
     );
     append_crit_stat_if_changed(&mut message, request.crit_die_count);
     message.push_str("\n\n");
-    message
-}
-
-fn render_instant_miss(request: &AttackRequest) -> String {
-    let mut message = render_header(request);
-    message.push_str("### That'd be an instant-miss! Did you typo your accuracy dies?");
     message
 }
 
@@ -127,20 +115,8 @@ fn render_attack(request: &AttackRequest, attack: &Attack, commentary: Option<&s
         message.push_str(&commentary);
     }
 
-    for (number, status_effect) in [("", &hit.status_effect), ("#2 ", &hit.second_status_effect)] {
-        if let Some(result) = status_effect {
-            message.push_str(&format!(
-                "**Status Effect {number}roll**: {}\n",
-                render_inline(result)
-            ));
-        }
-    }
-
+    message.push_str(&render_status_effects(hit, ""));
     message
-}
-
-fn render_inline(result: &RollResult) -> String {
-    render_roll(result).replace('\n', " – ")
 }
 
 const ALL_HIT_COMMENTARY: [&str; 51] = [
@@ -308,7 +284,7 @@ const COMPLETE_MISS_COMMENTARY: [&str; 50] = [
 mod tests {
     use super::*;
     use backend::attack::Hit;
-    use backend::dice::DiceQuery;
+    use backend::dice::{DiceQuery, RollResult};
 
     fn request() -> AttackRequest {
         AttackRequest {

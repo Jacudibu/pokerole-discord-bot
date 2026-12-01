@@ -1,6 +1,6 @@
 //! Rendering of dice rolls. The rolls themselves live in [backend::dice].
 
-use backend::dice::{DEFAULT_CRIT_DIE_COUNT, RollResult};
+use backend::dice::RollResult;
 
 const CRIT: u8 = 6;
 const FAIL_THRESHOLD: u8 = 3;
@@ -63,20 +63,10 @@ pub fn render_roll(result: &RollResult) -> String {
     message
 }
 
-pub fn append_crit_stat_if_changed(message: &mut String, crit_6_count: u8) {
-    if crit_6_count != DEFAULT_CRIT_DIE_COUNT {
-        if crit_6_count > 0 {
-            message.push_str(&format!(" | {crit_6_count}x6 required for crit"));
-        } else {
-            message.push_str(" | guaranteed critical hit");
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use backend::dice::DiceQuery;
+    use backend::dice::{DEFAULT_CRIT_DIE_COUNT, DiceQuery};
 
     fn render(sides: u8, flat_addition: u8, values: Vec<u8>) -> String {
         let query = DiceQuery::new(

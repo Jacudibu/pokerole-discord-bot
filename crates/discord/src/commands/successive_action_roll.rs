@@ -1,47 +1,25 @@
-use crate::Error;
-use crate::commands::send_ephemeral_reply;
-use crate::shared::utility::message_splitting::split_long_messages;
-use crate::shared::{PoiseContext, dice_rolls};
-use backend::dice::{DEFAULT_CRIT_DIE_COUNT, DiceQuery};
-use rand::prelude::IndexedRandom;
-use std::convert::Into;
-use std::fmt::{Display, Formatter};
-use std::ops::Not;
+use crate::commands::roll_rendering::{
+    append_crit_stat_if_changed, pick_random, render_inline, reply_instant_miss,
+};
+use backend::attack::NotEnoughAccuracyDice;
+use backend::dice::DEFAULT_CRIT_DIE_COUNT;
+use backend::successive_action::{self, Action, ActionKind, ActionRequest};
+use pokerole_discord_bot::{Error, PoiseContext, split_long_messages};
 
-#[derive(PartialEq, Eq, Copy, Clone, Debug, poise::ChoiceParameter)]
+/// The choices offered by Discord for [ActionKind].
+#[derive(Clone, Copy, poise::ChoiceParameter)]
 pub enum SuccessiveActionKind {
-    /// We roll as long as we don't fail.
     Successive,
-    /// We always roll twice.
     Double,
-    /// We always roll thrice.
     Triple,
 }
 
-impl SuccessiveActionKind {
-    pub fn default_accuracy_reduction_per_throw(&self) -> u8 {
-        match self {
-            SuccessiveActionKind::Successive => 2,
-            SuccessiveActionKind::Double => 1,
-            SuccessiveActionKind::Triple => 1,
-        }
-    }
-
-    pub fn maximum_hits(&self) -> u8 {
-        match self {
-            SuccessiveActionKind::Successive => u8::MAX,
-            SuccessiveActionKind::Double => 2,
-            SuccessiveActionKind::Triple => 3,
-        }
-    }
-}
-
-impl Display for SuccessiveActionKind {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        match self {
-            SuccessiveActionKind::Successive => f.write_str("Successive"),
-            SuccessiveActionKind::Double => f.write_str("Double"),
-            SuccessiveActionKind::Triple => f.write_str("Triple"),
+impl From<SuccessiveActionKind> for ActionKind {
+    fn from(value: SuccessiveActionKind) -> Self {
+        match value {
+            SuccessiveActionKind::Successive => ActionKind::Successive,
+            SuccessiveActionKind::Double => ActionKind::Double,
+            SuccessiveActionKind::Triple => ActionKind::Triple,
         }
     }
 }
@@ -78,148 +56,125 @@ pub async fn successive_action_roll(
     #[max = 5_u8]
     crit_6_count: Option<u8>,
 ) -> Result<(), Error> {
-    let defer = ctx.defer();
-    let accuracy_reduction_per_success = accuracy_reduction_per_success
-        .unwrap_or(action_kind.default_accuracy_reduction_per_throw());
-    let mut required_accuracy = 1 + base_accuracy_reduction.unwrap_or(0);
-    let damage_change_per_roll = damage_change_per_roll.unwrap_or(0) as i16;
-    let crit_6_count = crit_6_count.unwrap_or(DEFAULT_CRIT_DIE_COUNT);
+    let kind = ActionKind::from(action_kind);
+    let request = ActionRequest {
+        kind,
+        accuracy_dice: accuracy_dies,
+        damage_dice: u8::try_from(damage_dies).unwrap_or(0),
+        accuracy_reduction: base_accuracy_reduction.unwrap_or(0),
+        accuracy_reduction_per_roll: accuracy_reduction_per_success
+            .unwrap_or(kind.default_accuracy_reduction_per_roll()),
+        damage_change_per_roll: damage_change_per_roll.unwrap_or(0),
+        crit_die_count: crit_6_count.unwrap_or(DEFAULT_CRIT_DIE_COUNT),
+    };
 
-    let mut message = format!(
-        "### {action_kind} Action roll.\nParameters: Accuracy dies: {accuracy_dies} | Required Accuracy: {required_accuracy}+{accuracy_reduction_per_success} per success | Damage dies: {damage_dies}"
-    );
-    if damage_change_per_roll > 0 {
-        message.push_str(&format!("+{damage_change_per_roll} per roll"));
-    }
-    dice_rolls::append_crit_stat_if_changed(&mut message, crit_6_count);
-
-    message.push('\n');
-
-    if required_accuracy > accuracy_dies {
-        message.push_str("### That'd be an instant-miss! Did you typo your accuracy dies?");
-        let _ = send_ephemeral_reply(&ctx, message).await;
-        return Ok(());
-    }
-
-    let mut failed_successive_roll = false;
-    let mut hit_success_count = 0;
-
-    let mut roll_counter = 1;
-    let mut crit_log = Vec::new();
-    let mut is_first_hit = true;
-    message.push_str("### Accuracy rolls:\n");
-    while required_accuracy <= accuracy_dies
-        && failed_successive_roll.not()
-        && roll_counter <= action_kind.maximum_hits()
-    {
-        let crit_die = if is_first_hit {
-            Some(crit_6_count)
-        } else {
-            None
-        };
-
-        let query = DiceQuery::new(accuracy_dies.into(), None, None, crit_die);
-        let roll_result = query.roll(&mut rand::rng());
-
-        if roll_result.success_count >= required_accuracy {
-            hit_success_count += 1;
-        } else if action_kind == SuccessiveActionKind::Successive {
-            failed_successive_roll = true;
+    // The rng must be dropped before the next await.
+    let result = successive_action::successive_action(&request, &mut rand::rng());
+    let action = match result {
+        Ok(action) => action,
+        Err(NotEnoughAccuracyDice) => {
+            return reply_instant_miss(ctx, render_header(&request)).await;
         }
+    };
+    let message = render_action(&request, &action, pick_random);
 
-        message.push_str(&format!(
-            "**Roll #{roll_counter}**: {} ({required_accuracy} needed)\n",
-            dice_rolls::render_roll(&roll_result).replace("\n", " – ")
-        ));
-
-        crit_log.push(roll_result.is_critical_hit);
-        required_accuracy += accuracy_reduction_per_success;
-        roll_counter += 1;
-
-        is_first_hit = false;
-    }
-
-    if hit_success_count == 0 {
-        message.push_str(&format!(
-            "**Missing completely!** *{}*",
-            get_random_mockery(&COMPLETE_MISS_COMMENTARY)
-        ));
-
-        let _ = defer.await;
-        let _ = ctx.reply(message).await;
-
-        return Ok(());
-    }
-    if hit_success_count == 1 {
-        message.push_str(&format!(
-            "**Succeeding once!** *{}*\n",
-            get_random_mockery(&SINGLE_HIT_COMMENTARY)
-        ));
-    } else {
-        message.push_str(&format!(
-            "Succeeding a total of **{hit_success_count}** times!\n"
-        ));
-    }
-
-    let mut damage_dies = damage_dies;
-    if damage_dies > 0 {
-        let mut damage_success_count = 0;
-        message.push_str("### Damage rolls:\n");
-        for i in 0..hit_success_count {
-            let query = DiceQuery::new(Some(to_die_count(damage_dies)), None, None, None);
-            let roll_result = query.roll(&mut rand::rng());
-            damage_success_count += roll_result.success_count as u16;
-
-            let maybe_crit = if crit_log[i] { "(+CRIT)" } else { "" };
-
-            message.push_str(&format!(
-                "**Roll #{}**: {} {maybe_crit}\n",
-                i + 1,
-                dice_rolls::render_roll(&roll_result).replace("\n", " – ")
-            ));
-
-            damage_dies += damage_change_per_roll;
-        }
-
-        message.push('\n');
-        if damage_success_count == 0 {
-            let hit_text = match hit_success_count {
-                1 => "once",
-                2 => "twice",
-                3 => "thrice",
-                x => &format!("{x} times"),
-            };
-
-            message.push_str(&format!(
-                "**Hitting the target {hit_text}!** *{}*",
-                get_random_mockery(&ZERO_DAMAGE_COMMENTARY)
-            ));
-        } else {
-            let attack_string = if hit_success_count == 1 {
-                "attack"
-            } else {
-                "attacks"
-            };
-
-            message.push_str(&format!("Yielding a total of **{damage_success_count}** successful damage rolls over **{hit_success_count} {attack_string}**!\n"));
-        }
-    }
-
-    let _ = defer.await;
+    ctx.defer().await?;
     for message in split_long_messages(message) {
-        let _ = ctx.reply(message).await;
+        ctx.reply(message).await?;
     }
     Ok(())
 }
 
-/// A negative damage change can push the die count below zero, which must not wrap around.
-fn to_die_count(dice: i16) -> u8 {
-    dice.clamp(0, u8::MAX as i16) as u8
+fn render_header(request: &ActionRequest) -> String {
+    let kind = match request.kind {
+        ActionKind::Successive => "Successive",
+        ActionKind::Double => "Double",
+        ActionKind::Triple => "Triple",
+    };
+    let mut message = format!(
+        "### {kind} Action roll.\nParameters: Accuracy dies: {} | Required Accuracy: {}+{} per success | Damage dies: {}",
+        request.accuracy_dice,
+        request.required_accuracy(),
+        request.accuracy_reduction_per_roll,
+        request.damage_dice
+    );
+    if request.damage_change_per_roll > 0 {
+        message.push_str(&format!("+{} per roll", request.damage_change_per_roll));
+    }
+    append_crit_stat_if_changed(&mut message, request.crit_die_count);
+    message.push('\n');
+    message
 }
 
-fn get_random_mockery(from: &'static [&'static str]) -> &'static str {
-    let mut rng = rand::rng();
-    from.choose(&mut rng).expect("This should never be empty!")
+fn render_action(
+    request: &ActionRequest,
+    action: &Action,
+    mut commentary: impl FnMut(&'static [&'static str]) -> &'static str,
+) -> String {
+    let mut message = render_header(request);
+    message.push_str("### Accuracy rolls:\n");
+    for (index, roll) in action.accuracy_rolls.iter().enumerate() {
+        message.push_str(&format!(
+            "**Roll #{}**: {} ({} needed)\n",
+            index + 1,
+            render_inline(&roll.result),
+            roll.required
+        ));
+    }
+
+    let hit_count = action.hit_count();
+    if hit_count == 0 {
+        let text = commentary(&COMPLETE_MISS_COMMENTARY);
+        message.push_str(&format!("**Missing completely!** *{text}*"));
+        return message;
+    }
+    if hit_count == 1 {
+        let text = commentary(&SINGLE_HIT_COMMENTARY);
+        message.push_str(&format!("**Succeeding once!** *{text}*\n"));
+    } else {
+        message.push_str(&format!("Succeeding a total of **{hit_count}** times!\n"));
+    }
+
+    if action.damage_rolls.is_empty() {
+        return message;
+    }
+
+    message.push_str("### Damage rolls:\n");
+    for (index, damage) in action.damage_rolls.iter().enumerate() {
+        // The n-th damage roll shows the crit of the n-th accuracy roll.
+        let maybe_crit = if action.accuracy_rolls[index].result.is_critical_hit {
+            "(+CRIT)"
+        } else {
+            ""
+        };
+        message.push_str(&format!(
+            "**Roll #{}**: {} {maybe_crit}\n",
+            index + 1,
+            render_inline(damage)
+        ));
+    }
+    message.push('\n');
+
+    let damage_success_count: u16 = action
+        .damage_rolls
+        .iter()
+        .map(|x| u16::from(x.success_count))
+        .sum();
+    if damage_success_count == 0 {
+        let hit_text = match hit_count {
+            1 => "once".to_string(),
+            2 => "twice".to_string(),
+            3 => "thrice".to_string(),
+            x => format!("{x} times"),
+        };
+        let text = commentary(&ZERO_DAMAGE_COMMENTARY);
+        message.push_str(&format!("**Hitting the target {hit_text}!** *{text}*"));
+    } else {
+        let attack_string = if hit_count == 1 { "attack" } else { "attacks" };
+        message.push_str(&format!("Yielding a total of **{damage_success_count}** successful damage rolls over **{hit_count} {attack_string}**!\n"));
+    }
+
+    message
 }
 
 const COMPLETE_MISS_COMMENTARY: [&str; 50] = [
@@ -386,12 +341,41 @@ const SINGLE_HIT_COMMENTARY: [&str; 51] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+    use backend::dice::{DiceQuery, RollResult};
+    use backend::successive_action::AccuracyRoll;
+
+    fn d6(values: Vec<u8>) -> RollResult {
+        DiceQuery::new(Some(values.len() as u8), None, None, None).evaluate(values)
+    }
 
     #[test]
-    fn die_count_does_not_wrap_around() {
-        assert_eq!(0, to_die_count(-1));
-        assert_eq!(0, to_die_count(0));
-        assert_eq!(40, to_die_count(40));
-        assert_eq!(u8::MAX, to_die_count(300));
+    fn renders_zero_damage() {
+        let request = ActionRequest {
+            kind: ActionKind::Double,
+            accuracy_dice: 1,
+            damage_dice: 1,
+            accuracy_reduction: 0,
+            accuracy_reduction_per_roll: 1,
+            damage_change_per_roll: 0,
+            crit_die_count: DEFAULT_CRIT_DIE_COUNT,
+        };
+        let action = Action {
+            accuracy_rolls: vec![AccuracyRoll {
+                required: 1,
+                result: d6(vec![4]),
+            }],
+            damage_rolls: vec![d6(vec![2])],
+        };
+
+        assert_eq!(
+            "### Double Action roll.\nParameters: Accuracy dies: 1 | Required Accuracy: 1+1 per success | Damage dies: 1\n\
+             ### Accuracy rolls:\n\
+             **Roll #1**: 1d6 — **4** – **1** Success. (1 needed)\n\
+             **Succeeding once!** *Oh no*\n\
+             ### Damage rolls:\n\
+             **Roll #1**: 1d6 — 2 – **0** Successes... \n\n\
+             **Hitting the target once!** *Oh no*",
+            render_action(&request, &action, |_| "Oh no")
+        );
     }
 }

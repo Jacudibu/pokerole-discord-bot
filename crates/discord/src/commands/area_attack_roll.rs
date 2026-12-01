@@ -1,10 +1,12 @@
-use crate::Error;
-use crate::commands::{select_random, send_ephemeral_reply};
-use crate::shared::utility::message_splitting::split_long_messages;
-use crate::shared::{PoiseContext, dice_rolls};
-use backend::dice::{DEFAULT_CRIT_DIE_COUNT, DiceQuery};
-use rand::prelude::IndexedRandom;
-use std::convert::Into;
+use crate::commands::roll_rendering::{
+    append_crit_stat_if_changed, pick_random, render_inline, render_status_effects,
+    reply_instant_miss,
+};
+use backend::area_attack::{self, AreaAttack};
+use backend::attack::{AttackRequest, NotEnoughAccuracyDice};
+use backend::dice::DEFAULT_CRIT_DIE_COUNT;
+use backend::targets::split_csv;
+use pokerole_discord_bot::{Error, PoiseContext, split_long_messages};
 
 /// Roll multiple dice to quickly get the results for area attacks.
 #[poise::command(slash_command)]
@@ -40,114 +42,101 @@ pub async fn area_attack_roll(
     #[description = "Set to false to turn off random target selection. On by default."]
     randomize_order: Option<bool>,
 ) -> Result<(), Error> {
-    let defer = ctx.defer();
-    let required_accuracy = 1 + accuracy_reduction.unwrap_or(0);
-    let crit_6_count = crit_6_count.unwrap_or(DEFAULT_CRIT_DIE_COUNT);
+    let request = AttackRequest {
+        accuracy_dice: accuracy_dies,
+        damage_dice: u8::try_from(damage_dies).unwrap_or(0),
+        accuracy_reduction: accuracy_reduction.unwrap_or(0),
+        crit_die_count: crit_6_count.unwrap_or(DEFAULT_CRIT_DIE_COUNT),
+        status_effect_dice: status_effect_dies,
+        second_status_effect_dice: status_effect_dies_2,
+    };
     let randomize_order = randomize_order.unwrap_or(false);
 
-    let mut message = format!(
-        "### Area Attack roll.\nParameters: Accuracy dies: {accuracy_dies} | Required Accuracy: {required_accuracy} | Damage dies: {damage_dies}"
+    // The rng must be dropped before the next await.
+    let result = area_attack::area_attack(
+        &request,
+        split_csv(&targets),
+        randomize_order,
+        &mut rand::rng(),
     );
-    dice_rolls::append_crit_stat_if_changed(&mut message, crit_6_count);
-    if !randomize_order {
-        message.push_str(" | target randomization disabled");
-    }
-
-    message.push_str("\n\n");
-
-    if required_accuracy > accuracy_dies {
-        message.push_str("### That'd be an instant-miss! Did you typo your accuracy dies?");
-        let _ = send_ephemeral_reply(&ctx, message).await;
-        return Ok(());
-    }
-
-    let query = DiceQuery::new(accuracy_dies.into(), None, None, Some(crit_6_count));
-    let accuracy_roll_result = query.roll(&mut rand::rng());
-
-    message.push_str(&format!(
-        "**Accuracy roll**: {} ({required_accuracy} needed)\n",
-        dice_rolls::render_roll(&accuracy_roll_result).replace("\n", " – ")
-    ));
-
-    if required_accuracy > accuracy_roll_result.success_count {
-        append_random_mockery(&mut message, &COMPLETE_MISS_COMMENTARY);
-        let _ = defer.await;
-        let _ = ctx.reply(message).await;
-
-        return Ok(());
-    }
-
-    let targets = if randomize_order {
-        append_random_mockery(&mut message, &RANDOM_TARGET_ORDER_COMMENTARY);
-        select_random::get_randomized_elements_from_csv(None, targets)
-    } else {
-        select_random::split_csv(targets)
+    let attack = match result {
+        Ok(attack) => attack,
+        Err(NotEnoughAccuracyDice) => {
+            return reply_instant_miss(ctx, render_header(&request, randomize_order)).await;
+        }
     };
-    message.push('\n');
+    let message = render_area_attack(&request, randomize_order, &attack, pick_random);
 
-    let mut is_first_hit = true;
-    let mut damage_dies = damage_dies;
-    for target in targets {
-        if damage_dies <= 0 {
-            message.push_str("**Out  of damage dies!**\n");
-            append_random_mockery(&mut message, &OUT_OF_DAMAGE_DICE_COMMENTARY);
-            break;
-        }
-        message.push_str(&format!("**Targeting {target}!**\n"));
-
-        if damage_dies > 0 {
-            let query = DiceQuery::new(Some(damage_dies as u8), None, None, None);
-            let damage_roll_result = query.roll(&mut rand::rng());
-
-            let maybe_crit = if is_first_hit && accuracy_roll_result.is_critical_hit {
-                "(+CRIT)"
-            } else {
-                ""
-            };
-
-            message.push_str(&format!(
-                "> **Damage roll**: {} {maybe_crit}\n",
-                dice_rolls::render_roll(&damage_roll_result).replace("\n", " – ")
-            ));
-        }
-
-        append_status_effect_roll(status_effect_dies, "> ", "", &mut message);
-        append_status_effect_roll(status_effect_dies_2, "> ", "#2 ", &mut message);
-        is_first_hit = false;
-        damage_dies -= 1;
-    }
-
-    let _ = defer.await;
-
+    ctx.defer().await?;
     for message in split_long_messages(message) {
-        let _ = ctx.reply(message).await;
+        ctx.reply(message).await?;
     }
     Ok(())
 }
 
-fn append_status_effect_roll(
-    status_effect_dies: Option<u8>,
-    prefix: &str,
-    roll_number_string: &str,
-    message: &mut String,
-) {
-    let Some(status_effect_dies) = status_effect_dies else {
-        return;
-    };
-
-    let query = DiceQuery::new(status_effect_dies.into(), None, None, None);
-    let status_roll_result = query.roll(&mut rand::rng());
-
-    message.push_str(&format!(
-        "{prefix}**Status Effect {roll_number_string}roll**: {}\n",
-        dice_rolls::render_roll(&status_roll_result).replace("\n", " – ")
-    ));
+fn render_header(request: &AttackRequest, randomize_order: bool) -> String {
+    let mut message = format!(
+        "### Area Attack roll.\nParameters: Accuracy dies: {} | Required Accuracy: {} | Damage dies: {}",
+        request.accuracy_dice,
+        request.required_accuracy(),
+        request.damage_dice
+    );
+    append_crit_stat_if_changed(&mut message, request.crit_die_count);
+    if !randomize_order {
+        message.push_str(" | target randomization disabled");
+    }
+    message.push_str("\n\n");
+    message
 }
 
-fn append_random_mockery(message: &mut String, from: &'static [&'static str]) {
-    let mut rng = rand::rng();
-    let mockery = from.choose(&mut rng).expect("This should never be empty!");
-    message.push_str(&format!("*{}*\n", mockery));
+fn render_area_attack(
+    request: &AttackRequest,
+    randomize_order: bool,
+    attack: &AreaAttack,
+    mut commentary: impl FnMut(&'static [&'static str]) -> &'static str,
+) -> String {
+    let mut message = render_header(request, randomize_order);
+    message.push_str(&format!(
+        "**Accuracy roll**: {} ({} needed)\n",
+        render_inline(&attack.accuracy),
+        request.required_accuracy()
+    ));
+
+    let Some(hits) = &attack.hits else {
+        message.push_str(&format!("*{}*\n", commentary(&COMPLETE_MISS_COMMENTARY)));
+        return message;
+    };
+
+    if randomize_order {
+        let text = commentary(&RANDOM_TARGET_ORDER_COMMENTARY);
+        message.push_str(&format!("*{text}*\n"));
+    }
+    message.push('\n');
+
+    for (index, target) in hits.targets.iter().enumerate() {
+        message.push_str(&format!("**Targeting {}!**\n", target.target));
+
+        if let Some(damage) = &target.hit.damage {
+            let maybe_crit = if index == 0 && attack.accuracy.is_critical_hit {
+                "(+CRIT)"
+            } else {
+                ""
+            };
+            message.push_str(&format!(
+                "> **Damage roll**: {} {maybe_crit}\n",
+                render_inline(damage)
+            ));
+        }
+
+        message.push_str(&render_status_effects(&target.hit, "> "));
+    }
+
+    if hits.out_of_damage_dice {
+        let text = commentary(&OUT_OF_DAMAGE_DICE_COMMENTARY);
+        message.push_str(&format!("**Out  of damage dies!**\n*{text}*\n"));
+    }
+
+    message
 }
 
 const COMPLETE_MISS_COMMENTARY: [&str; 52] = [
@@ -415,3 +404,50 @@ const OUT_OF_DAMAGE_DICE_COMMENTARY: [&str; 52] = [
     "Collateral damage was canceled due to low resources.",
     "The last few targets just got a light breeze.",
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use backend::area_attack::{Hits, TargetHit};
+    use backend::attack::Hit;
+    use backend::dice::{DiceQuery, RollResult};
+
+    fn d6(values: Vec<u8>) -> RollResult {
+        DiceQuery::new(Some(values.len() as u8), None, None, None).evaluate(values)
+    }
+
+    #[test]
+    fn renders_hits_until_out_of_damage_dice() {
+        let request = AttackRequest {
+            accuracy_dice: 1,
+            damage_dice: 1,
+            accuracy_reduction: 0,
+            crit_die_count: DEFAULT_CRIT_DIE_COUNT,
+            status_effect_dice: None,
+            second_status_effect_dice: None,
+        };
+        let attack = AreaAttack {
+            accuracy: d6(vec![4]),
+            hits: Some(Hits {
+                targets: vec![TargetHit {
+                    target: "Ash".into(),
+                    hit: Hit {
+                        damage: Some(d6(vec![2])),
+                        status_effect: None,
+                        second_status_effect: None,
+                    },
+                }],
+                out_of_damage_dice: true,
+            }),
+        };
+
+        assert_eq!(
+            "### Area Attack roll.\nParameters: Accuracy dies: 1 | Required Accuracy: 1 | Damage dies: 1 | target randomization disabled\n\n\
+             **Accuracy roll**: 1d6 — **4** – **1** Success. (1 needed)\n\n\
+             **Targeting Ash!**\n\
+             > **Damage roll**: 1d6 — 2 – **0** Successes... \n\
+             **Out  of damage dies!**\n*Oh no*\n",
+            render_area_attack(&request, false, &attack, |_| "Oh no")
+        );
+    }
+}

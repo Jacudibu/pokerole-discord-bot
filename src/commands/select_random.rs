@@ -1,6 +1,6 @@
 use crate::commands::Error;
 use crate::shared::PoiseContext;
-use rand::RngExt;
+use backend::targets;
 
 /// Get randomized targets from a comma separated list of targets.
 #[poise::command(slash_command)]
@@ -15,31 +15,7 @@ pub async fn select_random(
     Ok(())
 }
 
-fn get_randomized_element_string(amount: u8, targets: String) -> String {
-    get_randomized_elements_from_csv(Some(amount as usize), targets).join(", ")
-}
-
-pub fn get_randomized_elements_from_csv(amount: Option<usize>, targets: String) -> Vec<String> {
-    let mut target_split = split_csv(targets);
-    let mut result = Vec::default();
-    let mut rng = rand::rng();
-
-    let amount = amount.unwrap_or(target_split.len().min(25));
-
-    for _ in 0..amount {
-        if target_split.is_empty() {
-            break;
-        }
-
-        let index = rng.random_range(0..target_split.len());
-        result.push(target_split.remove(index).trim().to_string());
-    }
-
-    result
-}
-
-pub fn split_csv(csv: String) -> Vec<String> {
-    csv.split(',')
-        .map(|x| x.trim().to_string())
-        .collect::<Vec<String>>()
+fn get_randomized_element_string(amount: u8, csv: String) -> String {
+    let targets = targets::split_csv(&csv);
+    targets::pick_random(targets, usize::from(amount), &mut rand::rng()).join(", ")
 }

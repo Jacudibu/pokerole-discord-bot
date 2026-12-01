@@ -17,6 +17,39 @@ impl AttackRequest {
     pub fn required_accuracy(&self) -> u8 {
         self.accuracy_reduction.saturating_add(1)
     }
+
+    pub(crate) fn roll_accuracy(
+        &self,
+        roll: &mut impl FnMut(DiceQuery) -> RollResult,
+    ) -> Result<RollResult, NotEnoughAccuracyDice> {
+        if self.required_accuracy() > self.accuracy_dice {
+            return Err(NotEnoughAccuracyDice);
+        }
+
+        Ok(roll(DiceQuery::new(
+            Some(self.accuracy_dice),
+            None,
+            None,
+            Some(self.crit_die_count),
+        )))
+    }
+
+    /// Damage and status effects against one target.
+    pub(crate) fn roll_hit(
+        &self,
+        damage_dice: u8,
+        roll: &mut impl FnMut(DiceQuery) -> RollResult,
+    ) -> Hit {
+        let mut roll_d6 = |amount| roll(DiceQuery::new(Some(amount), None, None, None));
+
+        Hit {
+            damage: Some(damage_dice)
+                .filter(|&amount| amount > 0)
+                .map(&mut roll_d6),
+            status_effect: self.status_effect_dice.map(&mut roll_d6),
+            second_status_effect: self.second_status_effect_dice.map(&mut roll_d6),
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -50,39 +83,11 @@ fn resolve(
     request: &AttackRequest,
     mut roll: impl FnMut(DiceQuery) -> RollResult,
 ) -> Result<Attack, NotEnoughAccuracyDice> {
-    if request.required_accuracy() > request.accuracy_dice {
-        return Err(NotEnoughAccuracyDice);
-    }
+    let accuracy = request.roll_accuracy(&mut roll)?;
+    let hit = (accuracy.success_count >= request.required_accuracy())
+        .then(|| request.roll_hit(request.damage_dice, &mut roll));
 
-    let accuracy = roll(DiceQuery::new(
-        Some(request.accuracy_dice),
-        None,
-        None,
-        Some(request.crit_die_count),
-    ));
-
-    if request.required_accuracy() > accuracy.success_count {
-        return Ok(Attack {
-            accuracy,
-            hit: None,
-        });
-    }
-
-    let mut roll_d6 = |amount| roll(DiceQuery::new(Some(amount), None, None, None));
-    let damage = Some(request.damage_dice)
-        .filter(|&amount| amount > 0)
-        .map(&mut roll_d6);
-    let status_effect = request.status_effect_dice.map(&mut roll_d6);
-    let second_status_effect = request.second_status_effect_dice.map(&mut roll_d6);
-
-    Ok(Attack {
-        accuracy,
-        hit: Some(Hit {
-            damage,
-            status_effect,
-            second_status_effect,
-        }),
-    })
+    Ok(Attack { accuracy, hit })
 }
 
 #[cfg(test)]

@@ -37,7 +37,6 @@ mod timestamp;
 mod weather;
 
 mod admin_intervention;
-mod area_attack_roll;
 mod character_commands;
 pub(crate) mod coc_specific;
 mod edit_guild;
@@ -50,7 +49,6 @@ mod say;
 mod server_stats;
 mod setting_time_offset;
 mod store_gm_experience;
-mod successive_action_roll;
 mod use_gm_experience;
 pub(crate) mod wallet_commands;
 
@@ -60,7 +58,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         edit_guild::edit_guild(),
         r#move::poke_move(),
         ability::ability(),
-        area_attack_roll::area_attack_roll(),
         item::item(),
         stats::stats(),
         stats::pokemon(),
@@ -84,7 +81,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         create_role_reaction_post::create_role_reaction_post(),
         setting_time_offset::setting_time_offset(),
         say::say(),
-        successive_action_roll::successive_action_roll(),
         about::about(),
         //prune_emojis::prune_emojis(),
         server_stats::server_stats(),
