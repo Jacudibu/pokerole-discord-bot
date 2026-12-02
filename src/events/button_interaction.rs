@@ -16,9 +16,8 @@ use crate::shared::errors::CommandInvocationError;
 use crate::shared::game_data::GameData;
 use crate::shared::utility::channel_id_ext::ChannelIdExt;
 use crate::shared::utility::message_splitting;
-use crate::shared::{clunky_stuff, dice_rolls, emoji, permissions};
+use crate::shared::{clunky_stuff, emoji, permissions};
 use crate::{Error, shared};
-use backend::rolls::dice;
 
 async fn get_game_data<'a>(
     framework: &'a FrameworkContext<'_>,
@@ -155,19 +154,6 @@ pub async fn handle_button_interaction(
                         .abilities
                         .build_ability_string(&emoji, &pokemon.name, &game_data.abilities)
                         .into(),
-                )
-                .await?;
-        }
-        "roll-dice" => {
-            let query = dice::parse_query(args[0])
-                .expect("This should always be a valid query in buttons!");
-            let message = dice_rolls::render_roll(&query.roll(&mut rand::rng()));
-            interaction
-                .create_response(
-                    framework.serenity_context,
-                    CreateInteractionResponse::Message(
-                        CreateInteractionResponseMessage::new().content(message),
-                    ),
                 )
                 .await?;
         }

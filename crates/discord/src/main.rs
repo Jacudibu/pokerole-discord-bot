@@ -1,4 +1,5 @@
 mod commands;
+mod interactions;
 
 use backend::errors::CommandInvocationError;
 use commands::{
@@ -9,9 +10,7 @@ use env_logger::Builder;
 use log::LevelFilter;
 use poise::builtins::on_error;
 use poise::{Command, CreateReply, FrameworkError, serenity_prelude as serenity};
-use pokerole_discord_bot::{
-    COC_SERVER_ID, Data, Error, get_coc_commands, handle_events, parse_data,
-};
+use pokerole_discord_bot::{COC_SERVER_ID, Data, Error, get_coc_commands, parse_data};
 use serenity::all::GuildId;
 use sqlx::{Pool, Sqlite};
 use std::str::FromStr;
@@ -37,7 +36,7 @@ async fn main() {
                 ..Default::default()
             },
             event_handler: |framework_context, full_event| {
-                Box::pin(handle_events(full_event, framework_context))
+                Box::pin(interactions::handle_events(full_event, framework_context))
             },
             on_error: |error| Box::pin(handle_error(error)),
             ..Default::default()

@@ -1,0 +1,24 @@
+//! Button and other component interactions which have been moved out of the old code.
+//! Everything not handled here is passed on to the old event handling.
+
+pub mod roll_again;
+
+use pokerole_discord_bot::{Data, Error};
+use serenity::all::{FullEvent, Interaction};
+
+type FrameworkContext<'a> = poise::FrameworkContext<'a, Data, Error>;
+
+pub async fn handle_events(
+    event: &FullEvent,
+    framework: FrameworkContext<'_>,
+) -> Result<(), Error> {
+    if let FullEvent::InteractionCreate {
+        interaction: Interaction::Component(component),
+    } = event
+        && roll_again::is_roll_again(component)
+    {
+        return roll_again::handle(framework.serenity_context, component).await;
+    }
+
+    pokerole_discord_bot::handle_events(event, framework).await
+}
