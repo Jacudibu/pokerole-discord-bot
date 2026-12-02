@@ -381,11 +381,49 @@ Active Move Limit: {}
             + self.dexterity_or_cool.count_limit_breaks()
     }
 
+    /// True if any stat is below the value which is currently set on the character.
+    /// Edits can only ever add points, so this means the character changed while it was being edited.
+    pub fn is_any_stat_below_set_value(&self) -> bool {
+        [
+            &self.strength_or_tough,
+            &self.dexterity_or_cool,
+            &self.vitality_or_beauty,
+            &self.special_or_cute,
+            &self.insight_or_clever,
+        ]
+        .iter()
+        .any(|stat| stat.current < stat.currently_set_on_character)
+    }
+
     pub fn is_any_stat_at_or_above_max(&self) -> bool {
         self.strength_or_tough.is_at_or_above_max()
             || self.insight_or_clever.is_at_or_above_max()
             || self.special_or_cute.is_at_or_above_max()
             || self.vitality_or_beauty.is_at_or_above_max()
             || self.dexterity_or_cool.is_at_or_above_max()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn social(edited: [i64; 5], set: [i64; 5]) -> GenericCharacterStats {
+        GenericCharacterStats::from_social_with_current_min(
+            edited[0], set[0], edited[1], set[1], edited[2], set[2], edited[3], set[3], edited[4],
+            set[4],
+        )
+    }
+
+    #[test]
+    fn added_points_are_not_below_the_set_value() {
+        assert!(!social([2, 1, 1, 1, 1], [1, 1, 1, 1, 1]).is_any_stat_below_set_value());
+        assert!(!social([2, 3, 1, 1, 1], [2, 3, 1, 1, 1]).is_any_stat_below_set_value());
+    }
+
+    #[test]
+    fn any_stat_below_the_set_value_is_found() {
+        assert!(social([1, 3, 1, 1, 1], [2, 3, 1, 1, 1]).is_any_stat_below_set_value());
+        assert!(social([2, 3, 1, 1, 1], [2, 3, 1, 1, 2]).is_any_stat_below_set_value());
     }
 }

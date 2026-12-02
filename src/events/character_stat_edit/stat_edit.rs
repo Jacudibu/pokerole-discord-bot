@@ -2,8 +2,8 @@ use std::str::FromStr;
 
 use crate::Error;
 use crate::events::character_stat_edit::{
-    CharacterDataForStatEditing, StatType, create_stat_edit_overview_message,
-    get_character_data_for_edit,
+    CharacterDataForStatEditing, NOT_OWNER_MESSAGE, OUTDATED_EDIT_MESSAGE, StatType,
+    create_stat_edit_overview_message, get_character_data_for_edit, user_owns_character,
 };
 use crate::events::{send_error, update_character_post};
 use crate::shared::character_stats::SingleCharacterStatType;
@@ -22,6 +22,10 @@ pub async fn handle_edit_stat_request(
 ) -> Result<(), Error> {
     let character_id = i64::from_str(args.remove(0))?;
 
+    if !user_owns_character(database, character_id, interaction.user.id).await? {
+        return send_error(&interaction, ctx, NOT_OWNER_MESSAGE).await;
+    }
+
     match args.remove(0) {
         "add" => edit_stat(ctx, interaction, database, game_data, character_id, args, 1).await,
         "subtract" => edit_stat(ctx, interaction, database, game_data, character_id, args, -1).await,
@@ -39,6 +43,11 @@ async fn apply_combat_stats(
     game_data: &GameData,
     character_id: i64,
 ) -> Result<(), Error> {
+    let character = get_character_data_for_edit(ctx, database, game_data, character_id).await;
+    if !character.can_apply_combat_edit() {
+        return send_error(&interaction, ctx, OUTDATED_EDIT_MESSAGE).await;
+    }
+
     let deferred_interaction = interaction.defer(ctx);
 
     let _ = sqlx::query!(
@@ -76,6 +85,11 @@ async fn apply_social_stats(
     game_data: &GameData,
     character_id: i64,
 ) -> Result<(), Error> {
+    let character = get_character_data_for_edit(ctx, database, game_data, character_id).await;
+    if !character.can_apply_social_edit() {
+        return send_error(&interaction, ctx, OUTDATED_EDIT_MESSAGE).await;
+    }
+
     let deferred_interaction = interaction.defer(ctx);
     let _ = sqlx::query!(
         "UPDATE character

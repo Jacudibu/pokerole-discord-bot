@@ -8,7 +8,7 @@ use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::utility::level_calculations;
 use serenity::all::{
     ButtonStyle, ComponentInteraction, CreateActionRow, CreateInteractionResponseMessage,
-    EditInteractionResponse, EditMessage, ReactionType,
+    EditInteractionResponse, EditMessage, ReactionType, UserId,
 };
 use serenity::builder::CreateButton;
 use serenity::client::Context;
@@ -29,6 +29,27 @@ pub async fn handle_character_editor_command(
         "edit-stat" => stat_edit::handle_edit_stat_request(context, interaction, database, game_data, args).await,
         &_ => { send_error(&interaction, context, "Seems like you are either trying to do something that's not yet implemented or that you are doing something fishy. Mhhhm~").await }
     }
+}
+
+const NOT_OWNER_MESSAGE: &str = "You don't seem to own this character. No touchies! *hiss*";
+const OUTDATED_EDIT_MESSAGE: &str = "Your character changed while you were editing, so these stats cannot be applied anymore. Please start a new edit.";
+
+/// Every button of the stat editor needs to check this, custom ids can be forged.
+async fn user_owns_character(
+    database: &Pool<Sqlite>,
+    character_id: i64,
+    user_id: UserId,
+) -> Result<bool, Error> {
+    let user_id = user_id.get() as i64;
+    let record = sqlx::query!(
+        "SELECT id FROM character WHERE id = ? AND user_id = ? LIMIT 1",
+        character_id,
+        user_id
+    )
+    .fetch_optional(database)
+    .await?;
+
+    Ok(record.is_some())
 }
 
 #[derive(PartialOrd, PartialEq)]
@@ -172,6 +193,14 @@ impl CharacterDataForStatEditing {
     }
     pub fn remaining_social_points(&self) -> i64 {
         self.rank.social_stat_points() as i64 - self.social_stats.calculate_invested_stat_points()
+    }
+
+    /// The edit might be outdated if the character was changed after the editing started.
+    pub fn can_apply_combat_edit(&self) -> bool {
+        self.remaining_combat_points() >= 0 && !self.combat_stats.is_any_stat_below_set_value()
+    }
+    pub fn can_apply_social_edit(&self) -> bool {
+        self.remaining_social_points() >= 0 && !self.social_stats.is_any_stat_below_set_value()
     }
 }
 
