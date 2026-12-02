@@ -169,7 +169,6 @@ impl Display for RegularPokemonTypes {
 
 #[derive(PartialEq, Eq, Copy, Clone)]
 pub enum ChangeCharacterStatDatabaseColumn {
-    Experience,
     TeraUnlockedNormal,
     TeraUnlockedFighting,
     TeraUnlockedFlying,
@@ -193,7 +192,6 @@ pub enum ChangeCharacterStatDatabaseColumn {
 impl ChangeCharacterStatDatabaseColumn {
     pub fn to_column_name<'a>(self) -> &'a str {
         match self {
-            ChangeCharacterStatDatabaseColumn::Experience => "experience",
             ChangeCharacterStatDatabaseColumn::TeraUnlockedNormal => "tera_unlocked_normal",
             ChangeCharacterStatDatabaseColumn::TeraUnlockedFighting => "tera_unlocked_fighting",
             ChangeCharacterStatDatabaseColumn::TeraUnlockedFlying => "tera_unlocked_flying",

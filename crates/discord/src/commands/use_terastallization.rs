@@ -45,7 +45,7 @@ pub async fn use_terastallization(
     Ok(())
 }
 
-fn into_tera_type(tera_type: RegularPokemonTypes) -> TeraType {
+pub(super) fn into_tera_type(tera_type: RegularPokemonTypes) -> TeraType {
     match tera_type {
         RegularPokemonTypes::Normal => TeraType::Normal,
         RegularPokemonTypes::Fighting => TeraType::Fighting,

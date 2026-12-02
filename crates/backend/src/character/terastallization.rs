@@ -1,3 +1,4 @@
+use crate::character::CharacterRef;
 use sqlx::{AssertSqlSafe, Pool, Sqlite};
 use std::fmt;
 
@@ -154,6 +155,63 @@ pub async fn use_terastallization(
     })
 }
 
+/// Describes why no charge was unlocked. Nothing has been changed in any of these cases,
+/// except possibly for [UnlockTerastallizationError::Database] if the commit itself failed.
+#[derive(Debug)]
+pub enum UnlockTerastallizationError {
+    CharacterNotFound { character_name: String },
+    Database(sqlx::Error),
+}
+
+impl fmt::Display for UnlockTerastallizationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            UnlockTerastallizationError::CharacterNotFound { character_name } => {
+                write!(f, "character {character_name} not found")
+            }
+            UnlockTerastallizationError::Database(e) => write!(f, "database error: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for UnlockTerastallizationError {}
+
+impl From<sqlx::Error> for UnlockTerastallizationError {
+    fn from(value: sqlx::Error) -> Self {
+        UnlockTerastallizationError::Database(value)
+    }
+}
+
+/// Unlocks one more charge of the given type for all of the characters.
+/// Either all of it happens or nothing does.
+pub async fn unlock_terastallization(
+    database: &Pool<Sqlite>,
+    characters: Vec<CharacterRef>,
+    tera_type: TeraType,
+) -> Result<(), UnlockTerastallizationError> {
+    let suffix = tera_type.column_suffix();
+    let mut transaction = database.begin().await?;
+    for character in characters {
+        // Adding in the statement itself keeps concurrent unlocks from overwriting each other.
+        // The column names come from an enum, so they are safe to use.
+        let unlocked = sqlx::query(AssertSqlSafe(format!(
+            "UPDATE character SET tera_unlocked_{suffix} = tera_unlocked_{suffix} + 1 WHERE id = ?"
+        )))
+        .bind(character.id)
+        .execute(&mut *transaction)
+        .await?;
+
+        if unlocked.rows_affected() == 0 {
+            return Err(UnlockTerastallizationError::CharacterNotFound {
+                character_name: character.name,
+            });
+        }
+    }
+    transaction.commit().await?;
+
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,6 +221,7 @@ mod tests {
     const USER_ID: i64 = 500;
     const OTHER_USER_ID: i64 = 600;
     const CHARACTER_ID: i64 = 400;
+    const SECOND_CHARACTER_ID: i64 = 401;
 
     const ALL_TYPES: [TeraType; 18] = [
         TeraType::Normal,
@@ -216,6 +275,40 @@ mod tests {
         .fetch_one(db)
         .await?;
         Ok(used)
+    }
+
+    /// Returns the unlocked charges of the given type.
+    async fn unlocked_charges(
+        db: &Pool<Sqlite>,
+        character_id: i64,
+        tera_type: TeraType,
+    ) -> Result<i64, sqlx::Error> {
+        let suffix = tera_type.column_suffix();
+        let (unlocked,): (i64,) = sqlx::query_as(AssertSqlSafe(format!(
+            "SELECT tera_unlocked_{suffix} FROM character WHERE id = ?"
+        )))
+        .bind(character_id)
+        .fetch_one(db)
+        .await?;
+        Ok(unlocked)
+    }
+
+    fn character(id: i64, name: &str) -> CharacterRef {
+        CharacterRef {
+            id,
+            name: name.into(),
+        }
+    }
+
+    async fn create_second_character(db: &Pool<Sqlite>) -> TestResult {
+        sqlx::query!(
+            "INSERT INTO character (id, user_id, guild_id, name, stat_message_id, stat_channel_id, experience) VALUES (?, ?, 100, 'Gary', 0, 0, 0)",
+            SECOND_CHARACTER_ID,
+            USER_ID
+        )
+        .execute(db)
+        .await?;
+        Ok(())
     }
 
     #[sqlx::test(migrations = "../../migrations")]
@@ -297,6 +390,83 @@ mod tests {
             result,
             Err(UseTerastallizationError::CharacterNotFound { .. })
         ));
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn unlocks_a_charge_for_every_character(db: Pool<Sqlite>) -> TestResult {
+        create_fixture(&db).await?;
+        create_second_character(&db).await?;
+        let characters = vec![
+            character(CHARACTER_ID, "Ash"),
+            character(SECOND_CHARACTER_ID, "Gary"),
+        ];
+
+        unlock_terastallization(&db, characters, TeraType::Fire).await?;
+
+        assert_eq!(
+            2,
+            unlocked_charges(&db, CHARACTER_ID, TeraType::Fire).await?
+        );
+        assert_eq!(
+            1,
+            unlocked_charges(&db, SECOND_CHARACTER_ID, TeraType::Fire).await?
+        );
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn every_type_can_be_unlocked(db: Pool<Sqlite>) -> TestResult {
+        create_fixture(&db).await?;
+
+        for tera_type in ALL_TYPES {
+            unlock_terastallization(&db, vec![character(CHARACTER_ID, "Ash")], tera_type).await?;
+        }
+
+        for tera_type in ALL_TYPES {
+            let expected = if tera_type == TeraType::Fire { 2 } else { 1 };
+            assert_eq!(
+                expected,
+                unlocked_charges(&db, CHARACTER_ID, tera_type).await?
+            );
+        }
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn concurrent_unlocks_are_all_applied(db: Pool<Sqlite>) -> TestResult {
+        create_fixture(&db).await?;
+
+        let (first, second) = tokio::join!(
+            unlock_terastallization(&db, vec![character(CHARACTER_ID, "Ash")], TeraType::Fire),
+            unlock_terastallization(&db, vec![character(CHARACTER_ID, "Ash")], TeraType::Fire),
+        );
+        first?;
+        second?;
+
+        assert_eq!(
+            3,
+            unlocked_charges(&db, CHARACTER_ID, TeraType::Fire).await?
+        );
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn unlocking_for_a_missing_character_changes_nothing(db: Pool<Sqlite>) -> TestResult {
+        create_fixture(&db).await?;
+        let characters = vec![character(CHARACTER_ID, "Ash"), character(999, "Nobody")];
+
+        let result = unlock_terastallization(&db, characters, TeraType::Fire).await;
+
+        assert!(matches!(
+            result,
+            Err(UnlockTerastallizationError::CharacterNotFound { character_name })
+                if character_name == "Nobody"
+        ));
+        assert_eq!(
+            1,
+            unlocked_charges(&db, CHARACTER_ID, TeraType::Fire).await?
+        );
         Ok(())
     }
 }

@@ -1,3 +1,4 @@
+use super::reward_followup::render_experience_log;
 use backend::character::spar::{self, SparError, SparParticipant, SparringSession};
 use backend::errors::CommandInvocationError;
 use pokerole_discord_bot::{
@@ -82,7 +83,7 @@ pub async fn reward_spar(
             log_action(
                 &ActionType::Reward,
                 LogActionArguments::triggered_by_user(&ctx),
-                render_reward_log(session.experience_value, &participant.character_name),
+                render_experience_log(session.experience_value, &participant.character_name),
             )
             .await;
         }
@@ -128,17 +129,6 @@ fn render_sparring_session(session: &SparringSession) -> String {
             names(false),
             names(true),
             session.experience_value
-        )
-    }
-}
-
-fn render_reward_log(amount: i64, character_name: &str) -> String {
-    if amount > 0 {
-        format!("Added {amount} experience to {character_name}")
-    } else {
-        format!(
-            "Removed {} experience from {character_name}",
-            amount.unsigned_abs()
         )
     }
 }

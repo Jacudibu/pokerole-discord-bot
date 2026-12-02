@@ -3,8 +3,10 @@ mod interactions;
 
 use backend::errors::CommandInvocationError;
 use commands::{
-    area_attack_roll, attack_roll, give_currency, pay, reward_spar, roll, store_gm_experience,
-    successive_action_roll, use_gm_experience, use_terastallization, withdraw,
+    area_attack_roll, attack_roll, give_currency, pay, reward_currency, reward_experience,
+    reward_giving_combat_tutorial, reward_giving_tour, reward_money, reward_spar,
+    reward_terastallization, roll, store_gm_experience, successive_action_roll, use_gm_experience,
+    use_terastallization, withdraw,
 };
 use env_logger::Builder;
 use log::LevelFilter;
@@ -83,7 +85,13 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     commands.push(attack_roll::attack_roll());
     commands.push(give_currency::give_currency());
     commands.push(pay::pay());
+    commands.push(reward_currency::reward_currency());
+    commands.push(reward_experience::reward_experience());
+    commands.push(reward_giving_combat_tutorial::reward_giving_combat_tutorial());
+    commands.push(reward_giving_tour::reward_giving_tour());
+    commands.push(reward_money::reward_money());
     commands.push(reward_spar::reward_spar());
+    commands.push(reward_terastallization::reward_terastallization());
     commands.push(roll::r());
     commands.push(roll::roll());
     commands.push(successive_action_roll::successive_action_roll());

@@ -1,7 +1,6 @@
-use crate::commands::autocompletion::autocomplete_character_name;
-use crate::commands::character_commands::reward_currency;
-use crate::commands::{Error, parse_variadic_args};
-use crate::shared::{PoiseContext, persistence};
+use super::reward_currency::execute_reward;
+use backend::money::reward::CurrencySelection;
+use pokerole_discord_bot::{Error, PoiseContext, autocomplete_character_name, parse_variadic_args};
 
 /// Reward players with the default currency of this server.
 #[allow(clippy::too_many_arguments)]
@@ -25,13 +24,9 @@ pub async fn reward_money(
     #[autocomplete = "autocomplete_character_name"] character8: Option<String>,
     #[autocomplete = "autocomplete_character_name"] character9: Option<String>,
 ) -> Result<(), Error> {
-    let guild_id = ctx.guild_id().expect("Command is guild_only!").get() as i64;
-    let args = parse_variadic_args(
+    let names = parse_variadic_args(
         character1, character2, character3, character4, character5, character6, character7,
         character8, character9,
     );
-
-    let currency = persistence::get_guild_default_currency(&ctx.data().database, guild_id).await?;
-
-    reward_currency::execute_reward_currency(&ctx, amount, guild_id, currency, args).await
+    execute_reward(&ctx, CurrencySelection::GuildDefault, amount, names).await
 }
