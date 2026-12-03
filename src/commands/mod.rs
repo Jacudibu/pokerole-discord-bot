@@ -270,7 +270,7 @@ const MISSING_GUILD_SETUP_ERROR_RESPONSE: &str =
 
 /// Ensures that a guild with the specified guild_id exists.
 /// If none is found, a new one is created.
-async fn ensure_guild_exists<'a>(ctx: &PoiseContext<'a>, guild_id: i64) -> Result<(), Error> {
+pub async fn ensure_guild_exists<'a>(ctx: &PoiseContext<'a>, guild_id: i64) -> Result<(), Error> {
     let result = sqlx::query!(
         "SELECT default_currency_id FROM guild WHERE id = ?",
         guild_id

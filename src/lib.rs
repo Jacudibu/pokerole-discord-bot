@@ -18,7 +18,9 @@ pub use commands::wallet_commands::update_wallet_post;
 pub use commands::{
     announce_level_up, ensure_user_exists, parse_character_names, parse_variadic_args, send_error,
 };
-pub use commands::{find_character, find_wallet, get_all_global_commands, is_user_admin_or_gm};
+pub use commands::{
+    ensure_guild_exists, find_character, find_wallet, get_all_global_commands, is_user_admin_or_gm,
+};
 pub use events::handle_events;
 pub use shared::PoiseContext;
 pub use shared::action_log::{ActionType, LogActionArguments, log_action};
@@ -30,4 +32,5 @@ pub use shared::emoji::get_character_emoji;
 pub use shared::enums::RegularPokemonTypes;
 pub use shared::game_data::parser::multi_source_parser::parse_data;
 pub use shared::utility::button_building::create_button;
+pub use shared::utility::input_validation::validate_user_input;
 pub use shared::utility::message_splitting::split_long_messages;

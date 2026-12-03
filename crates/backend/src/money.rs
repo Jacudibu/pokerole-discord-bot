@@ -5,3 +5,4 @@ pub mod currency;
 pub mod give;
 pub mod reward;
 pub mod wallet;
+pub mod wallet_management;

@@ -1,5 +1,6 @@
 pub mod area_attack_roll;
 pub mod attack_roll;
+pub mod create_wallet;
 pub mod give_currency;
 pub mod pay;
 pub mod reward_currency;
