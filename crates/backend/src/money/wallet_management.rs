@@ -105,6 +105,50 @@ pub async fn add_wallet_owner(
     Ok(())
 }
 
+#[derive(Debug)]
+pub enum RenameWalletError {
+    /// The server already has another wallet with this name.
+    NameTaken,
+    Database(sqlx::Error),
+}
+
+impl fmt::Display for RenameWalletError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            RenameWalletError::NameTaken => write!(f, "the wallet name is already taken"),
+            RenameWalletError::Database(e) => write!(f, "database error: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for RenameWalletError {}
+
+impl From<sqlx::Error> for RenameWalletError {
+    fn from(value: sqlx::Error) -> Self {
+        if is_unique_violation(&value) {
+            RenameWalletError::NameTaken
+        } else {
+            RenameWalletError::Database(value)
+        }
+    }
+}
+
+pub async fn rename_wallet(
+    database: &Pool<Sqlite>,
+    wallet_id: i64,
+    new_name: &str,
+) -> Result<(), RenameWalletError> {
+    sqlx::query!(
+        "UPDATE wallet SET name = ? WHERE id = ?",
+        new_name,
+        wallet_id
+    )
+    .execute(database)
+    .await?;
+
+    Ok(())
+}
+
 fn is_unique_violation(error: &sqlx::Error) -> bool {
     error
         .as_database_error()
@@ -208,6 +252,41 @@ mod tests {
         let result = add_wallet_owner(&db, wallet_id, CHARACTER_ID).await;
 
         assert!(matches!(result, Err(AddWalletOwnerError::AlreadyOwner)));
+        Ok(())
+    }
+
+    async fn wallet_name(db: &Pool<Sqlite>, wallet_id: i64) -> Result<String, sqlx::Error> {
+        Ok(
+            sqlx::query!("SELECT name FROM wallet WHERE id = ?", wallet_id)
+                .fetch_one(db)
+                .await?
+                .name,
+        )
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn wallet_can_be_renamed(db: Pool<Sqlite>) -> TestResult {
+        create_guild(&db).await?;
+        let id = create_wallet(&db, create_request(), NOW).await?;
+
+        rename_wallet(&db, id, "Rockets").await?;
+
+        assert_eq!("Rockets", wallet_name(&db, id).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn wallet_cannot_take_another_wallets_name(db: Pool<Sqlite>) -> TestResult {
+        create_guild(&db).await?;
+        create_wallet(&db, create_request(), NOW).await?;
+        let mut request = create_request();
+        request.name = "Rockets".into();
+        let id = create_wallet(&db, request, NOW).await?;
+
+        let result = rename_wallet(&db, id, "Team").await;
+
+        assert!(matches!(result, Err(RenameWalletError::NameTaken)));
+        assert_eq!("Rockets", wallet_name(&db, id).await?);
         Ok(())
     }
 }
