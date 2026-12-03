@@ -1,10 +1,11 @@
+use super::wallet_post::update_wallet_post;
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, AddWalletOwnerError};
 use poise::CreateReply;
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, autocomplete_character_name,
     autocomplete_wallet_name, ensure_guild_exists, find_character, find_wallet, log_action,
-    send_error, update_wallet_post, validate_user_input,
+    send_error, validate_user_input,
 };
 
 const MAX_WALLET_NAME_LENGTH: usize = 30;

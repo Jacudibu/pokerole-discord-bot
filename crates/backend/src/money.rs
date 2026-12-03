@@ -6,3 +6,4 @@ pub mod give;
 pub mod reward;
 pub mod wallet;
 pub mod wallet_management;
+pub mod wallet_overview;

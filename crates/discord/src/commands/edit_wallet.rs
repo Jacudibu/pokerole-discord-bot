@@ -1,9 +1,10 @@
+use super::wallet_post::update_wallet_post;
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, RenameWalletError};
 use poise::CreateReply;
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, autocomplete_wallet_name, find_wallet,
-    log_action, send_error, update_wallet_post,
+    log_action, send_error,
 };
 
 /// Update wallet data. All arguments are optional.

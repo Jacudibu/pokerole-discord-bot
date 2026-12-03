@@ -1,9 +1,10 @@
+use super::wallet_post::update_wallet_post;
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, CreateWalletError, CreateWalletRequest};
 use poise::CreateReply;
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, ensure_guild_exists, log_action,
-    send_error, update_wallet_post, validate_user_input,
+    send_error, validate_user_input,
 };
 use serenity::all::CreateMessage;
 

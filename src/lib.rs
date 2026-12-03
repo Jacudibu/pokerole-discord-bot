@@ -14,7 +14,6 @@ pub use commands::autocompletion::{
     autocomplete_pokemon_type, autocomplete_wallet_name,
 };
 pub use commands::coc_specific::get_coc_commands;
-pub use commands::wallet_commands::update_wallet_post;
 pub use commands::{
     announce_level_up, ensure_user_exists, parse_character_names, parse_variadic_args, send_error,
 };
@@ -32,5 +31,6 @@ pub use shared::emoji::get_character_emoji;
 pub use shared::enums::RegularPokemonTypes;
 pub use shared::game_data::parser::multi_source_parser::parse_data;
 pub use shared::utility::button_building::create_button;
+pub use shared::utility::error_handling::handle_error_during_message_edit;
 pub use shared::utility::input_validation::validate_user_input;
 pub use shared::utility::message_splitting::split_long_messages;

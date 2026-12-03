@@ -1,9 +1,10 @@
+use super::wallet_post::update_wallet_post;
 use backend::errors::ValidationError;
 use backend::money::wallet::{self, PayError, PayRequest, Payment};
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, autocomplete_currency_name,
     autocomplete_owned_character_name, autocomplete_wallet_name, find_character, find_wallet,
-    log_action, update_character_post_with_poise_context, update_wallet_post,
+    log_action, update_character_post_with_poise_context,
 };
 
 /// Pay money to a wallet.

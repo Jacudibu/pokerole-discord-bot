@@ -5,10 +5,9 @@ use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
 use crate::shared::data::Data;
 use crate::shared::errors::{ParseError, ValidationError};
 use crate::shared::game_data::pokemon::Pokemon;
-use crate::shared::utility::error_handling;
 use crate::shared::{PoiseContext, persistence};
 use poise::{Command, CreateReply, ReplyHandle};
-use serenity::all::{CreateActionRow, Message};
+use serenity::all::CreateActionRow;
 use serenity::model::guild::Member;
 use serenity::model::id::{GuildId, UserId};
 use serenity::model::prelude::User;
@@ -48,7 +47,6 @@ mod quest_commands;
 mod say;
 mod server_stats;
 mod setting_time_offset;
-pub(crate) mod wallet_commands;
 
 pub use character_commands::announce_level_up;
 
@@ -88,9 +86,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     ];
 
     for x in character_commands::get_all_commands() {
-        result.push(x);
-    }
-    for x in wallet_commands::get_all_commands() {
         result.push(x);
     }
     for x in quest_commands::get_all_commands() {
@@ -396,26 +391,6 @@ pub fn is_user_admin_or_gm(user_member: Cow<'_, Member>) -> bool {
         .roles
         .iter()
         .any(|r| r.get() == ADMIN_ROLE_ID || r.get() == GM_ROLE_ID || r.get() == TRIAL_GM_ROLE_ID)
-}
-
-pub(crate) async fn handle_error_during_message_edit<'a>(
-    ctx: &PoiseContext<'a>,
-    e: serenity::Error,
-    message_to_edit: Message,
-    updated_message_content: impl Into<String>,
-    components: Option<Vec<CreateActionRow>>,
-    name: impl Into<String>,
-) {
-    error_handling::handle_error_during_message_edit(
-        ctx.serenity_context(),
-        e,
-        message_to_edit,
-        updated_message_content,
-        components,
-        name,
-        Some(ctx.channel_id()),
-    )
-    .await;
 }
 
 async fn pokemon_from_autocomplete_string<'a>(

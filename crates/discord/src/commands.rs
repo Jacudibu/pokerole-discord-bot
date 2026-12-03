@@ -20,4 +20,6 @@ pub mod store_gm_experience;
 pub mod successive_action_roll;
 pub mod use_gm_experience;
 pub mod use_terastallization;
+pub mod wallet_info;
+mod wallet_post;
 pub mod withdraw;
