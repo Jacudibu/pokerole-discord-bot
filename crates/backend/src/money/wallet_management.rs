@@ -1,6 +1,6 @@
 //! Setting up and maintaining wallets.
 
-use sqlx::{Pool, Sqlite};
+use sqlx::{Pool, Sqlite, SqliteConnection};
 use std::fmt;
 
 pub struct CreateWalletRequest {
@@ -14,7 +14,7 @@ pub struct CreateWalletRequest {
 
 #[derive(Debug)]
 pub enum CreateWalletError {
-    /// The server already has a wallet with this name.
+    /// The server already has a wallet with this name, ignoring case.
     NameTaken,
     Database(sqlx::Error),
 }
@@ -41,11 +41,18 @@ impl From<sqlx::Error> for CreateWalletError {
 }
 
 /// Creates an empty wallet without owners and returns its id. The guild has to exist.
+/// Names are unique per guild, ignoring case.
 pub async fn create_wallet(
     database: &Pool<Sqlite>,
     request: CreateWalletRequest,
     now: i64,
 ) -> Result<i64, CreateWalletError> {
+    // Takes the write lock right away, so nobody can claim the name between check and insert.
+    let mut transaction = database.begin_with("BEGIN IMMEDIATE").await?;
+    if is_name_taken(&mut transaction, request.guild_id, &request.name, None).await? {
+        return Err(CreateWalletError::NameTaken);
+    }
+
     let result = sqlx::query!(
         "INSERT INTO wallet (name, guild_id, bot_message_id, bot_message_channel_id, creation_timestamp) VALUES (?, ?, ?, ?, ?)",
         request.name,
@@ -54,8 +61,9 @@ pub async fn create_wallet(
         request.post_channel_id,
         now,
     )
-    .execute(database)
+    .execute(&mut *transaction)
     .await?;
+    transaction.commit().await?;
 
     Ok(result.last_insert_rowid())
 }
@@ -107,7 +115,7 @@ pub async fn add_wallet_owner(
 
 #[derive(Debug)]
 pub enum RenameWalletError {
-    /// The server already has another wallet with this name.
+    /// The server already has another wallet with this name, ignoring case.
     NameTaken,
     Database(sqlx::Error),
 }
@@ -133,20 +141,49 @@ impl From<sqlx::Error> for RenameWalletError {
     }
 }
 
+/// Renames a wallet. Changing only the case of its own name is allowed.
 pub async fn rename_wallet(
     database: &Pool<Sqlite>,
     wallet_id: i64,
     new_name: &str,
 ) -> Result<(), RenameWalletError> {
+    let mut transaction = database.begin_with("BEGIN IMMEDIATE").await?;
+    let guild_id = sqlx::query!("SELECT guild_id FROM wallet WHERE id = ?", wallet_id)
+        .fetch_one(&mut *transaction)
+        .await?
+        .guild_id;
+    if is_name_taken(&mut transaction, guild_id, new_name, Some(wallet_id)).await? {
+        return Err(RenameWalletError::NameTaken);
+    }
+
     sqlx::query!(
         "UPDATE wallet SET name = ? WHERE id = ?",
         new_name,
         wallet_id
     )
-    .execute(database)
+    .execute(&mut *transaction)
     .await?;
+    transaction.commit().await?;
 
     Ok(())
+}
+
+/// Compares in Rust, as SQLite only ignores the case of ASCII letters.
+/// This matches how commands look up wallets by name.
+async fn is_name_taken(
+    connection: &mut SqliteConnection,
+    guild_id: i64,
+    name: &str,
+    ignored_wallet_id: Option<i64>,
+) -> Result<bool, sqlx::Error> {
+    let wallets = sqlx::query!("SELECT id, name FROM wallet WHERE guild_id = ?", guild_id)
+        .fetch_all(connection)
+        .await?;
+    let lowercase_name = name.to_lowercase();
+
+    Ok(wallets
+        .iter()
+        .any(|x| Some(x.id) != ignored_wallet_id && x.name.to_lowercase() == lowercase_name))
 }
 
 fn is_unique_violation(error: &sqlx::Error) -> bool {
@@ -287,6 +324,36 @@ mod tests {
 
         assert!(matches!(result, Err(RenameWalletError::NameTaken)));
         assert_eq!("Rockets", wallet_name(&db, id).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn wallet_names_ignore_case(db: Pool<Sqlite>) -> TestResult {
+        create_guild(&db).await?;
+        let mut request = create_request();
+        request.name = "Ärger".into();
+        create_wallet(&db, request, NOW).await?;
+        let id = create_wallet(&db, create_request(), NOW).await?;
+
+        let mut request = create_request();
+        request.name = "äRGER".into();
+        let created = create_wallet(&db, request, NOW).await;
+        let renamed = rename_wallet(&db, id, "ärger").await;
+
+        assert!(matches!(created, Err(CreateWalletError::NameTaken)));
+        assert!(matches!(renamed, Err(RenameWalletError::NameTaken)));
+        assert_eq!("Team", wallet_name(&db, id).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn wallet_can_change_the_case_of_its_name(db: Pool<Sqlite>) -> TestResult {
+        create_guild(&db).await?;
+        let id = create_wallet(&db, create_request(), NOW).await?;
+
+        rename_wallet(&db, id, "TEAM").await?;
+
+        assert_eq!("TEAM", wallet_name(&db, id).await?);
         Ok(())
     }
 }

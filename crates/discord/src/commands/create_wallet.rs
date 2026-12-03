@@ -1,3 +1,4 @@
+use super::MAX_WALLET_NAME_LENGTH;
 use super::wallet_post::update_wallet_post;
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, CreateWalletError, CreateWalletRequest};
@@ -7,8 +8,6 @@ use pokerole_discord_bot::{
     send_error, validate_user_input,
 };
 use serenity::all::CreateMessage;
-
-const MAX_WALLET_NAME_LENGTH: usize = 30;
 
 /// Create a new wallet within the database.
 #[poise::command(

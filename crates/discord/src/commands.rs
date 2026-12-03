@@ -1,3 +1,6 @@
+/// Applies wherever a command validates a wallet name.
+const MAX_WALLET_NAME_LENGTH: usize = 30;
+
 pub mod add_wallet_owner;
 pub mod area_attack_roll;
 pub mod attack_roll;

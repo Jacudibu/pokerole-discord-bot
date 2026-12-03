@@ -1,10 +1,11 @@
+use super::MAX_WALLET_NAME_LENGTH;
 use super::wallet_post::update_wallet_post;
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, RenameWalletError};
 use poise::CreateReply;
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, autocomplete_wallet_name, find_wallet,
-    log_action, send_error,
+    log_action, send_error, validate_user_input,
 };
 
 /// Update wallet data. All arguments are optional.
@@ -26,6 +27,9 @@ pub async fn edit_wallet(
     let Some(name) = name else {
         return send_error(&ctx, "No changes requested, aborting.").await;
     };
+    if let Err(e) = validate_user_input(&name, MAX_WALLET_NAME_LENGTH) {
+        return send_error(&ctx, e).await;
+    }
     wallet_management::rename_wallet(&ctx.data().database, wallet.id, &name)
         .await
         .map_err(|e| into_command_error(e, &name))?;
