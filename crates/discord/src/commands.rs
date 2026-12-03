@@ -1,3 +1,4 @@
+pub mod add_wallet_owner;
 pub mod area_attack_roll;
 pub mod attack_roll;
 pub mod create_wallet;

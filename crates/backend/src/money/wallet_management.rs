@@ -60,6 +60,51 @@ pub async fn create_wallet(
     Ok(result.last_insert_rowid())
 }
 
+#[derive(Debug)]
+pub enum AddWalletOwnerError {
+    /// The character already is an owner of the wallet.
+    AlreadyOwner,
+    Database(sqlx::Error),
+}
+
+impl fmt::Display for AddWalletOwnerError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            AddWalletOwnerError::AlreadyOwner => write!(f, "the character already is an owner"),
+            AddWalletOwnerError::Database(e) => write!(f, "database error: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for AddWalletOwnerError {}
+
+impl From<sqlx::Error> for AddWalletOwnerError {
+    fn from(value: sqlx::Error) -> Self {
+        if is_unique_violation(&value) {
+            AddWalletOwnerError::AlreadyOwner
+        } else {
+            AddWalletOwnerError::Database(value)
+        }
+    }
+}
+
+/// Makes a character an owner of a wallet.
+pub async fn add_wallet_owner(
+    database: &Pool<Sqlite>,
+    wallet_id: i64,
+    character_id: i64,
+) -> Result<(), AddWalletOwnerError> {
+    sqlx::query!(
+        "INSERT INTO wallet_owner (wallet_id, character_id) VALUES (?, ?)",
+        wallet_id,
+        character_id,
+    )
+    .execute(database)
+    .await?;
+
+    Ok(())
+}
+
 fn is_unique_violation(error: &sqlx::Error) -> bool {
     error
         .as_database_error()
@@ -119,6 +164,50 @@ mod tests {
         let result = create_wallet(&db, create_request(), NOW).await;
 
         assert!(matches!(result, Err(CreateWalletError::NameTaken)));
+        Ok(())
+    }
+
+    const USER_ID: i64 = 200;
+    const CHARACTER_ID: i64 = 300;
+
+    /// Returns the id of a wallet without owners.
+    async fn create_wallet_and_character(
+        db: &Pool<Sqlite>,
+    ) -> Result<i64, Box<dyn std::error::Error + Send + Sync>> {
+        create_guild(db).await?;
+        sqlx::query!(
+            "INSERT INTO character (id, user_id, guild_id, name, stat_message_id, stat_channel_id, experience) VALUES (?, ?, ?, 'Ash', 0, 0, 0)",
+            CHARACTER_ID,
+            USER_ID,
+            GUILD_ID
+        )
+        .execute(db)
+        .await?;
+        Ok(create_wallet(db, create_request(), NOW).await?)
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn owner_can_be_added(db: Pool<Sqlite>) -> TestResult {
+        let wallet_id = create_wallet_and_character(&db).await?;
+
+        add_wallet_owner(&db, wallet_id, CHARACTER_ID).await?;
+
+        let owner = sqlx::query!("SELECT wallet_id, character_id FROM wallet_owner")
+            .fetch_one(&db)
+            .await?;
+        assert_eq!(wallet_id, owner.wallet_id);
+        assert_eq!(CHARACTER_ID, owner.character_id);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn owner_cannot_be_added_twice(db: Pool<Sqlite>) -> TestResult {
+        let wallet_id = create_wallet_and_character(&db).await?;
+        add_wallet_owner(&db, wallet_id, CHARACTER_ID).await?;
+
+        let result = add_wallet_owner(&db, wallet_id, CHARACTER_ID).await;
+
+        assert!(matches!(result, Err(AddWalletOwnerError::AlreadyOwner)));
         Ok(())
     }
 }

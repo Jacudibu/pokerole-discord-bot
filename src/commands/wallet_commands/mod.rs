@@ -5,13 +5,11 @@ use crate::shared::data::Data;
 use poise::Command;
 use serenity::all::{ChannelId, EditMessage, MessageId};
 
-mod add_wallet_owner;
 mod edit_wallet;
 mod wallet_info;
 
 pub fn get_all_commands() -> Vec<Command<Data, Error>> {
     vec![
-        add_wallet_owner::add_wallet_owner(),
         wallet_info::wallet_info(),
         edit_wallet::edit_wallet(),
     ]

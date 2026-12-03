@@ -101,19 +101,6 @@ pub mod create_mock {
         data.cache.update_character_names(&data.database).await;
     }
 
-    pub async fn wallet(db: &Pool<Sqlite>, guild_id: i64, wallet_id: i64, name: &String) {
-        let timestamp = Utc::now().timestamp();
-        let _ = sqlx::query!("INSERT INTO wallet (id, name, guild_id, bot_message_channel_id, bot_message_id, creation_timestamp) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
-            wallet_id,
-            name,
-            guild_id,
-            0,
-            0,
-            timestamp
-        ).fetch_one(db)
-            .await;
-    }
-
     pub async fn quest_signup(db: &Pool<Sqlite>, quest_id: i64, character_id: i64) {
         let timestamp = Utc::now().timestamp();
         let _ = sqlx::query!(

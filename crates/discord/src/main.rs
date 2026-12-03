@@ -3,10 +3,10 @@ mod interactions;
 
 use backend::errors::CommandInvocationError;
 use commands::{
-    area_attack_roll, attack_roll, create_wallet, give_currency, pay, reward_currency,
-    reward_experience, reward_giving_combat_tutorial, reward_giving_tour, reward_money,
-    reward_spar, reward_terastallization, roll, store_gm_experience, successive_action_roll,
-    use_gm_experience, use_terastallization, withdraw,
+    add_wallet_owner, area_attack_roll, attack_roll, create_wallet, give_currency, pay,
+    reward_currency, reward_experience, reward_giving_combat_tutorial, reward_giving_tour,
+    reward_money, reward_spar, reward_terastallization, roll, store_gm_experience,
+    successive_action_roll, use_gm_experience, use_terastallization, withdraw,
 };
 use env_logger::Builder;
 use log::LevelFilter;
@@ -100,6 +100,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     commands.push(use_terastallization::use_terastallization());
     commands.push(withdraw::withdraw());
     commands.push(create_wallet::create_wallet());
+    commands.push(add_wallet_owner::add_wallet_owner());
     commands
 }
 
