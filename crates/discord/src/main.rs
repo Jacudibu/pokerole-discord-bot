@@ -3,10 +3,11 @@ mod interactions;
 
 use backend::errors::CommandInvocationError;
 use commands::{
-    add_wallet_owner, area_attack_roll, attack_roll, create_wallet, edit_wallet, give_currency,
-    pay, reward_currency, reward_experience, reward_giving_combat_tutorial, reward_giving_tour,
-    reward_money, reward_spar, reward_terastallization, roll, store_gm_experience,
-    successive_action_roll, use_gm_experience, use_terastallization, wallet_info, withdraw,
+    about, add_wallet_owner, area_attack_roll, attack_roll, create_wallet, edit_wallet,
+    give_currency, pay, reward_currency, reward_experience, reward_giving_combat_tutorial,
+    reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll,
+    store_gm_experience, successive_action_roll, use_gm_experience, use_terastallization,
+    wallet_info, withdraw,
 };
 use env_logger::Builder;
 use log::LevelFilter;
@@ -81,6 +82,7 @@ async fn main() {
 /// Commands of the old code, plus the ones which have been moved into this crate.
 fn get_global_commands() -> Vec<Command<Data, Error>> {
     let mut commands = pokerole_discord_bot::get_all_global_commands();
+    commands.push(about::about());
     commands.push(area_attack_roll::area_attack_roll());
     commands.push(attack_roll::attack_roll());
     commands.push(give_currency::give_currency());
