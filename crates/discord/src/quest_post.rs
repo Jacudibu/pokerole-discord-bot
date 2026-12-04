@@ -110,7 +110,9 @@ fn render_participants(
     let hidden_count = entries.len().saturating_sub(MAX_SIGNUP_DISPLAY_COUNT);
 
     if mechanism == SelectionMechanism::FirstComeFirstServe {
-        let count = waiting.len().min(maximum_participants.max(0) as usize);
+        // Manually added characters are accepted already, and take up spots too.
+        let free_spots = (maximum_participants.max(0) as usize).saturating_sub(accepted.len());
+        let count = waiting.len().min(free_spots);
         accepted.extend(waiting.drain(..count));
     }
 
@@ -180,6 +182,29 @@ mod tests {
             text
         );
         assert!(!hidden);
+    }
+
+    #[test]
+    fn manually_added_characters_take_up_spots() {
+        let entries = [entry(1, true), entry(2, false), entry(3, false)];
+
+        let (text, _) =
+            render_participants(&entries, 2, SelectionMechanism::FirstComeFirstServe, true);
+
+        let (participants, waiting) = text.split_once("**Waiting Queue:**").unwrap();
+        assert!(participants.contains("c1 ") && participants.contains("c2 "));
+        assert!(waiting.contains("c3 "));
+    }
+
+    #[test]
+    fn more_manual_additions_than_spots_leave_everyone_else_waiting() {
+        let entries = [entry(1, true), entry(2, true), entry(3, false)];
+
+        let (text, _) =
+            render_participants(&entries, 1, SelectionMechanism::FirstComeFirstServe, true);
+
+        let (_, waiting) = text.split_once("**Waiting Queue:**").unwrap();
+        assert!(waiting.contains("c3 "));
     }
 
     #[test]
