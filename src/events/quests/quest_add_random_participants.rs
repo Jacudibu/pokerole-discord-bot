@@ -38,11 +38,21 @@ pub async fn quest_add_random_participants(
 }
 
 async fn execute(data: &Data, user_id: i64, channel_id: i64) -> Result<String, Error> {
+    let mut transaction = data.database.begin().await?;
+    // Writing before reading makes concurrent selections wait for each other instead of both
+    // filling the same free spots.
+    sqlx::query!(
+        "UPDATE quest SET maximum_participant_count = maximum_participant_count WHERE channel_id = ?",
+        channel_id
+    )
+    .execute(&mut *transaction)
+    .await?;
+
     let quest_record = sqlx::query!(
         "SELECT creator_id, maximum_participant_count FROM quest WHERE channel_id = ?",
         channel_id
     )
-    .fetch_one(&data.database)
+    .fetch_one(&mut *transaction)
     .await?;
 
     if quest_record.creator_id != user_id {
@@ -53,7 +63,7 @@ async fn execute(data: &Data, user_id: i64, channel_id: i64) -> Result<String, E
         "SELECT COUNT(*) as count FROM quest_signup WHERE quest_id = ? AND accepted = true",
         channel_id
     )
-    .fetch_one(&data.database)
+    .fetch_one(&mut *transaction)
     .await?;
 
     if accepted_participants.count as i64 >= quest_record.maximum_participant_count {
@@ -71,7 +81,7 @@ WHERE quest_signup.quest_id = ? AND quest_signup.accepted = false
 ORDER BY quest_signup.timestamp DESC",
         channel_id
     )
-    .fetch_all(&data.database)
+    .fetch_all(&mut *transaction)
     .await?;
 
     if floating_participants.is_empty() {
@@ -80,7 +90,7 @@ ORDER BY quest_signup.timestamp DESC",
         ));
     }
 
-    let mut result = String::from("The following participants where randomly chosen:\n");
+    let mut result = String::from("The following participants were randomly chosen:\n");
     let mut chosen_character_ids = Vec::new();
     {
         let mut rng = rand::rng();
@@ -104,9 +114,49 @@ ORDER BY quest_signup.timestamp DESC",
             channel_id,
             x
         )
-        .execute(&data.database)
+        .execute(&mut *transaction)
         .await?;
     }
 
+    transaction.commit().await?;
+
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::execute;
+    use crate::shared::enums::QuestParticipantSelectionMechanism;
+    use crate::{Error, database_mocks};
+    use sqlx::{Pool, Sqlite};
+
+    #[sqlx::test]
+    async fn concurrent_selections_do_not_overfill(db: Pool<Sqlite>) -> Result<(), Error> {
+        let data = database_mocks::create_mock::data(db.clone()).await;
+        database_mocks::create_mock::guild(&db, 300).await;
+        database_mocks::create_mock::user(&db, 200).await;
+        database_mocks::create_mock::quest(
+            &db,
+            100,
+            300,
+            200,
+            400,
+            1,
+            QuestParticipantSelectionMechanism::Random,
+        )
+        .await;
+        for (id, name) in [(500, "first"), (501, "second")] {
+            database_mocks::create_mock::character(&data, 300, 200, id, &String::from(name)).await;
+            database_mocks::create_mock::quest_signup(&db, 100, id).await;
+        }
+
+        let (first, second) = tokio::join!(execute(&data, 200, 100), execute(&data, 200, 100));
+
+        assert_ne!(first.is_ok(), second.is_ok());
+        let accepted = sqlx::query!("SELECT character_id FROM quest_signup WHERE accepted = true")
+            .fetch_all(&db)
+            .await?;
+        assert_eq!(1, accepted.len());
+        Ok(())
+    }
 }
