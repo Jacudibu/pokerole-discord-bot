@@ -2,6 +2,7 @@
 //! See `docs/adr/adr001_decoupling_from_discord.md` and `adr002_backend_structure.md`.
 
 pub mod actor;
+pub mod backup;
 pub mod character;
 pub mod errors;
 pub mod guild;

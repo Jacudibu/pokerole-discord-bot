@@ -11,7 +11,6 @@ use serenity::model::id::ChannelId;
 use sqlx::{Pool, Sqlite};
 use tokio::join;
 
-mod backups;
 mod button_interaction;
 mod guild_member_removal;
 mod handle_emoji_reaction;
@@ -87,7 +86,6 @@ pub async fn handle_events<'a>(
         }
         FullEvent::Ready { .. } => {
             join!(
-                backups::start_backup_thread(framework.serenity_context, framework.user_data),
                 status_message::start_status_updater_thread(
                     framework.serenity_context,
                     framework.user_data
@@ -231,12 +229,6 @@ async fn send_error(
     content: &str,
 ) -> Result<(), Error> {
     send_ephemeral_reply(interaction, context, content).await
-}
-
-async fn send_error_to_log_channel(ctx: &Context, message: impl Into<String>) {
-    let _ = constants::ERROR_LOG_CHANNEL
-        .send_message(ctx, CreateMessage::new().content(message))
-        .await;
 }
 
 async fn try_send_error_to_server(

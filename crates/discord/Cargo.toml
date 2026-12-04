@@ -18,4 +18,4 @@ poise = { workspace = true }
 rand = { workspace = true }
 serenity = { workspace = true }
 sqlx = { workspace = true }
-tokio = { workspace = true, features = ["macros", "time"] }
+tokio = { workspace = true, features = ["fs", "macros", "time"] }

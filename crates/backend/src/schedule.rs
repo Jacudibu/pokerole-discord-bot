@@ -1,6 +1,6 @@
 //! When the recurring jobs run next. All times are UTC.
 
-use chrono::{DateTime, Datelike, Days, Months, Utc};
+use chrono::{DateTime, Datelike, Days, Months, TimeDelta, Timelike, Utc};
 
 /// The weekly reset runs every Monday at 00:01.
 pub fn next_weekly_reset(now: DateTime<Utc>) -> DateTime<Utc> {
@@ -21,6 +21,21 @@ pub fn next_monthly_reset(now: DateTime<Utc>) -> DateTime<Utc> {
         .and_hms_opt(0, 2, 0)
         .expect("00:02 exists on every day")
         .and_utc()
+}
+
+/// Backups are made at 00:00 and 12:00.
+///
+/// A time less than two minutes ahead is skipped, so that waking up slightly too early
+/// doesn't lead to a second backup right after the first one.
+pub fn next_backup(now: DateTime<Utc>) -> DateTime<Utc> {
+    let earliest = now + TimeDelta::minutes(2);
+    let hours_until_next_run = i64::from(12 - earliest.hour() % 12);
+    let start_of_hour = earliest
+        .date_naive()
+        .and_hms_opt(earliest.hour(), 0, 0)
+        .expect("every full hour of a day exists")
+        .and_utc();
+    start_of_hour + TimeDelta::hours(hours_until_next_run)
 }
 
 #[cfg(test)]
@@ -64,5 +79,25 @@ mod tests {
         ] {
             assert_eq!(time(expected), next_monthly_reset(time(now)), "{now}");
         }
+    }
+
+    #[test]
+    fn backups_run_at_midnight_and_noon() {
+        for (now, expected) in [
+            ("2026-12-04T00:00:00Z", "2026-12-04T12:00:00Z"),
+            ("2026-12-04T09:30:00Z", "2026-12-04T12:00:00Z"),
+            ("2026-12-04T12:00:00Z", "2026-12-05T00:00:00Z"),
+            ("2026-12-31T18:00:00Z", "2027-01-01T00:00:00Z"),
+        ] {
+            assert_eq!(time(expected), next_backup(time(now)), "{now}");
+        }
+    }
+
+    #[test]
+    fn a_backup_which_is_about_to_be_due_is_skipped() {
+        assert_eq!(
+            time("2026-12-05T12:00:00Z"),
+            next_backup(time("2026-12-04T23:59:59Z"))
+        );
     }
 }
