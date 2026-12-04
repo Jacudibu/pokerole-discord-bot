@@ -337,11 +337,14 @@ impl Pokemon {
         if let Some(value) = api.get(&fixed_name) {
             return (None, Some(value));
         }
-        let options: Vec<String> = api
+        let mut options: Vec<String> = api
             .keys()
             .filter(|x| x.contains(fixed_name.split(' '.to_owned()).collect::<Vec<&str>>()[0]))
             .cloned()
             .collect();
+        // HashMap keys come in a random order. Sorting by ID keeps the fallback below stable
+        // across restarts and prefers base species, which have lower IDs than their other forms.
+        options.sort_by_key(|x| (api[x].pokemon_id.0, x.clone()));
 
         if options.is_empty() {
             warn!("Found no matches for {}", fixed_name);
