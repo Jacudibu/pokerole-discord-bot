@@ -2,16 +2,19 @@
 
 mod backups;
 mod monthly_reset;
+mod restart_notification;
 pub mod weekly_reset;
 
 use pokerole_discord_bot::Data;
 use serenity::all::{ChannelId, Context, CreateMessage};
 
 /// Starts the jobs. `Ready` can be received more than once, so each of them must only start once.
+/// The restart notification is sent every time.
 pub fn on_ready(ctx: &Context, data: &Data) {
     backups::start(ctx, data);
     weekly_reset::start(ctx, data);
     monthly_reset::start(ctx, data);
+    restart_notification::send(ctx, data);
 }
 
 /// Posts a message to each of the channels. Channels which can't be posted to are skipped.

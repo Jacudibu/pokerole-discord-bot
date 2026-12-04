@@ -14,7 +14,6 @@ use tokio::join;
 mod button_interaction;
 mod guild_member_removal;
 mod handle_emoji_reaction;
-mod restart_notifications;
 mod select_menu_interaction;
 mod status_message;
 
@@ -87,10 +86,6 @@ pub async fn handle_events<'a>(
         FullEvent::Ready { .. } => {
             join!(
                 status_message::start_status_updater_thread(
-                    framework.serenity_context,
-                    framework.user_data
-                ),
-                restart_notifications::send_restart_notification(
                     framework.serenity_context,
                     framework.user_data
                 ),
