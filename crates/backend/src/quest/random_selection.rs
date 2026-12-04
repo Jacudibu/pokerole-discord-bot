@@ -72,7 +72,7 @@ pub async fn select_random_participants(
     )
     .fetch_one(&mut *transaction)
     .await?;
-    let free_spots = quest.maximum_participant_count - accepted.count as i64;
+    let free_spots = quest.maximum_participant_count - accepted.count;
     if free_spots <= 0 {
         return Err(SelectionError::QuestFull);
     }

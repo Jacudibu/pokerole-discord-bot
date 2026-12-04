@@ -46,8 +46,7 @@ pub async fn create_quest(
         .await
         .unwrap()
         .messages(ctx, GetMessages::new().limit(50))
-        .await
-        .unwrap();
+        .await?;
 
     if messages.len() > 40 {
         let _ = reply_message.delete(&ctx).await;
@@ -88,8 +87,7 @@ pub async fn create_quest(
                 .await
                 .unwrap()
                 .messages(ctx, GetMessages::new())
-                .await
-                .unwrap()
+                .await?
             {
                 if message.kind == MessageType::PinsAdd {
                     let _ = message.delete(&ctx).await;

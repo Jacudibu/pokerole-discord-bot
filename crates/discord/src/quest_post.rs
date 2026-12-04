@@ -6,7 +6,8 @@ use backend::quest::{self, SelectionMechanism};
 use pokerole_discord_bot::{Data, Error, get_character_emoji};
 use serenity::all::{ChannelId, Context, CreateActionRow, EditMessage, MessageId};
 
-const MAX_SIGNUP_DISPLAY_COUNT: usize = 18;
+/// Discord rejects longer messages.
+const MESSAGE_CHARACTER_LIMIT: usize = 2000;
 
 struct Entry {
     signup: Signup,
@@ -22,17 +23,20 @@ pub async fn quest_post(
 ) -> Result<(String, Vec<CreateActionRow>), Error> {
     let settings = quest::settings(&data.database, quest_id).await?;
     let entries = load_entries(ctx, data, quest_id).await?;
+    let mut footer = format!(
+        "\nParticipant Selection Method: **{:?}**\nMaximum Participants: **{}**",
+        settings.mechanism, settings.maximum_participants,
+    );
+    footer.push_str("\n**Use the buttons below to sign up!**");
+
+    let budget = MESSAGE_CHARACTER_LIMIT - footer.chars().count();
     let (mut text, has_hidden_signups) = render_participants(
         &entries,
         settings.maximum_participants,
         settings.mechanism,
-        true,
+        Some(budget),
     );
-    text.push_str(&format!(
-        "\nParticipant Selection Method: **{:?}**\nMaximum Participants: **{}**",
-        settings.mechanism, settings.maximum_participants,
-    ));
-    text.push_str("\n**Use the buttons below to sign up!**");
+    text.push_str(&footer);
 
     Ok((text, signup_buttons(settings.mechanism, has_hidden_signups)))
 }
@@ -49,7 +53,7 @@ pub async fn full_participant_list(
         &entries,
         settings.maximum_participants,
         settings.mechanism,
-        false,
+        None,
     );
     Ok(text)
 }
@@ -85,29 +89,18 @@ async fn load_entries(ctx: &Context, data: &Data, quest_id: i64) -> Result<Vec<E
     Ok(entries)
 }
 
-/// Returns the list, and whether signups were left out of it.
+/// Returns the list, and whether signups were left out of it to stay within `budget` characters.
 fn render_participants(
     entries: &[Entry],
     maximum_participants: i64,
     mechanism: SelectionMechanism,
-    limit_length: bool,
+    budget: Option<usize>,
 ) -> (String, bool) {
     let (mut accepted, mut waiting): (Vec<&Entry>, Vec<&Entry>) =
         entries.iter().partition(|x| x.signup.accepted);
-    let mut text = String::new();
     if entries.is_empty() {
-        return (text, false);
+        return (String::new(), false);
     }
-
-    let (shown_accepted, shown_waiting) = if limit_length {
-        (
-            MAX_SIGNUP_DISPLAY_COUNT,
-            MAX_SIGNUP_DISPLAY_COUNT - accepted.len().min(MAX_SIGNUP_DISPLAY_COUNT),
-        )
-    } else {
-        (usize::MAX, usize::MAX)
-    };
-    let hidden_count = entries.len().saturating_sub(MAX_SIGNUP_DISPLAY_COUNT);
 
     if mechanism == SelectionMechanism::FirstComeFirstServe {
         // Manually added characters are accepted already, and take up spots too.
@@ -116,40 +109,63 @@ fn render_participants(
         accepted.extend(waiting.drain(..count));
     }
 
-    if mechanism != SelectionMechanism::FirstComeFirstServe && accepted.is_empty() {
-        text.push_str("**Signups:**\n");
-        add_names(&mut text, &waiting, shown_accepted, false);
-    } else {
-        text.push_str("**Participants:**\n");
-        add_names(&mut text, &accepted, shown_accepted, true);
-        if !waiting.is_empty() {
-            text.push_str("\n**Waiting Queue:**\n");
-            add_names(&mut text, &waiting, shown_waiting, false);
-        }
-    }
+    let lines: Vec<String> =
+        if mechanism != SelectionMechanism::FirstComeFirstServe && accepted.is_empty() {
+            section("**Signups:**\n", &waiting, false)
+        } else {
+            let mut lines = section("**Participants:**\n", &accepted, true);
+            lines.extend(section("\n**Waiting Queue:**\n", &waiting, false));
+            lines
+        };
 
-    if limit_length && hidden_count > 0 {
-        text.push_str(&format!(
-            "- **And {hidden_count} more!** Press the button below to see all.\n"
-        ));
+    let full: String = lines.concat();
+    match budget {
+        Some(budget) if full.chars().count() > budget => (cut_off(&lines, budget), true),
+        _ => (full, false),
     }
-    (text, hidden_count > 0)
 }
 
-fn add_names(text: &mut String, entries: &[&Entry], max: usize, link_character_sheet: bool) {
-    for Entry { signup, emoji } in entries.iter().copied().take(max) {
-        let link = if link_character_sheet {
-            format!(" (<#{}>)", signup.stat_channel_id)
-        } else {
-            String::new()
-        };
-        text.push_str(&format!(
-            "- {emoji}{} (<@{}>) Lv.{}{link}\n",
-            signup.character_name,
-            signup.user_id,
-            1 + signup.character_experience / 100,
-        ));
+/// One string per signup, the first one preceded by the heading.
+fn section(heading: &str, entries: &[&Entry], link_character_sheet: bool) -> Vec<String> {
+    entries
+        .iter()
+        .enumerate()
+        .map(|(index, Entry { signup, emoji })| {
+            let heading = if index == 0 { heading } else { "" };
+            let link = if link_character_sheet {
+                format!(" (<#{}>)", signup.stat_channel_id)
+            } else {
+                String::new()
+            };
+            format!(
+                "{heading}- {emoji}{} (<@{}>) Lv.{}{link}\n",
+                signup.character_name,
+                signup.user_id,
+                1 + signup.character_experience / 100,
+            )
+        })
+        .collect()
+}
+
+/// As many whole lines as fit, followed by how many were left out.
+fn cut_off(lines: &[String], budget: usize) -> String {
+    let note = |hidden| format!("- **And {hidden} more!** Press the button below to see all.\n");
+    // The final number is at most this long.
+    let available = budget.saturating_sub(note(lines.len()).chars().count());
+
+    let mut text = String::new();
+    let mut length = 0;
+    let mut shown = 0;
+    for line in lines {
+        length += line.chars().count();
+        if length > available {
+            break;
+        }
+        text.push_str(line);
+        shown += 1;
     }
+    text.push_str(&note(lines.len() - shown));
+    text
 }
 
 #[cfg(test)]
@@ -175,7 +191,7 @@ mod tests {
         let entries = [entry(1, false), entry(2, false)];
 
         let (text, hidden) =
-            render_participants(&entries, 1, SelectionMechanism::FirstComeFirstServe, true);
+            render_participants(&entries, 1, SelectionMechanism::FirstComeFirstServe, None);
 
         assert_eq!(
             "**Participants:**\n- c1 (<@9>) Lv.2 (<#7>)\n\n**Waiting Queue:**\n- c2 (<@9>) Lv.2\n",
@@ -189,7 +205,7 @@ mod tests {
         let entries = [entry(1, true), entry(2, false), entry(3, false)];
 
         let (text, _) =
-            render_participants(&entries, 2, SelectionMechanism::FirstComeFirstServe, true);
+            render_participants(&entries, 2, SelectionMechanism::FirstComeFirstServe, None);
 
         let (participants, waiting) = text.split_once("**Waiting Queue:**").unwrap();
         assert!(participants.contains("c1 ") && participants.contains("c2 "));
@@ -201,7 +217,7 @@ mod tests {
         let entries = [entry(1, true), entry(2, true), entry(3, false)];
 
         let (text, _) =
-            render_participants(&entries, 1, SelectionMechanism::FirstComeFirstServe, true);
+            render_participants(&entries, 1, SelectionMechanism::FirstComeFirstServe, None);
 
         let (_, waiting) = text.split_once("**Waiting Queue:**").unwrap();
         assert!(waiting.contains("c3 "));
@@ -210,21 +226,40 @@ mod tests {
     #[test]
     fn lists_signups_until_somebody_is_accepted() {
         let (text, _) =
-            render_participants(&[entry(1, false)], 1, SelectionMechanism::Random, true);
+            render_participants(&[entry(1, false)], 1, SelectionMechanism::Random, None);
 
         assert_eq!("**Signups:**\n- c1 (<@9>) Lv.2\n", text);
     }
 
     #[test]
     fn long_lists_are_cut_off_only_in_the_post() {
-        let entries: Vec<Entry> = (0..20).map(|id| entry(id, false)).collect();
+        let entries: Vec<Entry> = (0..100).map(|id| entry(id, false)).collect();
+        let mechanism = SelectionMechanism::FirstComeFirstServe;
 
-        let (post, hidden) = render_participants(&entries, 4, SelectionMechanism::GMPicks, true);
-        let (full, _) = render_participants(&entries, 4, SelectionMechanism::GMPicks, false);
+        let (post, hidden) = render_participants(&entries, 8, mechanism, Some(500));
+        let (full, full_hidden) = render_participants(&entries, 8, mechanism, None);
 
         assert!(hidden);
-        assert!(post.contains("And 2 more!"));
-        assert!(!post.contains("c18 "));
-        assert!(full.contains("c19 "));
+        assert!(post.chars().count() <= 500, "{post}");
+        let shown = post.matches("(<@9>)").count();
+        assert!(
+            post.contains(&format!("And {} more!", 100 - shown)),
+            "{post}"
+        );
+        assert!(!full_hidden);
+        assert_eq!(100, full.matches("(<@9>)").count());
+    }
+
+    #[test]
+    fn a_list_which_exactly_fits_is_not_cut_off() {
+        let entries: Vec<Entry> = (0..30).map(|id| entry(id, false)).collect();
+        let mechanism = SelectionMechanism::GMPicks;
+        let (full, _) = render_participants(&entries, 4, mechanism, None);
+
+        let (post, hidden) =
+            render_participants(&entries, 4, mechanism, Some(full.chars().count()));
+
+        assert!(!hidden);
+        assert_eq!(full, post);
     }
 }
