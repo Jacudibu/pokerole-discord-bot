@@ -25,7 +25,6 @@ mod r#move;
 mod nature;
 mod potion;
 mod rule;
-mod scale;
 mod stats;
 mod status;
 mod timestamp;
@@ -59,7 +58,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         weather::weather(),
         metronome::metronome(),
         prune_emojis::prune_emojis(),
-        scale::scale(),
         create_emojis::create_emojis(),
         encounter::encounter(),
         potion::potion(),

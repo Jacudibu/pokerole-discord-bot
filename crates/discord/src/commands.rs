@@ -30,6 +30,7 @@ pub mod reward_terastallization;
 pub mod roll;
 mod roll_rendering;
 pub mod say;
+pub mod scale;
 pub mod select_random;
 pub mod store_gm_experience;
 pub mod successive_action_roll;
