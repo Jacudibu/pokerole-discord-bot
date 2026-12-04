@@ -18,6 +18,7 @@ use env_logger::Builder;
 use log::LevelFilter;
 use poise::builtins::on_error;
 use poise::{Command, CreateReply, FrameworkError, serenity_prelude as serenity};
+use pokerole_discord_bot::DataPaths;
 use pokerole_discord_bot::{COC_SERVER_ID, Data, Error, get_coc_commands, parse_data};
 use serenity::all::GuildId;
 use sqlx::{Pool, Sqlite};
@@ -28,7 +29,11 @@ use std::sync::Arc;
 async fn main() {
     init_logging();
 
-    let data = Data::new(initialize_database().await, Arc::new(parse_data().await)).await;
+    let data = Data::new(
+        initialize_database().await,
+        Arc::new(parse_data(&data_paths_from_env()).await),
+    )
+    .await;
 
     let global_commands = get_global_commands();
     let coc_commands = get_coc_commands();
@@ -164,6 +169,15 @@ async fn handle_error(error: FrameworkError<'_, Data, Error>) {
                 log::error!("Fatal error while sending error message: {}", e);
             }
         }
+    }
+}
+
+fn data_paths_from_env() -> DataPaths {
+    let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("missing {name}"));
+    DataPaths {
+        pokemon_api: var("POKEMON_API"),
+        pokerole_data: var("POKEROLE_DATA").into(),
+        custom_data: var("CUSTOM_DATA").into(),
     }
 }
 

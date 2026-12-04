@@ -39,7 +39,7 @@ pub use shared::enums::RegularPokemonTypes;
 pub use shared::game_data::GameData;
 pub use shared::game_data_lookup::GameDataLookup;
 pub use shared::game_data::parser::custom_data::PokemonSpeciesId;
-pub use shared::game_data::parser::multi_source_parser::parse_data;
+pub use shared::game_data::parser::multi_source_parser::{DataPaths, parse_data};
 pub use shared::game_data::weather::Weather;
 pub use shared::utility::button_building::create_button;
 pub use shared::utility::error_handling::handle_error_during_message_edit;

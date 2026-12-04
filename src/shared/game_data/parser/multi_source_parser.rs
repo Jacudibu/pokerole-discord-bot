@@ -22,21 +22,25 @@ use crate::shared::game_data::weather::Weather;
 use crate::shared::game_data::{BASE_DATA_ID, GameData, MultiSourceGameData, pokerole_data};
 use log::{error, warn};
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::PathBuf;
 use std::sync::Arc;
 
-pub async fn parse_data() -> MultiSourceGameData {
-    let pokerole_api_path = std::env::var("POKEMON_API").expect("missing POKEMON_API");
+/// Where to find the data repositories.
+pub struct DataPaths {
+    /// Has to end with a path separator.
+    pub pokemon_api: String,
+    pub pokerole_data: PathBuf,
+    pub custom_data: PathBuf,
+}
 
-    let pokerole_data_path = std::env::var("POKEROLE_DATA").expect("missing POKEROLE_DATA");
-    let pokerole_data_path = Path::new(&pokerole_data_path);
-
-    let custom_data_path = std::env::var("CUSTOM_DATA").expect("missing CUSTOM_DATA");
-    let custom_data_path = Path::new(&custom_data_path);
+pub async fn parse_data(paths: &DataPaths) -> MultiSourceGameData {
+    let pokerole_api_path = paths.pokemon_api.clone();
+    let pokerole_data_path = paths.pokerole_data.as_path();
+    let custom_data_path = paths.custom_data.as_path();
 
     let type_efficiency = pokemon_api_parser::parse_type_efficacy(pokerole_api_path.clone());
     let pokemon_api_data = pokemon_api_parser::parse_pokemon_api(pokerole_api_path);
-    let pokerole_data = pokerole_data::parser::parse(Path::new(&pokerole_data_path));
+    let pokerole_data = pokerole_data::parser::parse(pokerole_data_path);
     let (custom_base_data, mut issues) =
         custom_data::parser::parse(custom_data_path.join("base_data").as_path());
 
@@ -331,7 +335,13 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     #[ignore = "needs the game data repositories"]
     async fn parses_game_data() {
-        let data = parse_data().await;
+        let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("missing {name}"));
+        let paths = DataPaths {
+            pokemon_api: var("POKEMON_API"),
+            pokerole_data: var("POKEROLE_DATA").into(),
+            custom_data: var("CUSTOM_DATA").into(),
+        };
+        let data = parse_data(&paths).await;
 
         assert!(!data.base_data.pokemon.is_empty());
         assert!(!data.base_data.moves.is_empty());
