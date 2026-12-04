@@ -1,4 +1,5 @@
-# ⚠ Development has moved off GitHub in 2025. To receive access to the source code, contact me through the development discord server.
+[![License: AGPL 3](https://img.shields.io/badge/License-AGLPL%203-lightgrey.svg)](https://www.gnu.org/licenses/agpl-3.0.html)
+[![Discord](https://img.shields.io/discord/1115690620342763645.svg?logo=discord&logoColor=white&logoWidth=20&labelColor=7289DA&label=Discord&color=17cf48)](https://discord.gg/wf7eUEBk9w)
 
 A discord bot to support playing a homebrewed, Mystery-Dungeon Themed version
 of [Pokérole](https://www.pokeroleproject.com).
