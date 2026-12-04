@@ -37,7 +37,6 @@ mod edit_guild;
 mod edit_rules;
 mod pin_or_unpin;
 mod prune_emojis;
-mod say;
 mod server_stats;
 mod setting_time_offset;
 
@@ -66,7 +65,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         potion::potion(),
         create_role_reaction_post::create_role_reaction_post(),
         setting_time_offset::setting_time_offset(),
-        say::say(),
         //prune_emojis::prune_emojis(),
         server_stats::server_stats(),
         pin_or_unpin::pin_or_unpin(),

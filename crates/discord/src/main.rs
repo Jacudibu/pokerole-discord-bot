@@ -8,8 +8,9 @@ use commands::{
     attack_roll, calculate_hp_damage_modifier, complete_quest, create_quest, create_wallet,
     edit_wallet, efficiency, give_currency, pay, player_info, remove_quest_participant,
     reward_currency, reward_experience, reward_giving_combat_tutorial, reward_giving_tour,
-    reward_money, reward_spar, reward_terastallization, roll, select_random, store_gm_experience,
-    successive_action_roll, use_gm_experience, use_terastallization, wallet_info, withdraw,
+    reward_money, reward_spar, reward_terastallization, roll, say, select_random,
+    store_gm_experience, successive_action_roll, use_gm_experience, use_terastallization,
+    wallet_info, withdraw,
 };
 use env_logger::Builder;
 use log::LevelFilter;
@@ -106,6 +107,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     commands.push(reward_terastallization::reward_terastallization());
     commands.push(roll::r());
     commands.push(roll::roll());
+    commands.push(say::say());
     commands.push(select_random::select_random());
     commands.push(successive_action_roll::successive_action_roll());
     commands.push(store_gm_experience::store_gm_experience());
