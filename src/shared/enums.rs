@@ -6,7 +6,7 @@ use serde::Deserialize;
 use strum_macros::{EnumIter, EnumString};
 
 // Used by the game data, so they live there.
-pub use crate::shared::game_data::enums::{
+pub use game_data::enums::{
     CombatOrSocialStat, HappinessDamageModifier, MoveCategory, MoveType, MysteryDungeonRank,
     PokemonGeneration, PokemonType, RegionalVariant, Stat,
 };

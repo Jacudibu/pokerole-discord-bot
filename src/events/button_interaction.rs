@@ -14,7 +14,7 @@ use crate::events::{
     try_send_error_to_server,
 };
 use crate::shared::errors::CommandInvocationError;
-use crate::shared::game_data::GameData;
+use game_data::GameData;
 use crate::shared::utility::message_splitting;
 use crate::shared::{clunky_stuff, emoji, permissions};
 use crate::{Error, shared};

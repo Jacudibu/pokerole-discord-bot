@@ -1099,6 +1099,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "game_data"
+version = "0.1.0"
+dependencies = [
+ "csv",
+ "log",
+ "serde",
+ "serde_json",
+ "strum",
+ "strum_macros",
+ "tokio",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2148,9 +2161,9 @@ version = "0.1.0"
 dependencies = [
  "backend",
  "chrono",
- "csv",
  "env_logger",
  "futures",
+ "game_data",
  "image",
  "log",
  "more-asserts",
@@ -2158,7 +2171,6 @@ dependencies = [
  "rand 0.10.4",
  "regex",
  "serde",
- "serde_json",
  "serde_with",
  "serenity",
  "sqlx",

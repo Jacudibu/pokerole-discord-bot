@@ -5,7 +5,7 @@ use crate::shared::PoiseContext;
 use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::cache::CharacterCacheItem;
 use crate::shared::character::update_character_post_with_poise_context;
-use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
+use game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::utility::level_calculations;
 
 /// Resets a characters stats to its default values.

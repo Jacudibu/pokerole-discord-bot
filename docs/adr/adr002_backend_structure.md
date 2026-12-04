@@ -36,10 +36,10 @@ This is the target. A module or folder is added when its first use case moves.
 
 ### Game data gets its own crate
 
-`crates/game_data` loads and checks the game data, in the stages load, resolve, layer and finalize. It is created as part of the parser rewrite.
+`crates/game_data` loads and checks the game data. It was created before the parser rewrite, which will restructure it into the stages load, resolve, layer and finalize.
 
 - It has no Discord, SQL or environment access. The caller says where the data is.
-- It does not format Discord messages. That moves to `discord`.
+- It may build texts with Discord markdown and emojis, as Discord stays the only frontend for the foreseeable future.
 - It depends on no other crate of this project. `backend` may depend on it.
 - It can be used on its own, in particular to verify data consistency in the CI of the data repository.
 
@@ -64,10 +64,9 @@ This is the target. A module or folder is added when its first use case moves.
 - Where new code goes follows from the feature it belongs to.
 - The direction of dependencies between domains is only a convention, the compiler does not enforce it.
 - `game_data` is one more crate, which has to be added to `members` and `default-members`.
-- Untangling the Discord formatting from the game data types is part of the rewrite.
 
 ## Migration
 
 1. Move the existing modules into their domains in a PR which only moves code, once no other open work touches them. `Actor` moves from the wallet module to its own file.
-2. Create `game_data` with the parser rewrite.
+2. Move the game data into `game_data`, then rewrite the parser.
 3. Place other code in its domain when it moves to `backend`.

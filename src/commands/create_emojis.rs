@@ -6,7 +6,7 @@ use crate::commands::{
 use crate::shared::choices::GenderChoice;
 use crate::shared::emoji::EmojiData;
 use crate::shared::enums::Gender;
-use crate::shared::game_data::pokemon::Pokemon;
+use game_data::pokemon::Pokemon;
 use crate::shared::{PoiseContext, emoji};
 use log::{info, warn};
 use serenity::all::{CreateAttachment, Emoji, GuildId};

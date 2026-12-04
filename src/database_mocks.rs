@@ -1,8 +1,8 @@
 #[cfg(test)]
 pub mod create_mock {
     use crate::shared::data::Data;
-    use crate::shared::game_data::type_efficiency::TypeEfficiency;
-    use crate::shared::game_data::{GameData, MultiSourceGameData};
+    use game_data::type_efficiency::TypeEfficiency;
+    use game_data::{GameData, MultiSourceGameData};
     use chrono::Utc;
     use sqlx::{Pool, Sqlite};
     use std::collections::HashMap;

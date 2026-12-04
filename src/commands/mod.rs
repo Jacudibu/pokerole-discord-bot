@@ -5,7 +5,7 @@ use crate::Error;
 use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
 use crate::shared::data::Data;
 use crate::shared::errors::{ParseError, ValidationError};
-use crate::shared::game_data::pokemon::Pokemon;
+use game_data::pokemon::Pokemon;
 use crate::shared::{PoiseContext, persistence};
 use poise::{Command, CreateReply, ReplyHandle};
 use serenity::all::CreateActionRow;

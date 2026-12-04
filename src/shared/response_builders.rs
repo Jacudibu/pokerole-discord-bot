@@ -1,6 +1,6 @@
 use crate::shared::game_data_lookup::GameDataLookup;
 use crate::Error;
-use crate::shared::game_data::MultiSourceGameData;
+use game_data::MultiSourceGameData;
 use crate::shared::utility::button_building;
 use crate::shared::utility::dataset_selector::{STATS_ID, create_dataset_selector};
 use crate::shared::{SerenityContext, emoji};

@@ -1,7 +1,7 @@
 use crate::shared::PoiseContext;
 use crate::shared::errors::ParseError;
-use crate::shared::game_data::pokemon::Pokemon;
-use crate::shared::game_data::{GameData, MultiSourceGameData};
+use game_data::pokemon::Pokemon;
+use game_data::{GameData, MultiSourceGameData};
 use serenity::all::{ComponentInteraction, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 

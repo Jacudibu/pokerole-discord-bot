@@ -13,7 +13,7 @@ use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::choices::PokemonTypeChoice;
 use crate::shared::enums::{Gender, RegularPokemonTypes};
 use crate::shared::errors::ValidationError;
-use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
+use game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data_lookup::GameDataLookup;
 use serenity::all::User;
 use serenity::prelude::Mentionable;

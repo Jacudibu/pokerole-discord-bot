@@ -3,7 +3,7 @@ pub use backend::money::balances::{get_currency_character_amount, set_currency_c
 pub use backend::money::currency::{CurrencyEntity, get_currency};
 use crate::shared::emoji;
 use crate::shared::errors::{CommandInvocationError, DatabaseError};
-use crate::shared::game_data::{BASE_DATA_ID, MultiSourceGameData};
+use game_data::{BASE_DATA_ID, MultiSourceGameData};
 use log::warn;
 use sqlx::{Pool, Sqlite};
 

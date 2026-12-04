@@ -211,6 +211,7 @@ fn init_logging() {
         // Covers both this binary and the library of the same name.
         .filter_module("pokerole_discord_bot", LevelFilter::max())
         .filter_module("backend", LevelFilter::max())
+        .filter_module("game_data", LevelFilter::max())
         .init();
 }
 

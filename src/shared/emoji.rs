@@ -2,8 +2,8 @@ use crate::shared::game_data_lookup::GameDataLookup;
 use crate::Error;
 use crate::shared::data::Data;
 use crate::shared::enums::{Gender, PokemonType, RegionalVariant};
-use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
-use crate::shared::game_data::pokemon::Pokemon;
+use game_data::parser::custom_data::PokemonSpeciesId;
+use game_data::pokemon::Pokemon;
 use crate::shared::utility::error_handling;
 use crate::shared::{SerenityContext, constants};
 use image::{DynamicImage, GenericImageView, ImageFormat};
@@ -13,14 +13,12 @@ use sqlx::{Pool, Sqlite};
 use std::fs::File;
 use std::io::{BufReader, Cursor, Read, Seek};
 
-pub const POKE_COIN: &str = "<:poke_coin:1120237132200546304>";
 
-pub const RANK_BRONZE: &str = "<:badge_bronze:1119186018793435177>";
-pub const RANK_SILVER: &str = "<:badge_silver:1119185975545954314>";
-pub const RANK_GOLD: &str = "<:badge_gold:1119185974149251092>";
-pub const RANK_PLATINUM: &str = "<:badge_platinum:1119185972635107378>";
-pub const RANK_DIAMOND: &str = "<:badge_diamond:1119185970374389760>";
 
+// Used by the game data, so they live there.
+pub use game_data::emoji::{
+    POKE_COIN, RANK_BRONZE, RANK_SILVER, RANK_GOLD, RANK_PLATINUM, RANK_DIAMOND, DOT_EMPTY, DOT_FILLED,
+};
 pub const UNICODE_CROSS_MARK_BUTTON: &str = "❎";
 pub const UNICODE_CROSS_MARK: &str = "❌";
 pub const UNICODE_CHECK_MARK: &str = "✔️";
@@ -33,8 +31,6 @@ pub const CROSSED_SWORDS: &str = "⚔️";
 pub const PARTY_POPPER: &str = "🎉";
 pub const PARTYING_FACE: &str = "🥳";
 
-pub const DOT_EMPTY: char = '⭘';
-pub const DOT_FILLED: char = '⬤';
 pub const DOT_OVERCHARGED: char = '⧳';
 
 pub async fn get_character_emoji(

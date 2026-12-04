@@ -1,4 +1,4 @@
-use crate::shared::game_data::GameData;
+use game_data::GameData;
 use rand::prelude::IteratorRandom;
 
 /// Returns the move string of a randomly selected metronome move.

@@ -14,7 +14,6 @@ pub mod discord_error_codes;
 pub mod emoji;
 pub mod enums;
 pub mod errors;
-pub mod game_data;
 pub mod game_data_lookup;
 pub mod metronome;
 pub mod permissions;

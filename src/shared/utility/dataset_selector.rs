@@ -1,4 +1,4 @@
-use crate::shared::game_data::MultiSourceGameData;
+use game_data::MultiSourceGameData;
 use crate::shared::persistence;
 use serenity::all::{
     CreateActionRow, CreateSelectMenu, CreateSelectMenuKind, CreateSelectMenuOption, GuildId,

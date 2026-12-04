@@ -4,7 +4,7 @@ use std::sync::atomic::AtomicBool;
 use sqlx::{Pool, Sqlite};
 
 use crate::shared::cache::Cache;
-use crate::shared::game_data::MultiSourceGameData;
+use game_data::MultiSourceGameData;
 
 pub struct Data {
     pub database: Pool<Sqlite>,

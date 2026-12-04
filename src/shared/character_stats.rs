@@ -1,5 +1,5 @@
 use crate::shared::emoji;
-use crate::shared::game_data::pokemon::{Pokemon, PokemonStat};
+use game_data::pokemon::{Pokemon, PokemonStat};
 use std::cmp::Ordering;
 
 enum CharacterStatType {
