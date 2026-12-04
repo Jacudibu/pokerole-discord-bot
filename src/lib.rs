@@ -27,7 +27,8 @@ pub use events::handle_events;
 pub use shared::PoiseContext;
 pub use shared::action_log::{ActionType, LogActionArguments, log_action};
 pub use shared::character::{
-    update_character_post_with_poise_context, update_character_post_with_serenity_context,
+    update_character_post_with_game_data, update_character_post_with_poise_context,
+    update_character_post_with_serenity_context,
 };
 pub use shared::character_stats::GenericCharacterStats;
 pub use shared::constants::{COC_SERVER_ID, DISCORD_MESSAGE_LENGTH_LIMIT, ERROR_LOG_CHANNEL};

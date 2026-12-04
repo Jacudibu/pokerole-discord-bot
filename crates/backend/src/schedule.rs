@@ -1,6 +1,6 @@
 //! When the recurring jobs run next. All times are UTC.
 
-use chrono::{DateTime, Datelike, Days, Utc};
+use chrono::{DateTime, Datelike, Days, Months, Utc};
 
 /// The weekly reset runs every Monday at 00:01.
 pub fn next_weekly_reset(now: DateTime<Utc>) -> DateTime<Utc> {
@@ -8,6 +8,18 @@ pub fn next_weekly_reset(now: DateTime<Utc>) -> DateTime<Utc> {
     (now.date_naive() + Days::new(days_until_next_monday))
         .and_hms_opt(0, 1, 0)
         .expect("00:01 exists on every day")
+        .and_utc()
+}
+
+/// The monthly reset runs on the first day of every month at 00:02.
+pub fn next_monthly_reset(now: DateTime<Utc>) -> DateTime<Utc> {
+    let first_of_this_month = now
+        .date_naive()
+        .with_day(1)
+        .expect("every month has a first day");
+    (first_of_this_month + Months::new(1))
+        .and_hms_opt(0, 2, 0)
+        .expect("00:02 exists on every day")
         .and_utc()
 }
 
@@ -41,5 +53,16 @@ mod tests {
             time("2027-01-04T00:01:00Z"),
             next_weekly_reset(time("2026-12-31T12:00:00Z"))
         );
+    }
+
+    #[test]
+    fn monthly_reset_runs_on_the_first_of_the_following_month() {
+        for (now, expected) in [
+            ("2026-11-01T00:00:00Z", "2026-12-01T00:02:00Z"),
+            ("2027-01-31T23:59:59Z", "2027-02-01T00:02:00Z"),
+            ("2026-12-15T12:00:00Z", "2027-01-01T00:02:00Z"),
+        ] {
+            assert_eq!(time(expected), next_monthly_reset(time(now)), "{now}");
+        }
     }
 }

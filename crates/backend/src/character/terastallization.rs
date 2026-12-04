@@ -212,6 +212,43 @@ pub async fn unlock_terastallization(
     Ok(())
 }
 
+/// Gives every character all of their unlocked charges back.
+/// Returns the ids of the characters which aren't retired, as their posts show the charges.
+pub async fn reset_terastallization_charges(
+    database: &Pool<Sqlite>,
+) -> Result<Vec<i64>, sqlx::Error> {
+    let records = sqlx::query!(
+        "UPDATE character SET \
+         tera_used_normal = 0, \
+         tera_used_fighting = 0, \
+         tera_used_flying = 0, \
+         tera_used_poison = 0, \
+         tera_used_ground = 0, \
+         tera_used_rock = 0, \
+         tera_used_bug = 0, \
+         tera_used_ghost = 0, \
+         tera_used_steel = 0, \
+         tera_used_fire = 0, \
+         tera_used_water = 0, \
+         tera_used_grass = 0, \
+         tera_used_electric = 0, \
+         tera_used_psychic = 0, \
+         tera_used_ice = 0, \
+         tera_used_dragon = 0, \
+         tera_used_dark = 0, \
+         tera_used_fairy = 0 \
+         RETURNING id, is_retired"
+    )
+    .fetch_all(database)
+    .await?;
+
+    Ok(records
+        .into_iter()
+        .filter(|record| !record.is_retired)
+        .map(|record| record.id)
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -463,6 +500,31 @@ mod tests {
             Err(UnlockTerastallizationError::CharacterNotFound { character_name })
                 if character_name == "Nobody"
         ));
+        assert_eq!(
+            1,
+            unlocked_charges(&db, CHARACTER_ID, TeraType::Fire).await?
+        );
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn reset_returns_used_charges_and_lists_active_characters(
+        db: Pool<Sqlite>,
+    ) -> TestResult {
+        create_fixture(&db).await?;
+        create_second_character(&db).await?;
+        use_terastallization(&db, USER_ID, request(TeraType::Fire)).await?;
+        sqlx::query!(
+            "UPDATE character SET is_retired = true WHERE id = ?",
+            SECOND_CHARACTER_ID
+        )
+        .execute(&db)
+        .await?;
+
+        let result = reset_terastallization_charges(&db).await?;
+
+        assert_eq!(vec![CHARACTER_ID], result);
+        assert_eq!(0, used_charges(&db, TeraType::Fire).await?);
         assert_eq!(
             1,
             unlocked_charges(&db, CHARACTER_ID, TeraType::Fire).await?

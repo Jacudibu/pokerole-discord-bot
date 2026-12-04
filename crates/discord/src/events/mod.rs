@@ -1,5 +1,6 @@
 //! Gateway events and background jobs which have been moved out of the old code.
 
+mod monthly_reset;
 pub mod weekly_reset;
 
 use pokerole_discord_bot::Data;
@@ -8,6 +9,7 @@ use serenity::all::{ChannelId, Context, CreateMessage};
 /// Starts the jobs. `Ready` can be received more than once, so each of them must only start once.
 pub fn on_ready(ctx: &Context, data: &Data) {
     weekly_reset::start(ctx, data);
+    monthly_reset::start(ctx, data);
 }
 
 /// Posts a message to each of the channels. Channels which can't be posted to are skipped.

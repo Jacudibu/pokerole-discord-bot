@@ -1,12 +1,10 @@
 use crate::Error;
 use crate::shared::data::Data;
-use crate::shared::game_data::GameData;
-use crate::shared::utility::error_handling;
-use crate::shared::{character, constants};
+use crate::shared::constants;
 use serenity::all::{
-    ComponentInteraction, ComponentInteractionDataKind, CreateActionRow, CreateInteractionResponse,
-    CreateInteractionResponseMessage, CreateMessage, EditMessage, FullEvent, GuildId, Interaction,
-    Member, Message, MessageId, RoleId,
+    ComponentInteraction, ComponentInteractionDataKind, CreateInteractionResponse,
+    CreateInteractionResponseMessage, CreateMessage, FullEvent, GuildId, Interaction, Member,
+    RoleId,
 };
 use serenity::client::Context;
 use serenity::model::id::ChannelId;
@@ -17,7 +15,6 @@ mod backups;
 mod button_interaction;
 mod guild_member_removal;
 mod handle_emoji_reaction;
-mod monthly_reset;
 mod restart_notifications;
 mod select_menu_interaction;
 mod status_message;
@@ -92,10 +89,6 @@ pub async fn handle_events<'a>(
             join!(
                 backups::start_backup_thread(framework.serenity_context, framework.user_data),
                 status_message::start_status_updater_thread(
-                    framework.serenity_context,
-                    framework.user_data
-                ),
-                monthly_reset::start_monthly_reset_thread(
                     framework.serenity_context,
                     framework.user_data
                 ),
@@ -271,64 +264,4 @@ async fn try_send_error_to_server(
     let _ = ChannelId::new(action_log_channel_id as u64)
         .send_message(ctx, CreateMessage::new().content(message))
         .await;
-}
-
-async fn update_character_post<'a>(
-    ctx: &Context,
-    database: &Pool<Sqlite>,
-    game_data: &GameData,
-    id: i64,
-) {
-    if let Some(result) =
-        character::build_character_sheet_message(ctx, database, game_data, id).await
-    {
-        let message = ctx
-            .http
-            .get_message(
-                ChannelId::from(result.stat_channel_id as u64),
-                MessageId::from(result.stat_message_id as u64),
-            )
-            .await;
-        if let Ok(mut message) = message {
-            if let Err(e) = message
-                .edit(
-                    ctx,
-                    EditMessage::new()
-                        .content(&result.message)
-                        .components(result.components.clone()),
-                )
-                .await
-            {
-                handle_error_during_message_edit(
-                    ctx,
-                    e,
-                    message,
-                    result.message,
-                    Some(result.components),
-                    result.name,
-                )
-                .await;
-            }
-        }
-    }
-}
-
-async fn handle_error_during_message_edit(
-    ctx: &Context,
-    e: serenity::Error,
-    message_to_edit: Message,
-    updated_message_content: impl Into<String>,
-    components: Option<Vec<CreateActionRow>>,
-    name: impl Into<String>,
-) {
-    error_handling::handle_error_during_message_edit(
-        ctx,
-        e,
-        message_to_edit,
-        updated_message_content,
-        components,
-        name,
-        None,
-    )
-    .await;
 }

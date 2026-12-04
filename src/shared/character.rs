@@ -345,6 +345,48 @@ pub async fn update_character_post_with_serenity_context(
     }
 }
 
+/// Updates the character's post using the given game data, without knowing who triggered it.
+pub async fn update_character_post_with_game_data(
+    context: &SerenityContext,
+    database: &Pool<Sqlite>,
+    game_data: &GameData,
+    character_id: i64,
+) {
+    if let Some(result) =
+        build_character_sheet_message(context, database, game_data, character_id).await
+    {
+        let message = context
+            .http
+            .get_message(
+                ChannelId::from(result.stat_channel_id as u64),
+                MessageId::from(result.stat_message_id as u64),
+            )
+            .await;
+        if let Ok(mut message) = message {
+            if let Err(e) = message
+                .edit(
+                    context,
+                    EditMessage::new()
+                        .content(&result.message)
+                        .components(result.components.clone()),
+                )
+                .await
+            {
+                error_handling::handle_error_during_message_edit(
+                    context,
+                    e,
+                    message,
+                    result.message,
+                    Some(result.components),
+                    result.name,
+                    None,
+                )
+                .await;
+            }
+        }
+    }
+}
+
 pub async fn update_character_post_with_poise_context<'a>(ctx: &PoiseContext<'a>, id: i64) {
     update_character_post_with_serenity_context(
         ctx.serenity_context(),
