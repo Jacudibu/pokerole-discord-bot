@@ -1,7 +1,7 @@
-use crate::shared::game_data_lookup::GameDataLookup;
 use crate::commands::Error;
 use crate::shared;
 use crate::shared::PoiseContext;
+use crate::shared::game_data_lookup::GameDataLookup;
 
 /// Use the most randomest of moves!
 #[poise::command(slash_command)]

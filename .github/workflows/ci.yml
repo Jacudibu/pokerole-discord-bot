@@ -41,15 +41,11 @@ jobs:
       - name: Create database
         run: sqlx database setup
 
-      - name: fmt (strict)
-        run: cargo fmt -p backend -p discord --check
-
-      - name: fmt (whole project, ignore errors)
+      - name: fmt
         run: cargo fmt --all --check
-        continue-on-error: true
 
       - name: Clippy (strict)
-        run: cargo clippy -p backend -p discord --no-deps --all-targets --locked -- -D warnings
+        run: cargo clippy -p backend -p discord -p game_data --no-deps --all-targets --locked -- -D warnings
 
       - name: Clippy (whole project, warnings allowed)
         run: cargo clippy --workspace --all-targets --locked

@@ -201,7 +201,7 @@ fn parse_pokemon(
         }
     }
 
-    parsed_pokemon.sort_by(|a, b| a.species_id.0.cmp(&b.species_id.0));
+    parsed_pokemon.sort_by_key(|a| a.species_id.0);
     for x in &mut parsed_pokemon {
         if let Some(pre_evo_id) = x.evolves_from {
             let opt = learnable_moves_by_api_id.get(&pre_evo_id);
@@ -226,20 +226,16 @@ fn parse_pokemon(
     let mut pokemon_by_database_id_hash_map: HashMap<PokemonSpeciesId, Pokemon> =
         HashMap::default();
     for x in parsed_pokemon {
-        if let Some(already_added_poke) = pokemon_by_database_id_hash_map.get(&x.species_id) {
-            if x.data_source != DataSource::Custom
-                && !x.name.starts_with("Rotom")
-                && (already_added_poke.api_issue.is_none()
-                    || already_added_poke.api_issue.unwrap() != ApiIssueType::IsLegendary)
-            {
-                error!(
-                    "Duplicate Species IDs discovered: {}({}) <-> {}({})",
-                    &already_added_poke.name,
-                    &already_added_poke.species_id.0,
-                    &x.name,
-                    &x.species_id.0
-                );
-            }
+        if let Some(already_added_poke) = pokemon_by_database_id_hash_map.get(&x.species_id)
+            && x.data_source != DataSource::Custom
+            && !x.name.starts_with("Rotom")
+            && (already_added_poke.api_issue.is_none()
+                || already_added_poke.api_issue.unwrap() != ApiIssueType::IsLegendary)
+        {
+            error!(
+                "Duplicate Species IDs discovered: {}({}) <-> {}({})",
+                already_added_poke.name, already_added_poke.species_id.0, x.name, x.species_id.0
+            );
         }
         pokemon_by_database_id_hash_map.insert(x.species_id, x);
     }

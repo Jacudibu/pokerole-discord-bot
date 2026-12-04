@@ -1,6 +1,6 @@
-use crate::commands::{send_ephemeral_reply, Error};
-use crate::shared::errors::CommandInvocationError;
+use crate::commands::{Error, send_ephemeral_reply};
 use crate::shared::PoiseContext;
+use crate::shared::errors::CommandInvocationError;
 
 /// Pin or Unpin a message
 #[poise::command(context_menu_command = "Pin or Unpin")]

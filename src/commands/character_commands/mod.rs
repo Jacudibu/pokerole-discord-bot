@@ -1,5 +1,4 @@
 use crate::Error;
-use crate::shared::cache::CharacterCacheItem;
 use crate::shared::data::Data;
 use crate::shared::enums::MysteryDungeonRank;
 use crate::shared::utility::{input_validation, level_calculations};
@@ -98,12 +97,4 @@ pub async fn announce_level_up<'a>(
 
 pub fn validate_user_input<'a>(text: &str) -> Result<(), &'a str> {
     input_validation::validate_user_input(text, 30)
-}
-
-pub fn build_character_list(characters: &[CharacterCacheItem]) -> String {
-    characters
-        .iter()
-        .map(|x| x.name.as_str())
-        .collect::<Vec<&str>>()
-        .join(", ")
 }

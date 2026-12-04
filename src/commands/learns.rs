@@ -1,6 +1,6 @@
 use crate::commands::autocompletion::autocomplete_pokemon;
-use crate::commands::{pokemon_from_autocomplete_string, Error};
-use crate::shared::{clunky_stuff, emoji, PoiseContext};
+use crate::commands::{Error, pokemon_from_autocomplete_string};
+use crate::shared::{PoiseContext, clunky_stuff, emoji};
 /// Display Pokemon moves
 #[poise::command(slash_command, prefix_command)]
 pub async fn learns(

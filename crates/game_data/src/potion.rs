@@ -10,13 +10,10 @@ pub struct Potion {
 }
 
 impl Potion {
-    pub fn build_string(&self) -> impl Into<String> + Sized {
-        std::format!(
+    pub fn build_string(&self) -> impl Into<String> {
+        format!(
             "### {}\n*{}*\n{}\n**Recipes**:\n{}",
-            &self.name,
-            &self.description,
-            &self.effect,
-            &self.recipes
+            self.name, self.description, self.effect, self.recipes
         )
     }
 }

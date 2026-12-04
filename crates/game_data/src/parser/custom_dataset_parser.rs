@@ -22,7 +22,7 @@ struct CustomDataSet {
     name: String,
     path: String,
     server_id: i64,
-    fallback_id: Option<i64>,
+    _fallback_id: Option<i64>,
 }
 
 pub fn parse(

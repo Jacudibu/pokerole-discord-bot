@@ -21,13 +21,9 @@ impl StatusEffect {
     }
 
     pub fn build_string(&self) -> String {
-        std::format!(
+        format!(
             "### {}\n*{}*\n- {}\n- {}\n- {}",
-            &self.name,
-            &self.description,
-            &self.resist,
-            &self.effect,
-            &self.duration
+            self.name, self.description, self.resist, self.effect, self.duration
         )
     }
 }

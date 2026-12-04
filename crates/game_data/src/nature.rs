@@ -8,12 +8,10 @@ pub struct Nature {
 }
 
 impl Nature {
-    pub fn build_string(&self) -> impl Into<String> + Sized {
-        std::format!(
+    pub fn build_string(&self) -> impl Into<String> {
+        format!(
             "### {}\n**Keywords**: {}\n*{}*",
-            &self.name,
-            &self.keywords,
-            &self.description
+            self.name, self.keywords, self.description
         )
     }
 }

@@ -37,7 +37,10 @@ pub async fn setting_time_offset(ctx: PoiseContext<'_>) -> Result<(), Error> {
                 let offset = FixedOffset::east_opt(hours as i32 * 60 * 60 + minutes as i32 * 60)
                     .expect("Should never be out of bounds");
                 let result = now + offset;
-                content = format!("According to your current setting, your local time should be {} right now. If this is not correct, you can select your local time from one of the two lists below.", result.format("%m-%d %H:%M"));
+                content = format!(
+                    "According to your current setting, your local time should be {} right now. If this is not correct, you can select your local time from one of the two lists below.",
+                    result.format("%m-%d %H:%M")
+                );
             }
         }
     }

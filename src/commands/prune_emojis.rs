@@ -1,7 +1,7 @@
-use crate::commands::send_ephemeral_reply;
-use crate::shared::utility::message_splitting;
-use crate::shared::PoiseContext;
 use crate::Error;
+use crate::commands::send_ephemeral_reply;
+use crate::shared::PoiseContext;
+use crate::shared::utility::message_splitting;
 
 /// Removes emoji which have been manually deleted from the server from the database.
 #[poise::command(

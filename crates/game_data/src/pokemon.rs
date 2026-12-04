@@ -335,7 +335,7 @@ impl Pokemon {
         }
         let mut options: Vec<String> = api
             .keys()
-            .filter(|x| x.contains(fixed_name.split(' '.to_owned()).collect::<Vec<&str>>()[0]))
+            .filter(|x| x.contains(fixed_name.split(' ').collect::<Vec<&str>>()[0]))
             .cloned()
             .collect();
         // HashMap keys come in a random order. Sorting by ID keeps the fallback below stable
@@ -492,7 +492,7 @@ impl Pokemon {
             is_custom: false,
             data_source: DataSource::PokeRole,
             name: raw.name.clone(),
-            species_data: api_option.map(|x| PokemonSpeciesData::from(x)),
+            species_data: api_option.map(PokemonSpeciesData::from),
             evolves_from: evolves_from_api_id,
             regional_variant,
             api_issue,

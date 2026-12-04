@@ -1,7 +1,7 @@
 //! Contains stuff that should probably be further refactored somehow at some point
 
-use game_data::pokemon::Pokemon;
 use crate::shared::utility::button_building;
+use game_data::pokemon::Pokemon;
 use poise::CreateReply;
 use serenity::all::CreateActionRow;
 

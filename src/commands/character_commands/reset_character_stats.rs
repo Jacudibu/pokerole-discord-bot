@@ -1,12 +1,12 @@
-use crate::shared::game_data_lookup::GameDataLookup;
 use crate::commands::autocompletion::autocomplete_character_name;
 use crate::commands::{Error, find_character};
 use crate::shared::PoiseContext;
 use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::cache::CharacterCacheItem;
 use crate::shared::character::update_character_post_with_poise_context;
-use game_data::parser::custom_data::PokemonSpeciesId;
+use crate::shared::game_data_lookup::GameDataLookup;
 use crate::shared::utility::level_calculations;
+use game_data::parser::custom_data::PokemonSpeciesId;
 
 /// Resets a characters stats to its default values.
 #[allow(clippy::too_many_arguments)]

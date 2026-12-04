@@ -1,6 +1,6 @@
 use crate::Error;
-use crate::shared::data::Data;
 use crate::shared::constants;
+use crate::shared::data::Data;
 use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, CreateInteractionResponse,
     CreateInteractionResponseMessage, CreateMessage, FullEvent, GuildId, Interaction, Member,
@@ -66,22 +66,6 @@ pub async fn handle_events<'a>(
                 new_member,
             )
             .await
-        }
-        FullEvent::MessageDelete {
-            channel_id,
-            deleted_message_id,
-            guild_id,
-        } => {
-            // TODO: Maybe log message deletion
-            Ok(())
-        }
-        FullEvent::MessageUpdate {
-            old_if_available,
-            new,
-            event,
-        } => {
-            // TODO: Maybe log message edit
-            Ok(())
         }
         FullEvent::Ready { .. } => {
             join!(

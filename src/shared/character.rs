@@ -1,12 +1,12 @@
-use crate::shared::game_data_lookup::GameDataLookup;
 use crate::commands::BuildUpdatedStatMessageStringResult;
 use crate::shared::character_stats::GenericCharacterStats;
 use crate::shared::data::Data;
 use crate::shared::enums::{Gender, MysteryDungeonRank, RegularPokemonTypes};
-use game_data::GameData;
-use game_data::parser::custom_data::PokemonSpeciesId;
+use crate::shared::game_data_lookup::GameDataLookup;
 use crate::shared::utility::{error_handling, level_calculations};
 use crate::shared::{PoiseContext, SerenityContext, constants, emoji};
+use game_data::GameData;
+use game_data::parser::custom_data::PokemonSpeciesId;
 use serenity::all::{
     ButtonStyle, ChannelId, CreateActionRow, CreateButton, EditMessage, GuildId, MessageId, UserId,
 };

@@ -51,16 +51,12 @@ impl PokemonAbilities {
             result.push_str(&format!("- {}\n", ability));
         }
 
-        if include_hidden {
-            if let Some(ability) = &self.hidden_ability {
-                result.push_str(&format!("- {} (Hidden)\n", ability));
-            }
+        if include_hidden && let Some(ability) = &self.hidden_ability {
+            result.push_str(&format!("- {} (Hidden)\n", ability));
         }
 
-        if include_event {
-            if let Some(ability) = &self.event_abilities {
-                result.push_str(&format!("- {} (Event)\n", ability));
-            }
+        if include_event && let Some(ability) = &self.event_abilities {
+            result.push_str(&format!("- {} (Event)\n", ability));
         }
 
         result

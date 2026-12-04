@@ -4,14 +4,13 @@ use std::borrow::Cow;
 use crate::Error;
 use crate::shared::cache::{CharacterCacheItem, WalletCacheItem};
 use crate::shared::data::Data;
-use crate::shared::errors::{ParseError, ValidationError};
-use game_data::pokemon::Pokemon;
+use crate::shared::errors::ParseError;
 use crate::shared::{PoiseContext, persistence};
+use game_data::pokemon::Pokemon;
 use poise::{Command, CreateReply, ReplyHandle};
 use serenity::all::CreateActionRow;
 use serenity::model::guild::Member;
 use serenity::model::id::{GuildId, UserId};
-use serenity::model::prelude::User;
 
 pub(crate) mod autocompletion;
 
@@ -339,20 +338,6 @@ pub struct BuildUpdatedStatMessageStringResult {
     pub name: String,
     pub stat_channel_id: i64,
     pub stat_message_id: i64,
-}
-
-pub fn ensure_user_owns_character(
-    user: &User,
-    character: &CharacterCacheItem,
-) -> Result<(), ValidationError> {
-    if character.user_id == user.id.get() {
-        Ok(())
-    } else {
-        Err(ValidationError::new(format!(
-            "You don't seem to own a character named {} on this server.",
-            character.name
-        )))
-    }
 }
 
 // TODO: This is heavily outdated - these role IDs only work on EotS, not on CoC and all the other servers!

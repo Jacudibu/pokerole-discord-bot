@@ -1,9 +1,9 @@
-use crate::shared::game_data_lookup::GameDataLookup;
 use crate::Error;
-use game_data::MultiSourceGameData;
+use crate::shared::game_data_lookup::GameDataLookup;
 use crate::shared::utility::button_building;
 use crate::shared::utility::dataset_selector::{STATS_ID, create_dataset_selector};
 use crate::shared::{SerenityContext, emoji};
+use game_data::MultiSourceGameData;
 use serenity::all::{CreateActionRow, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 

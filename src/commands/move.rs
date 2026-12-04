@@ -1,9 +1,9 @@
-use crate::shared::game_data_lookup::GameDataLookup;
-use crate::commands::autocompletion::autocomplete_move;
 use crate::commands::Error;
-use game_data::r#move::Move;
-use crate::shared::utility::button_building;
+use crate::commands::autocompletion::autocomplete_move;
 use crate::shared::PoiseContext;
+use crate::shared::game_data_lookup::GameDataLookup;
+use crate::shared::utility::button_building;
+use game_data::r#move::Move;
 use poise::CreateReply;
 use serenity::all::CreateActionRow;
 

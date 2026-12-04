@@ -1,8 +1,8 @@
 use crate::commands::autocompletion::autocomplete_rule;
-use crate::commands::{edit_rules, Error};
+use crate::commands::{Error, edit_rules};
+use crate::shared::PoiseContext;
 use crate::shared::errors::ValidationError;
 use crate::shared::utility::message_splitting;
-use crate::shared::PoiseContext;
 
 /// Display rule
 #[poise::command(slash_command, guild_only)]

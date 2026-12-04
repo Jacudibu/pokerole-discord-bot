@@ -7,8 +7,7 @@ use strum_macros::{EnumIter, EnumString};
 
 // Used by the game data, so they live there.
 pub use game_data::enums::{
-    CombatOrSocialStat, HappinessDamageModifier, MoveCategory, MoveType, MysteryDungeonRank,
-    PokemonGeneration, PokemonType, RegionalVariant, Stat,
+    CombatOrSocialStat, MysteryDungeonRank, PokemonType, RegionalVariant, Stat,
 };
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, EnumString, Hash, EnumIter)]
@@ -189,26 +188,4 @@ impl Gender {
             _ => Gender::Genderless,
         }
     }
-}
-
-#[derive(Debug, Clone, Copy, EnumString)]
-pub enum CombatOrSocialStatSimplified {
-    Strength,
-    Dexterity,
-    Vitality,
-    Special,
-    Insight,
-    VitalityOrInsight,
-    HP,
-    Tough,
-    Cool,
-    Beauty,
-    Clever,
-    Cute,
-    Will,
-    Copied,
-    ToughOrCute,
-    MissingBeauty,
-    Varies,
-    Rank,
 }

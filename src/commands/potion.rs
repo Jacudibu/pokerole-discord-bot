@@ -1,7 +1,7 @@
-use crate::shared::game_data_lookup::GameDataLookup;
-use crate::commands::autocompletion::autocomplete_potion;
 use crate::commands::Error;
+use crate::commands::autocompletion::autocomplete_potion;
 use crate::shared::PoiseContext;
+use crate::shared::game_data_lookup::GameDataLookup;
 use poise::CreateReply;
 
 /// List potion effects and crafting recipes

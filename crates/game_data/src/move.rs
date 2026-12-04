@@ -112,7 +112,7 @@ impl Move {
             "Happiness" => Some(HappinessDamageModifier::Happiness),
             "Missing happiness" => Some(HappinessDamageModifier::MissingHappiness),
             _ => {
-                error!("Cannot parse happiness damage modifier: {}", &raw);
+                error!("Cannot parse happiness damage modifier: {}", raw);
                 None
             }
         }
@@ -142,7 +142,7 @@ impl Move {
     }
 
     pub fn build_string(&self) -> String {
-        let mut result: String = std::format!("### {}\n", &self.name);
+        let mut result: String = format!("### {}\n", self.name);
         if let Some(description) = &self.description {
             result.push('*');
             result.push_str(description);
@@ -150,11 +150,11 @@ impl Move {
         }
 
         result.push_str("**Type**: ");
-        result.push_str(std::format!("{}", self.typing).as_str());
+        result.push_str(format!("{}", self.typing).as_str());
 
         if self.name != "Metronome" {
             result.push_str(" — **");
-            result.push_str(std::format!("{}", self.category).as_str());
+            result.push_str(format!("{}", self.category).as_str());
             result.push_str("**\n");
 
             result.push_str("**Target**: ");
@@ -164,19 +164,19 @@ impl Move {
             if self.damage1.is_some() || self.happiness_damage.is_some() || self.power > 0 {
                 result.push_str("**Damage Dice**: ");
                 if let Some(stat) = self.damage1 {
-                    result.push_str(std::format!("{}", stat).as_str());
+                    result.push_str(format!("{}", stat).as_str());
                     result.push_str(" + ");
                 }
                 if let Some(stat) = self.happiness_damage {
-                    result.push_str(std::format!("{}", stat).as_str());
+                    result.push_str(format!("{}", stat).as_str());
                     result.push_str(" + ");
                 }
-                result.push_str(&std::format!("{}\n", self.power));
+                result.push_str(&format!("{}\n", self.power));
             }
 
             result.push_str("**Accuracy Dice**: ");
             if let Some(stat) = self.accuracy1 {
-                result.push_str(std::format!("{}", stat).as_str());
+                result.push_str(format!("{}", stat).as_str());
 
                 if self.accuracy2.is_some() {
                     result.push_str(" + Rank");

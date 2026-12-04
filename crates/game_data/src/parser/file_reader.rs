@@ -52,7 +52,7 @@ pub fn parse_directory<T: DeserializeOwned, I: IssueHandler>(
 
         let file_path = entry.path();
 
-        if file_path.is_file() && file_path.extension().map_or(false, |ext| ext == "json") {
+        if file_path.is_file() && file_path.extension().is_some_and(|ext| ext == "json") {
             match parse_file::<T>(file_path) {
                 Ok(parsed) => result.push(parsed),
                 Err(err) => {

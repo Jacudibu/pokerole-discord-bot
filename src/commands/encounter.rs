@@ -6,11 +6,11 @@ use crate::commands::autocompletion::autocomplete_pokemon;
 use crate::commands::{Error, pokemon_from_autocomplete_string};
 use crate::shared::PoiseContext;
 use crate::shared::enums::{CombatOrSocialStat, Gender, MysteryDungeonRank, SocialStat, Stat};
+use crate::shared::utility::{level_calculations, message_splitting};
 use game_data::GameData;
 use game_data::r#move::Move;
 use game_data::pokemon::Pokemon;
 use game_data::pokemon_types::PokemonTypes;
-use crate::shared::utility::{level_calculations, message_splitting};
 
 /// Encounter some wild pokemon!
 #[poise::command(slash_command)]

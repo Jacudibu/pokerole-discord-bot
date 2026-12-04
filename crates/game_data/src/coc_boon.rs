@@ -18,13 +18,10 @@ impl CocBoon {
         }
     }
 
-    pub fn build_string(&self, suffix: &str) -> impl Into<String> + Sized {
-        std::format!(
+    pub fn build_string(&self, suffix: &str) -> impl Into<String> {
+        format!(
             "### {} {}\n{}\n*{}*",
-            &self.name,
-            &suffix,
-            &self.effect,
-            &self.description
+            self.name, suffix, self.effect, self.description
         )
     }
 }

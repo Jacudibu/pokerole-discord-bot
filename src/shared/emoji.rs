@@ -1,11 +1,11 @@
-use crate::shared::game_data_lookup::GameDataLookup;
 use crate::Error;
 use crate::shared::data::Data;
 use crate::shared::enums::{Gender, PokemonType, RegionalVariant};
-use game_data::parser::custom_data::PokemonSpeciesId;
-use game_data::pokemon::Pokemon;
+use crate::shared::game_data_lookup::GameDataLookup;
 use crate::shared::utility::error_handling;
 use crate::shared::{SerenityContext, constants};
+use game_data::parser::custom_data::PokemonSpeciesId;
+use game_data::pokemon::Pokemon;
 use image::{DynamicImage, GenericImageView, ImageFormat};
 use rand::RngExt;
 use serenity::all::{CreateAttachment, CreateMessage, Emoji, GuildId, UserId};
@@ -13,15 +13,10 @@ use sqlx::{Pool, Sqlite};
 use std::fs::File;
 use std::io::{BufReader, Cursor, Read, Seek};
 
-
-
 // Used by the game data, so they live there.
-pub use game_data::emoji::{
-    POKE_COIN, RANK_BRONZE, RANK_SILVER, RANK_GOLD, RANK_PLATINUM, RANK_DIAMOND, DOT_EMPTY, DOT_FILLED,
-};
+pub use game_data::emoji::{DOT_EMPTY, DOT_FILLED, POKE_COIN};
 pub const UNICODE_CROSS_MARK_BUTTON: &str = "❎";
 pub const UNICODE_CROSS_MARK: &str = "❌";
-pub const UNICODE_CHECK_MARK: &str = "✔️";
 
 pub const TROPHY: &str = "🏆";
 pub const BACKPACK: &str = "🎒";

@@ -2,10 +2,10 @@ pub use backend::character::level::{
     calculate_current_experience, calculate_level_from_experience,
 };
 
+use backend::character::stats as character_stats;
 use game_data::GameData;
 use game_data::parser::custom_data::PokemonSpeciesId;
 use game_data::pokemon::Pokemon;
-use backend::character::stats as character_stats;
 
 pub fn calculate_available_combat_points(level: i64) -> i64 {
     character_stats::available_combat_points(level)

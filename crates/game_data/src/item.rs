@@ -16,7 +16,7 @@ pub struct Item {
 
 impl Item {
     pub fn build_string(&self) -> impl Into<String> {
-        let mut result: String = std::format!("### {}\n", &self.name);
+        let mut result: String = format!("### {}\n", self.name);
 
         if let Some(health_restored) = &self.health_restored {
             result.push_str(&format!("**Health Restored**: {}\n", health_restored));

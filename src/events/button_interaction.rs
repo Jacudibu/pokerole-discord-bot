@@ -10,14 +10,13 @@ use serenity::builder::{CreateActionRow, CreateButton, CreateSelectMenu};
 use serenity::client::Context;
 
 use crate::events::{
-    FrameworkContext, parse_interaction_command, send_ephemeral_reply,
-    try_send_error_to_server,
+    FrameworkContext, parse_interaction_command, send_ephemeral_reply, try_send_error_to_server,
 };
 use crate::shared::errors::CommandInvocationError;
-use game_data::GameData;
 use crate::shared::utility::message_splitting;
 use crate::shared::{clunky_stuff, emoji, permissions};
 use crate::{Error, shared};
+use game_data::GameData;
 
 async fn get_game_data<'a>(
     framework: &'a FrameworkContext<'_>,
