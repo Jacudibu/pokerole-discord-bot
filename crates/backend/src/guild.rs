@@ -1,0 +1,136 @@
+//! Everything about a server as a whole.
+
+use sqlx::{Pool, Sqlite};
+
+#[derive(Debug, PartialEq)]
+pub struct ServerStats {
+    pub completed_quest_count: i64,
+    /// Species of the active characters, ordered by species id.
+    pub played_species: Vec<SpeciesCount>,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct SpeciesCount {
+    pub species_id: i64,
+    pub count: i64,
+}
+
+/// Loads the stats of a server. Retired characters are ignored.
+pub async fn load_server_stats(
+    database: &Pool<Sqlite>,
+    guild_id: i64,
+) -> Result<ServerStats, sqlx::Error> {
+    let completed_quest_count = sqlx::query!(
+        "SELECT COUNT(*) as count FROM quest WHERE guild_id = ? AND completion_timestamp IS NOT NULL",
+        guild_id
+    )
+    .fetch_one(database)
+    .await?
+    .count;
+
+    let played_species = sqlx::query!(
+        "SELECT species_api_id, COUNT(*) as count FROM character \
+         WHERE guild_id = ? AND is_retired = false \
+         GROUP BY species_api_id ORDER BY species_api_id",
+        guild_id
+    )
+    .fetch_all(database)
+    .await?
+    .into_iter()
+    .map(|record| SpeciesCount {
+        species_id: record.species_api_id,
+        count: record.count,
+    })
+    .collect();
+
+    Ok(ServerStats {
+        completed_quest_count,
+        played_species,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    type TestResult = Result<(), Box<dyn std::error::Error + Send + Sync>>;
+
+    const GUILD_ID: i64 = 100;
+    const OTHER_GUILD_ID: i64 = 101;
+    const USER_ID: i64 = 500;
+
+    async fn create_character(
+        db: &Pool<Sqlite>,
+        guild_id: i64,
+        name: &str,
+        species_id: i64,
+        is_retired: bool,
+    ) -> TestResult {
+        sqlx::query!(
+            "INSERT INTO character (user_id, guild_id, name, stat_message_id, stat_channel_id, experience, species_api_id, is_retired) \
+             VALUES (?, ?, ?, 0, 0, 0, ?, ?)",
+            USER_ID,
+            guild_id,
+            name,
+            species_id,
+            is_retired
+        )
+        .execute(db)
+        .await?;
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn counts_completed_quests_and_active_species(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!("INSERT INTO user (id) VALUES (?)", USER_ID)
+            .execute(&db)
+            .await?;
+        for guild_id in [GUILD_ID, OTHER_GUILD_ID] {
+            sqlx::query!("INSERT INTO guild (id) VALUES (?)", guild_id)
+                .execute(&db)
+                .await?;
+            sqlx::query!(
+                "INSERT INTO user_in_guild (user_id, guild_id) VALUES (?, ?)",
+                USER_ID,
+                guild_id
+            )
+            .execute(&db)
+            .await?;
+        }
+        sqlx::query!(
+            "INSERT INTO quest (guild_id, channel_id, creator_id, bot_message_id, creation_timestamp, completion_timestamp, maximum_participant_count, participant_selection_mechanism) \
+             VALUES (?, 1, ?, 0, 0, 1, 4, 0), (?, 2, ?, 0, 0, NULL, 4, 0)",
+            GUILD_ID,
+            USER_ID,
+            GUILD_ID,
+            USER_ID
+        )
+        .execute(&db)
+        .await?;
+        create_character(&db, GUILD_ID, "Ash", 25, false).await?;
+        create_character(&db, GUILD_ID, "Gary", 25, false).await?;
+        create_character(&db, GUILD_ID, "Misty", 7, false).await?;
+        create_character(&db, GUILD_ID, "Brock", 95, true).await?;
+        create_character(&db, OTHER_GUILD_ID, "Red", 1, false).await?;
+
+        let result = load_server_stats(&db, GUILD_ID).await?;
+
+        assert_eq!(
+            ServerStats {
+                completed_quest_count: 1,
+                played_species: vec![
+                    SpeciesCount {
+                        species_id: 7,
+                        count: 1
+                    },
+                    SpeciesCount {
+                        species_id: 25,
+                        count: 2
+                    },
+                ],
+            },
+            result
+        );
+        Ok(())
+    }
+}

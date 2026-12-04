@@ -4,6 +4,7 @@
 pub mod actor;
 pub mod character;
 pub mod errors;
+pub mod guild;
 pub mod money;
 pub mod quest;
 pub mod rolls;

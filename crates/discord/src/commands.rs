@@ -32,6 +32,7 @@ mod roll_rendering;
 pub mod say;
 pub mod scale;
 pub mod select_random;
+pub mod server_stats;
 pub mod store_gm_experience;
 pub mod successive_action_roll;
 pub mod use_gm_experience;

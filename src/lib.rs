@@ -30,6 +30,7 @@ pub use shared::data::Data;
 pub use shared::dice_rolls::render_roll;
 pub use shared::emoji::{get_any_pokemon_emoji_with_space, get_character_emoji};
 pub use shared::enums::RegularPokemonTypes;
+pub use shared::game_data::GameData;
 pub use shared::game_data::parser::custom_data::PokemonSpeciesId;
 pub use shared::game_data::parser::multi_source_parser::parse_data;
 pub use shared::shared_actions::execute_weekly_reset;
