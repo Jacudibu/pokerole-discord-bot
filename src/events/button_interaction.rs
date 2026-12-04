@@ -14,7 +14,6 @@ use crate::events::{
 };
 use crate::shared::errors::CommandInvocationError;
 use crate::shared::game_data::GameData;
-use crate::shared::utility::channel_id_ext::ChannelIdExt;
 use crate::shared::utility::message_splitting;
 use crate::shared::{clunky_stuff, emoji, permissions};
 use crate::{Error, shared};
@@ -157,10 +156,6 @@ pub async fn handle_button_interaction(
                 )
                 .await?;
         }
-        "quest-history" => {
-            return post_quest_history(framework.serenity_context, &framework, interaction, args)
-                .await;
-        }
         "ce" => {
             character_stat_edit::handle_character_editor_command(
                 framework.serenity_context,
@@ -230,57 +225,6 @@ async fn toggle_role(
     }
 
     Ok(())
-}
-
-async fn post_quest_history(
-    context: &Context,
-    framework: &FrameworkContext<'_>,
-    interaction: &&ComponentInteraction,
-    args: Vec<&str>,
-) -> Result<(), Error> {
-    let Ok(character_id) = i64::from_str(args[0]) else {
-        return Err(Box::new(
-            CommandInvocationError::new(format!("Invalid character ID in request: {}", args[0]))
-                .should_be_logged(),
-        ));
-    };
-
-    match sqlx::query!(
-        "SELECT quest_id FROM quest_completion WHERE character_id = ?",
-        character_id
-    )
-    .fetch_all(&framework.user_data.database)
-    .await
-    {
-        Ok(records) => {
-            if records.is_empty() {
-                let _ = send_ephemeral_reply(
-                    interaction,
-                    context,
-                    "Seems like this character hasn't completed any quests yet!",
-                )
-                .await;
-                return Ok(());
-            }
-
-            let mut result = String::from("### Quest History\n");
-
-            for x in records {
-                let channel_id = serenity::model::id::ChannelId::from(x.quest_id as u64);
-                result.push_str(&channel_id.channel_id_link());
-                result.push('\n');
-            }
-
-            result.push_str("\n(If any of these say 'Unknown', you need to tap on them to load the channel name. That's just how Discord works, sorry!)");
-
-            for message in message_splitting::split_long_messages(result) {
-                let _ = send_ephemeral_reply(interaction, context, &message).await;
-            }
-
-            Ok(())
-        }
-        Err(_) => Ok(()),
-    }
 }
 
 async fn disable_button_on_original_message(

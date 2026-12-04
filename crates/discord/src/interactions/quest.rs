@@ -1,9 +1,11 @@
-//! The buttons below a quest post.
+//! The buttons below a quest post, and the "quest history" button on character posts.
 //!
 //! The custom ids must stay stable, as buttons on old posts keep using them.
 
 use crate::quest_post::{full_participant_list, update_quest_message};
+use backend::errors::CommandInvocationError;
 use backend::quest::SelectionMechanism;
+use backend::quest::history;
 use backend::quest::random_selection::{self, ChosenParticipant, SelectionError};
 use backend::quest::signup::{self, AvailableCharacter, SignUpError};
 use chrono::Utc;
@@ -20,6 +22,7 @@ const SIGN_UP: &str = "quest-sign-up";
 const SIGN_OUT: &str = "quest-sign-out";
 const SELECT_RANDOM: &str = "quest-add-random-participants";
 const LIST_ALL: &str = "quest-list-all-participants";
+const HISTORY: &str = "quest-history";
 
 /// How long a click on a character button keeps the queue position of the first click.
 const QUEUE_POSITION_SECONDS: i64 = 60;
@@ -55,7 +58,7 @@ pub fn signup_buttons(
 
 pub fn is_quest_button(interaction: &ComponentInteraction) -> bool {
     matches!(interaction.data.kind, ComponentInteractionDataKind::Button)
-        && [SIGN_UP, SIGN_OUT, SELECT_RANDOM, LIST_ALL]
+        && [SIGN_UP, SIGN_OUT, SELECT_RANDOM, LIST_ALL, HISTORY]
             .contains(&command(&interaction.data.custom_id))
 }
 
@@ -73,6 +76,7 @@ pub async fn handle(
         SIGN_OUT => sign_out(ctx, interaction, data).await,
         SELECT_RANDOM => select_random(ctx, interaction, data).await,
         LIST_ALL => list_all(ctx, interaction, data).await,
+        HISTORY => show_history(ctx, interaction, data).await,
         _ => Ok(()),
     }
 }
@@ -207,6 +211,24 @@ async fn list_all(
     let text = full_participant_list(ctx, data, quest_id).await?;
 
     // Could also add pagination when this gets too ridiculous
+    reply_in_parts(ctx, interaction, text).await;
+    Ok(())
+}
+
+async fn show_history(
+    ctx: &Context,
+    interaction: &ComponentInteraction,
+    data: &Data,
+) -> Result<(), Error> {
+    let character_id = parse_history_button(&interaction.data.custom_id)?;
+    let quest_ids = history::completed_quests(&data.database, character_id).await?;
+    reply_in_parts(ctx, interaction, render_history(&quest_ids)).await;
+    Ok(())
+}
+
+/// Sends a text of any length, visible only to the user who clicked.
+async fn reply_in_parts(ctx: &Context, interaction: &ComponentInteraction, text: String) {
+    // An interaction only takes one response, further parts have to be follow-ups.
     let mut first = true;
     for text in split_long_messages(text) {
         if first {
@@ -222,7 +244,6 @@ async fn list_all(
             let _ = interaction.create_followup(ctx, followup).await;
         }
     }
-    Ok(())
 }
 
 async fn reply(
@@ -252,6 +273,27 @@ fn parse_character_button(custom_id: &str) -> Result<Option<(i64, i64)>, std::nu
         }
         _ => Ok(None),
     }
+}
+
+fn parse_history_button(custom_id: &str) -> Result<i64, CommandInvocationError> {
+    let argument = custom_id.split('_').nth(1).unwrap_or_default();
+    argument.parse().map_err(|_| {
+        CommandInvocationError::new(format!("Invalid character ID in request: {argument}"))
+            .should_be_logged()
+    })
+}
+
+fn render_history(quest_ids: &[i64]) -> String {
+    if quest_ids.is_empty() {
+        return "Seems like this character hasn't completed any quests yet!".into();
+    }
+
+    let mut result = String::from("### Quest History\n");
+    for quest_id in quest_ids {
+        result.push_str(&format!("<#{quest_id}>\n"));
+    }
+    result.push_str("\n(If any of these say 'Unknown', you need to tap on them to load the channel name. That's just how Discord works, sorry!)");
+    result
 }
 
 fn queue_timestamp(first_click: i64, now: i64) -> i64 {
@@ -314,6 +356,19 @@ mod tests {
             parse_character_button("quest-sign-up_5_1000")
         );
         assert!(parse_character_button("quest-sign-up_a_1000").is_err());
+    }
+
+    #[test]
+    fn parses_history_buttons() {
+        assert_eq!(5, parse_history_button("quest-history_5").unwrap());
+        assert!(parse_history_button("quest-history").is_err());
+        assert!(parse_history_button("quest-history_a").is_err());
+    }
+
+    #[test]
+    fn renders_history() {
+        assert!(render_history(&[7, 8]).starts_with("### Quest History\n<#7>\n<#8>\n\n("));
+        assert!(render_history(&[]).contains("hasn't completed any quests yet"));
     }
 
     #[test]

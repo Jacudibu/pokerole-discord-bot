@@ -1,5 +1,6 @@
 pub mod completion;
 pub mod creation;
+pub mod history;
 pub mod participants;
 pub mod random_selection;
 pub mod signup;
