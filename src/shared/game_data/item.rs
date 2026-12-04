@@ -1,4 +1,4 @@
-use crate::shared::errors::DataParsingError;
+use crate::shared::game_data::errors::DataParsingError;
 use crate::shared::game_data::parser::custom_data::custom_item::CustomItem;
 use crate::shared::game_data::pokerole_data::raw_item::RawPokeroleItem;
 use std::ops::Not;

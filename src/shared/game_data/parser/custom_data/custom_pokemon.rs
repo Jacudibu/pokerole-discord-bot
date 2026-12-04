@@ -1,4 +1,4 @@
-use crate::shared::enums::{PokemonType, RegionalVariant};
+use crate::shared::game_data::enums::{PokemonType, RegionalVariant};
 use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::pokemon_api::PokemonApiId;
 use serde::Deserialize;

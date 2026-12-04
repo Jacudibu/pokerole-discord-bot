@@ -1,4 +1,4 @@
-use crate::shared::enums::{MoveCategory, MoveType};
+use crate::shared::game_data::enums::{MoveCategory, MoveType};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]

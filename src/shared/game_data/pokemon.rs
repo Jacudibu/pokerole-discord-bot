@@ -1,7 +1,9 @@
 use crate::shared::emoji;
-use crate::shared::enums::{MysteryDungeonRank, PokemonGeneration, RegionalVariant, Stat};
-use crate::shared::errors::DataParsingError;
 use crate::shared::game_data::enums::poke_role_rank::PokeRoleRank;
+use crate::shared::game_data::enums::{
+    MysteryDungeonRank, PokemonGeneration, RegionalVariant, Stat,
+};
+use crate::shared::game_data::errors::DataParsingError;
 use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::parser::custom_data::custom_pokemon::{
     CustomPokemon, CustomPokemonMoves,

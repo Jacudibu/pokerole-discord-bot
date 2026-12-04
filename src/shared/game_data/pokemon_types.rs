@@ -1,4 +1,4 @@
-use crate::shared::enums::PokemonType;
+use crate::shared::game_data::enums::PokemonType;
 use std::str::FromStr;
 
 #[derive(Debug, Clone)]

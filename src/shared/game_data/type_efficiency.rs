@@ -1,4 +1,4 @@
-use crate::shared::enums::PokemonType;
+use crate::shared::game_data::enums::PokemonType;
 use crate::shared::game_data::pokemon::Pokemon;
 use std::collections::HashMap;
 use std::fmt;

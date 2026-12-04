@@ -16,6 +16,7 @@ mod pokemon_api;
 mod pokerole_data;
 
 pub mod enums;
+pub mod errors;
 
 pub mod coc_boon;
 pub mod parser;

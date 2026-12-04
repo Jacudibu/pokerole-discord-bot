@@ -2,10 +2,10 @@ use std::str::FromStr;
 
 use log::error;
 
-use crate::shared::enums::{
+use crate::shared::game_data::enums::{
     CombatOrSocialStat, HappinessDamageModifier, MoveCategory, MoveType, Stat,
 };
-use crate::shared::errors::DataParsingError;
+use crate::shared::game_data::errors::DataParsingError;
 use crate::shared::game_data::parser::custom_data::custom_move::CustomMove;
 use crate::shared::game_data::pokerole_data::raw_move::RawPokeroleMove;
 

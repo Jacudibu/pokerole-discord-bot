@@ -1,4 +1,4 @@
-use crate::shared::enums::{PokemonGeneration, PokemonType};
+use crate::shared::game_data::enums::{PokemonGeneration, PokemonType};
 use crate::shared::game_data::pokemon::{Height, Weight};
 use crate::shared::game_data::pokemon_api::PokemonApiId;
 use crate::shared::game_data::pokemon_api::api_types::*;
