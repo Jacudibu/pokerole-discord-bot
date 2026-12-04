@@ -34,6 +34,3 @@ pub use shared::utility::button_building::create_button;
 pub use shared::utility::error_handling::handle_error_during_message_edit;
 pub use shared::utility::input_validation::validate_user_input;
 pub use shared::utility::message_splitting::split_long_messages;
-pub use shared::utility::quest_message_utils::{
-    create_full_quest_participant_list, update_quest_message,
-};

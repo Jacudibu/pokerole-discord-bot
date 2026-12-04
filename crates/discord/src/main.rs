@@ -1,13 +1,14 @@
 mod commands;
 mod interactions;
+mod quest_post;
 
 use backend::errors::CommandInvocationError;
 use commands::{
-    about, add_wallet_owner, area_attack_roll, attack_roll, create_wallet, edit_wallet,
-    give_currency, pay, reward_currency, reward_experience, reward_giving_combat_tutorial,
-    reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll,
-    store_gm_experience, successive_action_roll, use_gm_experience, use_terastallization,
-    wallet_info, withdraw,
+    about, add_quest_participant, add_wallet_owner, area_attack_roll, attack_roll, complete_quest,
+    create_quest, create_wallet, edit_wallet, give_currency, pay, remove_quest_participant,
+    reward_currency, reward_experience, reward_giving_combat_tutorial, reward_giving_tour,
+    reward_money, reward_spar, reward_terastallization, roll, store_gm_experience,
+    successive_action_roll, use_gm_experience, use_terastallization, wallet_info, withdraw,
 };
 use env_logger::Builder;
 use log::LevelFilter;
@@ -84,6 +85,10 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     let mut commands = pokerole_discord_bot::get_all_global_commands();
     commands.push(about::about());
     commands.push(area_attack_roll::area_attack_roll());
+    commands.push(add_quest_participant::add_quest_participant());
+    commands.push(complete_quest::complete_quest());
+    commands.push(create_quest::create_quest());
+    commands.push(remove_quest_participant::remove_quest_participant());
     commands.push(attack_roll::attack_roll());
     commands.push(give_currency::give_currency());
     commands.push(pay::pay());

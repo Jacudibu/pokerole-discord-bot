@@ -2,18 +2,18 @@
 //!
 //! The custom ids must stay stable, as buttons on old posts keep using them.
 
+use crate::quest_post::{full_participant_list, update_quest_message};
+use backend::quest::SelectionMechanism;
 use backend::quest::random_selection::{self, ChosenParticipant, SelectionError};
 use backend::quest::signup::{self, AvailableCharacter, SignUpError};
 use chrono::Utc;
-use pokerole_discord_bot::{
-    Data, Error, create_button, create_full_quest_participant_list, split_long_messages,
-    update_quest_message,
-};
+use pokerole_discord_bot::{Data, Error, create_button, split_long_messages};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use serenity::all::{
-    ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow, CreateButton,
-    CreateInteractionResponse, CreateInteractionResponseFollowup, CreateInteractionResponseMessage,
+    ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
+    CreateButton, CreateInteractionResponse, CreateInteractionResponseFollowup,
+    CreateInteractionResponseMessage,
 };
 
 const SIGN_UP: &str = "quest-sign-up";
@@ -23,6 +23,35 @@ const LIST_ALL: &str = "quest-list-all-participants";
 
 /// How long a click on a character button keeps the queue position of the first click.
 const QUEUE_POSITION_SECONDS: i64 = 60;
+
+/// The buttons of a quest post.
+pub fn signup_buttons(
+    mechanism: SelectionMechanism,
+    has_hidden_signups: bool,
+) -> Vec<CreateActionRow> {
+    let button = |label, custom_id, style| create_button(label, custom_id, false).style(style);
+    let mut buttons = vec![
+        button("Sign up!", SIGN_UP, ButtonStyle::Success),
+        button("Sign out", SIGN_OUT, ButtonStyle::Danger),
+    ];
+    if mechanism == SelectionMechanism::Random {
+        buttons.push(button(
+            "Select Random Participants",
+            SELECT_RANDOM,
+            ButtonStyle::Secondary,
+        ));
+    }
+
+    let mut rows = vec![CreateActionRow::Buttons(buttons)];
+    if has_hidden_signups {
+        rows.push(CreateActionRow::Buttons(vec![button(
+            "Show all participants!",
+            LIST_ALL,
+            ButtonStyle::Primary,
+        )]));
+    }
+    rows
+}
 
 pub fn is_quest_button(interaction: &ComponentInteraction) -> bool {
     matches!(interaction.data.kind, ComponentInteractionDataKind::Button)
@@ -175,7 +204,7 @@ async fn list_all(
     data: &Data,
 ) -> Result<(), Error> {
     let quest_id = interaction.channel_id.get() as i64;
-    let text = create_full_quest_participant_list(ctx, data, quest_id).await?;
+    let text = full_participant_list(ctx, data, quest_id).await?;
 
     // Could also add pagination when this gets too ridiculous
     let mut first = true;

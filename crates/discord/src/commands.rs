@@ -2,13 +2,18 @@
 const MAX_WALLET_NAME_LENGTH: usize = 30;
 
 pub mod about;
+pub mod add_quest_participant;
 pub mod add_wallet_owner;
 pub mod area_attack_roll;
 pub mod attack_roll;
+pub mod complete_quest;
+pub mod create_quest;
 pub mod create_wallet;
 pub mod edit_wallet;
 pub mod give_currency;
 pub mod pay;
+mod quest_errors;
+pub mod remove_quest_participant;
 pub mod reward_currency;
 pub mod reward_experience;
 mod reward_followup;

@@ -42,7 +42,6 @@ mod edit_rules;
 mod pin_or_unpin;
 mod player_info;
 mod prune_emojis;
-mod quest_commands;
 mod say;
 mod server_stats;
 mod setting_time_offset;
@@ -84,9 +83,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     ];
 
     for x in character_commands::get_all_commands() {
-        result.push(x);
-    }
-    for x in quest_commands::get_all_commands() {
         result.push(x);
     }
 

@@ -4,7 +4,7 @@ use std::iter::Iterator;
 
 use poise::ChoiceParameter;
 use serde::Deserialize;
-use strum_macros::{EnumIter, EnumString, FromRepr};
+use strum_macros::{EnumIter, EnumString};
 
 use crate::shared::emoji;
 
@@ -605,24 +605,4 @@ impl PokemonGeneration {
     pub fn has_animated_sprite(&self) -> bool {
         self <= &PokemonGeneration::Five
     }
-}
-
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    Deserialize,
-    PartialOrd,
-    PartialEq,
-    poise::ChoiceParameter,
-    sqlx::Type,
-    FromRepr,
-)]
-#[repr(i64)]
-pub enum QuestParticipantSelectionMechanism {
-    #[name = "First Come First Serve"]
-    FirstComeFirstServe = 1,
-    #[name = "GM Picks"]
-    GMPicks = 2,
-    Random = 3,
 }

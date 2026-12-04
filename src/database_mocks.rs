@@ -1,7 +1,6 @@
 #[cfg(test)]
 pub mod create_mock {
     use crate::shared::data::Data;
-    use crate::shared::enums::QuestParticipantSelectionMechanism;
     use crate::shared::game_data::type_efficiency::TypeEfficiency;
     use crate::shared::game_data::{GameData, MultiSourceGameData};
     use chrono::Utc;
@@ -49,29 +48,6 @@ pub mod create_mock {
             "UPDATE guild SET default_currency_id = ? WHERE id = ?",
             currency.id,
             guild_id,
-        )
-        .execute(db)
-        .await;
-    }
-
-    pub async fn quest(
-        db: &Pool<Sqlite>,
-        channel_id: i64,
-        guild_id: i64,
-        creator_id: i64,
-        bot_message_id: i64,
-        max_participants: i64,
-        mechanism: QuestParticipantSelectionMechanism,
-    ) {
-        let timestamp = Utc::now().timestamp();
-        let _ = sqlx::query!("INSERT INTO quest (guild_id, channel_id, creator_id, bot_message_id, creation_timestamp, maximum_participant_count, participant_selection_mechanism) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            guild_id,
-            channel_id,
-            creator_id,
-            bot_message_id,
-            timestamp,
-            max_participants,
-            mechanism
         )
         .execute(db)
         .await;
