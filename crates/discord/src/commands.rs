@@ -29,6 +29,7 @@ pub mod reward_spar;
 pub mod reward_terastallization;
 pub mod roll;
 mod roll_rendering;
+pub mod select_random;
 pub mod store_gm_experience;
 pub mod successive_action_roll;
 pub mod use_gm_experience;

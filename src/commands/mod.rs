@@ -26,7 +26,6 @@ mod nature;
 mod potion;
 mod rule;
 mod scale;
-mod select_random;
 mod stats;
 mod status;
 mod timestamp;
@@ -60,7 +59,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         timestamp::timestamp(),
         weather::weather(),
         metronome::metronome(),
-        select_random::select_random(),
         prune_emojis::prune_emojis(),
         scale::scale(),
         create_emojis::create_emojis(),
