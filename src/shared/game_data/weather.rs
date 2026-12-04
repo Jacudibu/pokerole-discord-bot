@@ -15,13 +15,4 @@ impl Weather {
             effect: raw.effect,
         }
     }
-
-    pub fn build_string(&self) -> impl Into<String> + Sized {
-        std::format!(
-            "### {} Weather\n*{}*\n{}",
-            &self.name,
-            &self.description,
-            &self.effect
-        )
-    }
 }

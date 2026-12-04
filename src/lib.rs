@@ -12,6 +12,7 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub use commands::autocompletion::{
     autocomplete_character_name, autocomplete_currency_name, autocomplete_owned_character_name,
     autocomplete_pokemon, autocomplete_pokemon_type, autocomplete_wallet_name,
+    autocomplete_weather,
 };
 pub use commands::coc_specific::get_coc_commands;
 pub use commands::{
@@ -33,6 +34,7 @@ pub use shared::enums::RegularPokemonTypes;
 pub use shared::game_data::GameData;
 pub use shared::game_data::parser::custom_data::PokemonSpeciesId;
 pub use shared::game_data::parser::multi_source_parser::parse_data;
+pub use shared::game_data::weather::Weather;
 pub use shared::utility::button_building::create_button;
 pub use shared::utility::error_handling::handle_error_during_message_edit;
 pub use shared::utility::input_validation::validate_user_input;

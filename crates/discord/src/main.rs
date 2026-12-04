@@ -12,7 +12,7 @@ use commands::{
     reward_currency, reward_experience, reward_giving_combat_tutorial, reward_giving_tour,
     reward_money, reward_spar, reward_terastallization, roll, say, scale, select_random,
     server_stats, store_gm_experience, successive_action_roll, use_gm_experience,
-    use_terastallization, wallet_info, withdraw,
+    use_terastallization, wallet_info, weather, withdraw,
 };
 use env_logger::Builder;
 use log::LevelFilter;
@@ -117,6 +117,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     commands.push(store_gm_experience::store_gm_experience());
     commands.push(use_gm_experience::use_gm_experience());
     commands.push(use_terastallization::use_terastallization());
+    commands.push(weather::weather());
     commands.push(withdraw::withdraw());
     commands.push(create_wallet::create_wallet());
     commands.push(add_wallet_owner::add_wallet_owner());

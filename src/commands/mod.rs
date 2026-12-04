@@ -28,7 +28,6 @@ mod rule;
 mod stats;
 mod status;
 mod timestamp;
-mod weather;
 
 mod character_commands;
 pub(crate) mod coc_specific;
@@ -54,7 +53,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         learns::learns(),
         nature::nature(),
         timestamp::timestamp(),
-        weather::weather(),
         metronome::metronome(),
         prune_emojis::prune_emojis(),
         create_emojis::create_emojis(),
