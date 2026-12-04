@@ -3,6 +3,7 @@ use crate::commands::autocompletion::autocomplete_pokemon;
 use crate::commands::{
     ensure_guild_exists, pokemon_from_autocomplete_string, send_ephemeral_reply, send_error,
 };
+use crate::shared::choices::GenderChoice;
 use crate::shared::emoji::EmojiData;
 use crate::shared::enums::Gender;
 use crate::shared::game_data::pokemon::Pokemon;
@@ -44,9 +45,10 @@ pub async fn create_emojis(
     #[rename = "pokemon"]
     #[autocomplete = "autocomplete_pokemon"]
     name: String,
-    #[description = "Which phenotype?"] gender: Gender,
+    #[description = "Which phenotype?"] gender: GenderChoice,
     #[description = "Does it glow in the dark?"] is_shiny: bool,
 ) -> Result<(), Error> {
+    let gender = Gender::from(gender);
     let pokemon = pokemon_from_autocomplete_string(&ctx, &name).await?;
     if pokemon.is_custom {
         let _ = send_error(&ctx, "Cannot create emojis for a custom Pokémon. Duh.").await;

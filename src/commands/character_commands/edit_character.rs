@@ -1,4 +1,3 @@
-use crate::shared::game_data_lookup::GameDataLookup;
 use crate::commands::autocompletion::autocomplete_character_name;
 use crate::commands::autocompletion::autocomplete_pokemon;
 use crate::commands::autocompletion::autocomplete_pokemon_type;
@@ -11,9 +10,11 @@ use crate::commands::{
 use crate::shared::PoiseContext;
 use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::character::update_character_post_with_poise_context;
+use crate::shared::choices::PokemonTypeChoice;
 use crate::shared::enums::{Gender, RegularPokemonTypes};
 use crate::shared::errors::ValidationError;
 use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
+use crate::shared::game_data_lookup::GameDataLookup;
 use serenity::all::User;
 use serenity::prelude::Mentionable;
 use sqlx::AssertSqlSafe;
@@ -40,12 +41,13 @@ pub async fn edit_character(
     #[description = "Change the characters' shiny state."] is_shiny: Option<bool>,
     #[description = "Change Tera Charges for specific Type. Also set tera_count."]
     #[autocomplete = "autocomplete_pokemon_type"]
-    tera_type: Option<RegularPokemonTypes>,
+    tera_type: Option<PokemonTypeChoice>,
     #[description = "Change Tera Charges for specific Type. Also set tera_type."]
     #[min = 0_i64]
     tera_count: Option<i64>,
     #[description = "Transfer ownership to another player."] new_owner: Option<User>,
 ) -> Result<(), Error> {
+    let tera_type = tera_type.map(RegularPokemonTypes::from);
     if species.is_some() && species_override_for_stats.is_some() {
         return Err(Box::new(ValidationError::new("\
 You can't (and probably also don't really want to) edit a character's species and its override at the same time:

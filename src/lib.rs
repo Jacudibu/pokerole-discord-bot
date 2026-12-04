@@ -31,6 +31,7 @@ pub use shared::character::{
     update_character_post_with_serenity_context,
 };
 pub use shared::character_stats::GenericCharacterStats;
+pub use shared::choices::PokemonTypeChoice;
 pub use shared::constants::{COC_SERVER_ID, DISCORD_MESSAGE_LENGTH_LIMIT, ERROR_LOG_CHANNEL};
 pub use shared::data::Data;
 pub use shared::dice_rolls::render_roll;

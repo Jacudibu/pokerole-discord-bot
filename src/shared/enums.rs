@@ -2,7 +2,6 @@ use std::fmt;
 use std::fmt::{Display, Formatter};
 use std::iter::Iterator;
 
-use poise::ChoiceParameter;
 use serde::Deserialize;
 use strum_macros::{EnumIter, EnumString};
 
@@ -69,7 +68,6 @@ impl Display for PokemonType {
     EnumString,
     Hash,
     EnumIter,
-    poise::ChoiceParameter,
 )]
 #[strum(ascii_case_insensitive)]
 pub enum RegularPokemonTypes {
@@ -214,7 +212,7 @@ impl ChangeCharacterStatDatabaseColumn {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, poise::ChoiceParameter)]
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
 pub enum MoveType {
     Normal,
     Fighting,
@@ -299,7 +297,7 @@ impl MoveType {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize, poise::ChoiceParameter)]
+#[derive(Debug, Clone, Copy, Deserialize)]
 pub enum MoveCategory {
     Physical,
     Special,
@@ -402,7 +400,7 @@ pub enum RegionalVariant {
     Paldea,
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize, EnumString, poise::ChoiceParameter)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize, EnumString)]
 pub enum Stat {
     Strength,
     Dexterity,
@@ -430,7 +428,7 @@ pub enum SocialStat {
     Cute,
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize, ChoiceParameter)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
 pub enum Gender {
     Genderless = 0,
     Male = 1,
@@ -474,7 +472,7 @@ impl fmt::Display for Stat {
     }
 }
 
-#[derive(Debug, Clone, Copy, EnumString, poise::ChoiceParameter)]
+#[derive(Debug, Clone, Copy, EnumString)]
 pub enum CombatOrSocialStat {
     Strength,
     Dexterity,
@@ -511,7 +509,7 @@ pub enum CombatOrSocialStat {
     Rank,
 }
 
-#[derive(Debug, Clone, Copy, EnumString, poise::ChoiceParameter)]
+#[derive(Debug, Clone, Copy, EnumString)]
 pub enum CombatOrSocialStatSimplified {
     Strength,
     Dexterity,
@@ -573,7 +571,7 @@ impl fmt::Display for CombatOrSocialStat {
     }
 }
 
-#[derive(Debug, Clone, Copy, poise::ChoiceParameter)]
+#[derive(Debug, Clone, Copy)]
 pub enum HappinessDamageModifier {
     Happiness,
     MissingHappiness,

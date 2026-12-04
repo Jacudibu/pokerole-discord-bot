@@ -4,7 +4,7 @@ use backend::character::CharacterRef;
 use backend::character::terastallization::{self, UnlockTerastallizationError};
 use backend::errors::CommandInvocationError;
 use pokerole_discord_bot::{
-    ActionType, Error, LogActionArguments, PoiseContext, RegularPokemonTypes,
+    ActionType, Error, LogActionArguments, PoiseContext, PokemonTypeChoice, RegularPokemonTypes,
     autocomplete_character_name, autocomplete_pokemon_type, log_action, parse_character_names,
     parse_variadic_args, send_error, update_character_post_with_poise_context,
 };
@@ -20,7 +20,7 @@ pub async fn reward_terastallization(
     ctx: PoiseContext<'_>,
     #[autocomplete = "autocomplete_pokemon_type"]
     #[description = "Which Type?"]
-    tera_type: RegularPokemonTypes,
+    tera_type: PokemonTypeChoice,
     #[description = "Whom?"]
     #[autocomplete = "autocomplete_character_name"]
     character1: String,
@@ -33,6 +33,7 @@ pub async fn reward_terastallization(
     #[autocomplete = "autocomplete_character_name"] character8: Option<String>,
     #[autocomplete = "autocomplete_character_name"] character9: Option<String>,
 ) -> Result<(), Error> {
+    let tera_type = RegularPokemonTypes::from(tera_type);
     let names = parse_variadic_args(
         character1, character2, character3, character4, character5, character6, character7,
         character8, character9,

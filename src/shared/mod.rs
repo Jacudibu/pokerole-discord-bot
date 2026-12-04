@@ -5,6 +5,7 @@ pub mod action_log;
 pub mod cache;
 pub mod character;
 pub mod character_stats;
+pub mod choices;
 pub mod clunky_stuff;
 pub mod constants;
 pub mod data;

@@ -3,7 +3,7 @@ use backend::character::terastallization::{
 };
 use backend::errors::{CommandInvocationError, ValidationError};
 use pokerole_discord_bot::{
-    Error, PoiseContext, RegularPokemonTypes, autocomplete_owned_character_name,
+    Error, PoiseContext, PokemonTypeChoice, RegularPokemonTypes, autocomplete_owned_character_name,
     autocomplete_pokemon_type, find_character, update_character_post_with_poise_context,
 };
 
@@ -13,11 +13,12 @@ pub async fn use_terastallization(
     ctx: PoiseContext<'_>,
     #[autocomplete = "autocomplete_pokemon_type"]
     #[description = "Which Type?"]
-    tera_type: RegularPokemonTypes,
+    tera_type: PokemonTypeChoice,
     #[description = "Which Character?"]
     #[autocomplete = "autocomplete_owned_character_name"]
     character: String,
 ) -> Result<(), Error> {
+    let tera_type = RegularPokemonTypes::from(tera_type);
     let guild_id = ctx.guild_id().expect("Command is guild_only").get();
     let character = find_character(ctx.data(), guild_id, &character).await?;
 

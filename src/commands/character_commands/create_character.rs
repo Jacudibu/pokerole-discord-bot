@@ -1,3 +1,4 @@
+use crate::shared::choices::GenderChoice;
 use crate::shared::game_data_lookup::GameDataLookup;
 use serenity::all::{CreateMessage, GetMessages};
 use serenity::model::user::User;
@@ -31,7 +32,7 @@ pub async fn create_character(
     #[description = "Optional. Does it glow in the dark? Defaults to false."] is_shiny: Option<
         bool,
     >,
-    #[description = "Which phenotype?"] gender: Gender,
+    #[description = "Which phenotype?"] gender: GenderChoice,
     #[description = "Optional. Defaults to 0."]
     #[min = 0_i64]
     exp: Option<i64>,
@@ -45,7 +46,7 @@ pub async fn create_character(
         name,
         pokemon_species,
         is_shiny,
-        gender,
+        gender.into(),
         exp,
         money,
     )
@@ -69,7 +70,7 @@ pub async fn initialize_character(
     #[description = "Optional. Does it glow in the dark? Defaults to false."] is_shiny: Option<
         bool,
     >,
-    #[description = "Which phenotype?"] gender: Gender,
+    #[description = "Which phenotype?"] gender: GenderChoice,
     #[description = "Optional. Defaults to 0."]
     #[min = 0_i64]
     exp: Option<i64>,
@@ -83,7 +84,7 @@ pub async fn initialize_character(
         name,
         pokemon_species,
         is_shiny,
-        gender,
+        gender.into(),
         exp,
         money,
     )
