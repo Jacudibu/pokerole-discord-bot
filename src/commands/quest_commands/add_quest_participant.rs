@@ -48,6 +48,7 @@ pub async fn add_quest_participant(
     let timestamp = Utc::now().timestamp();
     let mut result =
         String::from("Manually signed up the following character(s) for this quest:\n");
+    let mut transaction = ctx.data().database.begin().await?;
     for x in characters {
         sqlx::query!("INSERT INTO quest_signup (quest_id, character_id, timestamp, accepted) VALUES (?, ?, ?, ?)
 ON CONFLICT (quest_id, character_id) DO UPDATE SET accepted = true", 
@@ -55,9 +56,10 @@ ON CONFLICT (quest_id, character_id) DO UPDATE SET accepted = true",
             x.id,
             timestamp,
             true,
-        ).execute(&ctx.data().database).await?;
+        ).execute(&mut *transaction).await?;
         result.push_str(format!("- {} (<@{}>)\n", x.name, x.user_id).as_str())
     }
+    transaction.commit().await?;
 
     ctx.say(result).await?;
     quest_message_utils::update_quest_message(ctx.serenity_context(), ctx.data(), channel_id)

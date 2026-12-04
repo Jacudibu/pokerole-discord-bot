@@ -45,16 +45,18 @@ pub async fn remove_quest_participant(
     let characters = parse_character_names(&ctx, guild_id.get(), &args).await?;
 
     let mut result = String::from("Manually removed the following signups for this quest:\n");
+    let mut transaction = ctx.data().database.begin().await?;
     for x in characters {
         sqlx::query!(
             "DELETE FROM quest_signup WHERE quest_id = ? AND character_id = ?",
             channel_id,
             x.id,
         )
-        .execute(&ctx.data().database)
+        .execute(&mut *transaction)
         .await?;
         result.push_str(format!("- {} (<@{}>)\n", x.name, x.user_id).as_str())
     }
+    transaction.commit().await?;
 
     ctx.say(result).await?;
     quest_message_utils::update_quest_message(ctx.serenity_context(), ctx.data(), channel_id)
