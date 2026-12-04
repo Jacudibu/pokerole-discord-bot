@@ -1,5 +1,4 @@
-use crate::shared::{PoiseContext, constants};
-use crate::{Error, shared};
+use pokerole_discord_bot::{ERROR_LOG_CHANNEL, Error, PoiseContext, execute_weekly_reset};
 use serenity::all::CreateMessage;
 
 #[derive(PartialEq, Eq, Copy, Clone, Debug, poise::ChoiceParameter)]
@@ -17,7 +16,7 @@ pub async fn admin_intervention(
         ctx.say("You are not supposed to use this command.").await?;
 
         // TODO: send_error_to_log_channel code duplication // FIXME by extracting it into shared with serenitycontext as arg
-        let _ = constants::ERROR_LOG_CHANNEL
+        let _ = ERROR_LOG_CHANNEL
             .send_message(
                 ctx,
                 CreateMessage::new().content(format!(
@@ -34,12 +33,8 @@ pub async fn admin_intervention(
 
     match task {
         InterventionTask::TriggerWeeklyReset => {
-            shared::shared_actions::execute_weekly_reset(
-                ctx.serenity_context(),
-                &ctx.data().database,
-            )
-            .await
-        }?,
+            { execute_weekly_reset(ctx.serenity_context(), &ctx.data().database).await }?
+        }
     }
 
     ctx.say("Done").await?;

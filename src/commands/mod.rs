@@ -34,7 +34,6 @@ mod status;
 mod timestamp;
 mod weather;
 
-mod admin_intervention;
 mod character_commands;
 pub(crate) mod coc_specific;
 mod edit_guild;
@@ -50,7 +49,6 @@ pub use character_commands::announce_level_up;
 
 pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
-        admin_intervention::admin_intervention(),
         edit_guild::edit_guild(),
         r#move::poke_move(),
         ability::ability(),
