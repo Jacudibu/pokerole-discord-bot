@@ -1,3 +1,4 @@
+use crate::shared::game_data_lookup::GameDataLookup;
 use crate::Error;
 use crate::shared::data::Data;
 use crate::shared::enums::{Gender, PokemonType, RegionalVariant};

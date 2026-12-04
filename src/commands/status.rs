@@ -1,3 +1,4 @@
+use crate::shared::game_data_lookup::GameDataLookup;
 use crate::commands::autocompletion::autocomplete_status_effect;
 use crate::commands::Error;
 use crate::shared::PoiseContext;

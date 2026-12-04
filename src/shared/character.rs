@@ -1,3 +1,4 @@
+use crate::shared::game_data_lookup::GameDataLookup;
 use crate::commands::BuildUpdatedStatMessageStringResult;
 use crate::shared::character_stats::GenericCharacterStats;
 use crate::shared::data::Data;

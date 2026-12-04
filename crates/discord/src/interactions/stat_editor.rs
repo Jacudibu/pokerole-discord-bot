@@ -12,6 +12,7 @@ use backend::character::stat_editing::{
     self, CombatLimits, SpeciesInfo, StatChange, StatEditError, StatEditView,
 };
 use backend::character::stats::{Stat, StatKind, StatLimits};
+use pokerole_discord_bot::GameDataLookup;
 use pokerole_discord_bot::{
     Data, Error, GameData, GenericCharacterStats, get_character_emoji, stats_form_of_species,
     update_character_post_with_serenity_context,

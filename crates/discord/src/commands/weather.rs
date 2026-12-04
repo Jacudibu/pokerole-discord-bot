@@ -1,4 +1,5 @@
 use poise::CreateReply;
+use pokerole_discord_bot::GameDataLookup;
 use pokerole_discord_bot::{Error, PoiseContext, Weather, autocomplete_weather};
 
 /// Display the Weather

@@ -1,3 +1,4 @@
+use crate::shared::game_data_lookup::GameDataLookup;
 use crate::commands::autocompletion::autocomplete_move;
 use crate::commands::Error;
 use crate::shared::game_data::r#move::Move;

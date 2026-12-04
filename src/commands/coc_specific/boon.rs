@@ -1,3 +1,4 @@
+use crate::shared::game_data_lookup::GameDataLookup;
 use crate::Error;
 use crate::commands::autocompletion::autocomplete_coc_boon;
 use crate::shared::PoiseContext;

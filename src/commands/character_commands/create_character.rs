@@ -1,3 +1,4 @@
+use crate::shared::game_data_lookup::GameDataLookup;
 use serenity::all::{CreateMessage, GetMessages};
 use serenity::model::user::User;
 

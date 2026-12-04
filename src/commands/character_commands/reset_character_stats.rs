@@ -1,3 +1,4 @@
+use crate::shared::game_data_lookup::GameDataLookup;
 use crate::commands::autocompletion::autocomplete_character_name;
 use crate::commands::{Error, find_character};
 use crate::shared::PoiseContext;

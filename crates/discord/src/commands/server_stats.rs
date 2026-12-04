@@ -1,5 +1,6 @@
 use backend::guild::{self, SpeciesCount};
 use log::warn;
+use pokerole_discord_bot::GameDataLookup;
 use pokerole_discord_bot::{
     Error, GameData, PoiseContext, PokemonSpeciesId, ensure_guild_exists,
     get_any_pokemon_emoji_with_space, split_long_messages,
