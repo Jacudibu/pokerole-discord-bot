@@ -5,11 +5,11 @@ mod quest_post;
 use backend::errors::CommandInvocationError;
 use commands::{
     about, add_quest_participant, add_wallet_owner, admin_intervention, area_attack_roll,
-    attack_roll, complete_quest, create_quest, create_wallet, edit_wallet, give_currency, pay,
-    remove_quest_participant, reward_currency, reward_experience, reward_giving_combat_tutorial,
-    reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll,
-    store_gm_experience, successive_action_roll, use_gm_experience, use_terastallization,
-    wallet_info, withdraw,
+    attack_roll, calculate_hp_damage_modifier, complete_quest, create_quest, create_wallet,
+    edit_wallet, give_currency, pay, remove_quest_participant, reward_currency, reward_experience,
+    reward_giving_combat_tutorial, reward_giving_tour, reward_money, reward_spar,
+    reward_terastallization, roll, store_gm_experience, successive_action_roll, use_gm_experience,
+    use_terastallization, wallet_info, withdraw,
 };
 use env_logger::Builder;
 use log::LevelFilter;
@@ -92,6 +92,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     commands.push(create_quest::create_quest());
     commands.push(remove_quest_participant::remove_quest_participant());
     commands.push(attack_roll::attack_roll());
+    commands.push(calculate_hp_damage_modifier::calculate_hp_damage_modifier());
     commands.push(give_currency::give_currency());
     commands.push(pay::pay());
     commands.push(reward_currency::reward_currency());

@@ -15,7 +15,6 @@ use serenity::model::prelude::User;
 pub(crate) mod autocompletion;
 
 mod ability;
-mod calculate_hp_damage_modifier;
 mod create_emojis;
 mod create_role_reaction_post;
 mod efficiency;
@@ -71,7 +70,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         create_emojis::create_emojis(),
         encounter::encounter(),
         potion::potion(),
-        calculate_hp_damage_modifier::calculate_hp_damage_modifier(),
         create_role_reaction_post::create_role_reaction_post(),
         setting_time_offset::setting_time_offset(),
         say::say(),
