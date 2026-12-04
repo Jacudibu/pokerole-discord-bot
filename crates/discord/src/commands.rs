@@ -12,6 +12,7 @@ pub mod complete_quest;
 pub mod create_quest;
 pub mod create_wallet;
 pub mod edit_wallet;
+pub mod efficiency;
 pub mod give_currency;
 pub mod pay;
 mod quest_errors;

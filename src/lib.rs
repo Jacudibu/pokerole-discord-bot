@@ -11,7 +11,7 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 // Everything `discord` uses from here. This list should only shrink once code moves out.
 pub use commands::autocompletion::{
     autocomplete_character_name, autocomplete_currency_name, autocomplete_owned_character_name,
-    autocomplete_pokemon_type, autocomplete_wallet_name,
+    autocomplete_pokemon, autocomplete_pokemon_type, autocomplete_wallet_name,
 };
 pub use commands::coc_specific::get_coc_commands;
 pub use commands::{
@@ -20,6 +20,7 @@ pub use commands::{
 pub use commands::{
     ensure_guild_exists, find_character, find_wallet, get_all_global_commands, is_user_admin_or_gm,
 };
+pub use commands::pokemon_from_autocomplete_string;
 pub use events::handle_events;
 pub use shared::PoiseContext;
 pub use shared::action_log::{ActionType, LogActionArguments, log_action};
@@ -27,7 +28,7 @@ pub use shared::character::update_character_post_with_poise_context;
 pub use shared::constants::{COC_SERVER_ID, ERROR_LOG_CHANNEL};
 pub use shared::data::Data;
 pub use shared::dice_rolls::render_roll;
-pub use shared::emoji::get_character_emoji;
+pub use shared::emoji::{get_any_pokemon_emoji_with_space, get_character_emoji};
 pub use shared::enums::RegularPokemonTypes;
 pub use shared::game_data::parser::multi_source_parser::parse_data;
 pub use shared::shared_actions::execute_weekly_reset;

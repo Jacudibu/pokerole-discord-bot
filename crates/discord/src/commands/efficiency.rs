@@ -1,6 +1,7 @@
-use crate::commands::autocompletion::autocomplete_pokemon;
-use crate::commands::{pokemon_from_autocomplete_string, Error};
-use crate::shared::{emoji, PoiseContext};
+use pokerole_discord_bot::{
+    Error, PoiseContext, autocomplete_pokemon, get_any_pokemon_emoji_with_space,
+    pokemon_from_autocomplete_string,
+};
 
 /// Display status effects
 #[poise::command(slash_command)]
@@ -12,12 +13,9 @@ pub async fn efficiency(
     name: String,
 ) -> Result<(), Error> {
     let pokemon = pokemon_from_autocomplete_string(&ctx, &name).await?;
-    let emoji = emoji::get_any_pokemon_emoji_with_space(
-        ctx.serenity_context(),
-        &ctx.data().database,
-        pokemon,
-    )
-    .await;
+    let emoji =
+        get_any_pokemon_emoji_with_space(ctx.serenity_context(), &ctx.data().database, pokemon)
+            .await;
     ctx.say(
         &ctx.data()
             .game

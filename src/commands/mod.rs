@@ -17,7 +17,6 @@ pub(crate) mod autocompletion;
 mod ability;
 mod create_emojis;
 mod create_role_reaction_post;
-mod efficiency;
 mod encounter;
 mod item;
 mod learns;
@@ -62,7 +61,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         timestamp::timestamp(),
         weather::weather(),
         metronome::metronome(),
-        efficiency::efficiency(),
         select_random::select_random(),
         player_info::player_info(),
         prune_emojis::prune_emojis(),
@@ -383,7 +381,7 @@ pub fn is_user_admin_or_gm(user_member: Cow<'_, Member>) -> bool {
         .any(|r| r.get() == ADMIN_ROLE_ID || r.get() == GM_ROLE_ID || r.get() == TRIAL_GM_ROLE_ID)
 }
 
-async fn pokemon_from_autocomplete_string<'a>(
+pub async fn pokemon_from_autocomplete_string<'a>(
     ctx: &PoiseContext<'a>,
     name: &String,
 ) -> Result<&'a Pokemon, ParseError> {
