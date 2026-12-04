@@ -45,7 +45,36 @@ pub async fn generate_quest_post_message_content(
     Ok((text, too_many_signups))
 }
 
-pub async fn create_quest_participant_list(
+/// All signups of the quest in this channel, without the length limit of the quest post.
+pub async fn create_full_quest_participant_list(
+    context: &Context,
+    data: &Data,
+    channel_id: i64,
+) -> Result<String, Error> {
+    let quest_record = sqlx::query!(
+        "SELECT maximum_participant_count, participant_selection_mechanism FROM quest WHERE channel_id = ?",
+        channel_id
+    )
+    .fetch_one(&data.database)
+    .await?;
+
+    let selection_mechanism =
+        QuestParticipantSelectionMechanism::from_repr(quest_record.participant_selection_mechanism)
+            .expect("Should always be valid!");
+
+    let (text, _) = create_quest_participant_list(
+        context,
+        data,
+        channel_id,
+        quest_record.maximum_participant_count,
+        selection_mechanism,
+        false,
+    )
+    .await?;
+    Ok(text)
+}
+
+async fn create_quest_participant_list(
     context: &Context,
     data: &Data,
     channel_id: i64,

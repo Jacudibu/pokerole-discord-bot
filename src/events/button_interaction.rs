@@ -9,7 +9,7 @@ use serenity::builder::{CreateActionRow, CreateButton, CreateSelectMenu};
 use serenity::client::Context;
 
 use crate::events::{
-    FrameworkContext, character_stat_edit, parse_interaction_command, quests, send_ephemeral_reply,
+    FrameworkContext, character_stat_edit, parse_interaction_command, send_ephemeral_reply,
     try_send_error_to_server,
 };
 use crate::shared::errors::CommandInvocationError;
@@ -156,39 +156,6 @@ pub async fn handle_button_interaction(
                         .into(),
                 )
                 .await?;
-        }
-        "quest-sign-up" => {
-            quests::quest_sign_up::quest_sign_up(
-                framework.serenity_context,
-                interaction,
-                framework.user_data,
-                args,
-            )
-            .await?;
-        }
-        "quest-sign-out" => {
-            quests::quest_sign_out::quest_sign_out(
-                framework.serenity_context,
-                interaction,
-                framework.user_data,
-            )
-            .await?;
-        }
-        "quest-add-random-participants" => {
-            quests::quest_add_random_participants::quest_add_random_participants(
-                framework.serenity_context,
-                interaction,
-                framework.user_data,
-            )
-            .await?;
-        }
-        "quest-list-all-participants" => {
-            quests::quest_list_all_participants::quest_list_all_participants(
-                framework.serenity_context,
-                interaction,
-                framework.user_data,
-            )
-            .await?;
         }
         "quest-history" => {
             return post_quest_history(framework.serenity_context, &framework, interaction, args)

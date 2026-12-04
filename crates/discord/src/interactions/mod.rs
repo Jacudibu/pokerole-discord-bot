@@ -1,6 +1,7 @@
 //! Button and other component interactions which have been moved out of the old code.
 //! Everything not handled here is passed on to the old event handling.
 
+pub mod quest;
 pub mod roll_again;
 
 use pokerole_discord_bot::{Data, Error};
@@ -18,6 +19,14 @@ pub async fn handle_events(
         && roll_again::is_roll_again(component)
     {
         return roll_again::handle(framework.serenity_context, component).await;
+    }
+
+    if let FullEvent::InteractionCreate {
+        interaction: Interaction::Component(component),
+    } = event
+        && quest::is_quest_button(component)
+    {
+        return quest::handle(framework.serenity_context, component, framework.user_data).await;
     }
 
     pokerole_discord_bot::handle_events(event, framework).await

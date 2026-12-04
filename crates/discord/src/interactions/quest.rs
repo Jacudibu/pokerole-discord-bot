@@ -1,0 +1,309 @@
+//! The buttons below a quest post.
+//!
+//! The custom ids must stay stable, as buttons on old posts keep using them.
+
+use backend::quest::random_selection::{self, ChosenParticipant, SelectionError};
+use backend::quest::signup::{self, AvailableCharacter, SignUpError};
+use chrono::Utc;
+use pokerole_discord_bot::{
+    Data, Error, create_button, create_full_quest_participant_list, split_long_messages,
+    update_quest_message,
+};
+use rand::SeedableRng;
+use rand::rngs::StdRng;
+use serenity::all::{
+    ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow, CreateButton,
+    CreateInteractionResponse, CreateInteractionResponseFollowup, CreateInteractionResponseMessage,
+};
+
+const SIGN_UP: &str = "quest-sign-up";
+const SIGN_OUT: &str = "quest-sign-out";
+const SELECT_RANDOM: &str = "quest-add-random-participants";
+const LIST_ALL: &str = "quest-list-all-participants";
+
+/// How long a click on a character button keeps the queue position of the first click.
+const QUEUE_POSITION_SECONDS: i64 = 60;
+
+pub fn is_quest_button(interaction: &ComponentInteraction) -> bool {
+    matches!(interaction.data.kind, ComponentInteractionDataKind::Button)
+        && [SIGN_UP, SIGN_OUT, SELECT_RANDOM, LIST_ALL]
+            .contains(&command(&interaction.data.custom_id))
+}
+
+fn command(custom_id: &str) -> &str {
+    custom_id.split('_').next().unwrap_or_default()
+}
+
+pub async fn handle(
+    ctx: &Context,
+    interaction: &ComponentInteraction,
+    data: &Data,
+) -> Result<(), Error> {
+    match command(&interaction.data.custom_id) {
+        SIGN_UP => sign_up(ctx, interaction, data).await,
+        SIGN_OUT => sign_out(ctx, interaction, data).await,
+        SELECT_RANDOM => select_random(ctx, interaction, data).await,
+        LIST_ALL => list_all(ctx, interaction, data).await,
+        _ => Ok(()),
+    }
+}
+
+async fn sign_up(
+    ctx: &Context,
+    interaction: &ComponentInteraction,
+    data: &Data,
+) -> Result<(), Error> {
+    let guild_id = guild_id(interaction);
+    let user_id = interaction.user.id.get() as i64;
+    let characters = signup::available_characters(&data.database, guild_id, user_id).await?;
+    let now = Utc::now().timestamp();
+
+    if let Some((character_id, first_click)) = parse_character_button(&interaction.data.custom_id)?
+    {
+        if characters.iter().all(|x| x.id != character_id) {
+            // TODO: Handle Invalid button input. That's a biiiig red flag!
+            return Ok(());
+        }
+        let response = CreateInteractionResponse::UpdateMessage;
+        let timestamp = queue_timestamp(first_click, now);
+        return persist_and_reply(ctx, interaction, data, character_id, timestamp, response).await;
+    }
+
+    if let [character] = characters.as_slice() {
+        let response = CreateInteractionResponse::Message;
+        return persist_and_reply(ctx, interaction, data, character.id, now, response).await;
+    }
+
+    reply(
+        ctx,
+        interaction,
+        CreateInteractionResponseMessage::new()
+            .ephemeral(true)
+            .content("Which character would you like to sign up?")
+            .components(character_buttons(&characters, now)),
+    )
+    .await
+}
+
+async fn persist_and_reply(
+    ctx: &Context,
+    interaction: &ComponentInteraction,
+    data: &Data,
+    character_id: i64,
+    timestamp: i64,
+    response: fn(CreateInteractionResponseMessage) -> CreateInteractionResponse,
+) -> Result<(), Error> {
+    let quest_id = interaction.channel_id.get() as i64;
+    let result = signup::sign_up(&data.database, quest_id, character_id, timestamp).await;
+
+    let message = CreateInteractionResponseMessage::new()
+        .ephemeral(true)
+        .content(render_sign_up(result))
+        .components(Vec::new());
+    interaction.create_response(ctx, response(message)).await?;
+
+    update_quest_message(ctx, data, quest_id).await
+}
+
+async fn sign_out(
+    ctx: &Context,
+    interaction: &ComponentInteraction,
+    data: &Data,
+) -> Result<(), Error> {
+    let quest_id = interaction.channel_id.get() as i64;
+    let user_id = interaction.user.id.get() as i64;
+    let removed =
+        signup::sign_out(&data.database, quest_id, guild_id(interaction), user_id).await?;
+
+    let text = if removed > 0 {
+        "Removed your signups!"
+    } else {
+        "Seems like you weren't signed up for this quest in the first place!"
+    };
+    reply(
+        ctx,
+        interaction,
+        CreateInteractionResponseMessage::new()
+            .ephemeral(true)
+            .content(text)
+            .components(Vec::new()),
+    )
+    .await?;
+
+    if removed > 0 {
+        update_quest_message(ctx, data, quest_id).await?;
+    }
+    Ok(())
+}
+
+async fn select_random(
+    ctx: &Context,
+    interaction: &ComponentInteraction,
+    data: &Data,
+) -> Result<(), Error> {
+    let quest_id = interaction.channel_id.get() as i64;
+    let user_id = interaction.user.id.get() as i64;
+    // `rand::rng()` can't be held across an await point.
+    let mut rng = StdRng::from_rng(&mut rand::rng());
+    let result =
+        random_selection::select_random_participants(&data.database, quest_id, user_id, &mut rng)
+            .await;
+
+    let was_error = result.is_err();
+    let text = match result {
+        Ok(chosen) => render_selection(&chosen),
+        Err(e) => render_selection_error(e),
+    };
+    reply(
+        ctx,
+        interaction,
+        CreateInteractionResponseMessage::new()
+            .ephemeral(was_error)
+            .content(text),
+    )
+    .await?;
+
+    if !was_error {
+        update_quest_message(ctx, data, quest_id).await?;
+    }
+    Ok(())
+}
+
+async fn list_all(
+    ctx: &Context,
+    interaction: &ComponentInteraction,
+    data: &Data,
+) -> Result<(), Error> {
+    let quest_id = interaction.channel_id.get() as i64;
+    let text = create_full_quest_participant_list(ctx, data, quest_id).await?;
+
+    // Could also add pagination when this gets too ridiculous
+    let mut first = true;
+    for text in split_long_messages(text) {
+        if first {
+            let message = CreateInteractionResponseMessage::new()
+                .ephemeral(true)
+                .content(text);
+            let _ = reply(ctx, interaction, message).await;
+            first = false;
+        } else {
+            let followup = CreateInteractionResponseFollowup::new()
+                .content(text)
+                .ephemeral(true);
+            let _ = interaction.create_followup(ctx, followup).await;
+        }
+    }
+    Ok(())
+}
+
+async fn reply(
+    ctx: &Context,
+    interaction: &ComponentInteraction,
+    message: CreateInteractionResponseMessage,
+) -> Result<(), Error> {
+    interaction
+        .create_response(ctx, CreateInteractionResponse::Message(message))
+        .await?;
+    Ok(())
+}
+
+fn guild_id(interaction: &ComponentInteraction) -> i64 {
+    interaction
+        .guild_id
+        .expect("Command should be guild_only")
+        .get() as i64
+}
+
+/// The character and the time of the first click, if this is the button of a specific character.
+fn parse_character_button(custom_id: &str) -> Result<Option<(i64, i64)>, std::num::ParseIntError> {
+    let mut parts = custom_id.split('_').skip(1);
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(character_id), Some(timestamp), None) => {
+            Ok(Some((character_id.parse()?, timestamp.parse()?)))
+        }
+        _ => Ok(None),
+    }
+}
+
+fn queue_timestamp(first_click: i64, now: i64) -> i64 {
+    if now - first_click > QUEUE_POSITION_SECONDS {
+        now
+    } else {
+        first_click
+    }
+}
+
+fn character_buttons(characters: &[AvailableCharacter], now: i64) -> Vec<CreateActionRow> {
+    characters
+        .iter()
+        .map(|x| create_button(&x.name, &format!("{SIGN_UP}_{}_{now}", x.id), false))
+        .collect::<Vec<CreateButton>>()
+        .chunks(5)
+        .map(|chunk| CreateActionRow::Buttons(chunk.to_vec()))
+        .collect()
+}
+
+fn render_sign_up(result: Result<(), SignUpError>) -> String {
+    match result {
+        Ok(()) => String::from("Successfully signed up!"),
+        Err(SignUpError::AlreadySignedUp) => String::from("Seems like you are already signed up!"),
+        Err(SignUpError::Database(e)) => format!("**Something went wrong!**\n{e}"),
+    }
+}
+
+fn render_selection(chosen: &[ChosenParticipant]) -> String {
+    let mut result = String::from("The following participants were randomly chosen:\n");
+    for participant in chosen {
+        result.push_str(&format!(
+            "- {} (<@{}>)\n",
+            participant.character_name, participant.user_id
+        ));
+    }
+    result
+}
+
+fn render_selection_error(error: SelectionError) -> String {
+    match error {
+        SelectionError::NotQuestOwner => "Only the quest owner can do this, sorry!".into(),
+        SelectionError::QuestFull => "The quest is already full! If you want to add more participants, either add them manually or remove one of the already accepted players.".into(),
+        SelectionError::NobodyWaiting => {
+            "Doesn't seem like there are any participants waiting for a spot!".into()
+        }
+        SelectionError::Database(e) => e.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_character_buttons() {
+        assert_eq!(Ok(None), parse_character_button("quest-sign-up"));
+        assert_eq!(
+            Ok(Some((5, 1000))),
+            parse_character_button("quest-sign-up_5_1000")
+        );
+        assert!(parse_character_button("quest-sign-up_a_1000").is_err());
+    }
+
+    #[test]
+    fn queue_position_expires() {
+        assert_eq!(100, queue_timestamp(100, 160));
+        assert_eq!(161, queue_timestamp(100, 161));
+    }
+
+    #[test]
+    fn renders_selection() {
+        let chosen = [ChosenParticipant {
+            character_id: 1,
+            character_name: "Ash".into(),
+            user_id: 2,
+        }];
+
+        assert_eq!(
+            "The following participants were randomly chosen:\n- Ash (<@2>)\n",
+            render_selection(&chosen)
+        );
+    }
+}

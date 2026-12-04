@@ -764,6 +764,7 @@ name = "discord"
 version = "0.1.0"
 dependencies = [
  "backend",
+ "chrono",
  "env_logger",
  "log",
  "poise",

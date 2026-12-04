@@ -19,7 +19,6 @@ mod character_stat_edit;
 mod guild_member_removal;
 mod handle_emoji_reaction;
 mod monthly_reset;
-mod quests;
 mod restart_notifications;
 mod select_menu_interaction;
 mod status_message;
