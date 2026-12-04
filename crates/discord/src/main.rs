@@ -1,4 +1,6 @@
 mod commands;
+mod error_log;
+mod events;
 mod interactions;
 mod quest_post;
 

@@ -22,7 +22,6 @@ mod monthly_reset;
 mod restart_notifications;
 mod select_menu_interaction;
 mod status_message;
-mod weekly_reset;
 
 type FrameworkContext<'a> = poise::FrameworkContext<'a, Data, Error>;
 
@@ -94,10 +93,6 @@ pub async fn handle_events<'a>(
             join!(
                 backups::start_backup_thread(framework.serenity_context, framework.user_data),
                 status_message::start_status_updater_thread(
-                    framework.serenity_context,
-                    framework.user_data
-                ),
-                weekly_reset::start_weekly_reset_thread(
                     framework.serenity_context,
                     framework.user_data
                 ),

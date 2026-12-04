@@ -3,11 +3,11 @@ use pokerole_discord_bot::{
     pokemon_from_autocomplete_string,
 };
 
-/// Display status effects
+/// Display a type efficiency table for a specific Pokémon.
 #[poise::command(slash_command)]
 pub async fn efficiency(
     ctx: PoiseContext<'_>,
-    #[description = "Get a typechart for a certain mon."]
+    #[description = "The critter for whom you want to know the type efficiencies."]
     #[rename = "pokemon"]
     #[autocomplete = "autocomplete_pokemon"]
     name: String,

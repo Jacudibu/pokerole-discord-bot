@@ -1,9 +1,11 @@
-//! Button and other component interactions which have been moved out of the old code.
+//! Entry point for events. Handles the button and other component interactions which have been moved
+//! out of the old code.
 //! Everything not handled here is passed on to the old event handling.
 
 pub mod quest;
 pub mod roll_again;
 
+use crate::events;
 use pokerole_discord_bot::{Data, Error};
 use serenity::all::{FullEvent, Interaction};
 
@@ -27,6 +29,10 @@ pub async fn handle_events(
         && quest::is_quest_button(component)
     {
         return quest::handle(framework.serenity_context, component, framework.user_data).await;
+    }
+
+    if let FullEvent::Ready { .. } = event {
+        events::on_ready(framework.serenity_context, framework.user_data);
     }
 
     pokerole_discord_bot::handle_events(event, framework).await

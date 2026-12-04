@@ -1,5 +1,6 @@
-use pokerole_discord_bot::{ERROR_LOG_CHANNEL, Error, PoiseContext, execute_weekly_reset};
-use serenity::all::CreateMessage;
+use crate::error_log::send_error_to_log_channel;
+use crate::events::weekly_reset;
+use pokerole_discord_bot::{Error, PoiseContext};
 
 #[derive(PartialEq, Eq, Copy, Clone, Debug, poise::ChoiceParameter)]
 enum InterventionTask {
@@ -15,16 +16,14 @@ pub async fn admin_intervention(
     if ctx.author().id.get() != 197790856692891649 {
         ctx.say("You are not supposed to use this command.").await?;
 
-        // TODO: send_error_to_log_channel code duplication // FIXME by extracting it into shared with serenitycontext as arg
-        let _ = ERROR_LOG_CHANNEL
-            .send_message(
-                ctx,
-                CreateMessage::new().content(format!(
-                    "{} managed to call the admin_intervention command. Blocked it.",
-                    ctx.author().name
-                )),
-            )
-            .await;
+        send_error_to_log_channel(
+            ctx.serenity_context(),
+            format!(
+                "{} managed to call the admin_intervention command. Blocked it.",
+                ctx.author().name
+            ),
+        )
+        .await;
 
         return Ok(());
     }
@@ -33,7 +32,7 @@ pub async fn admin_intervention(
 
     match task {
         InterventionTask::TriggerWeeklyReset => {
-            { execute_weekly_reset(ctx.serenity_context(), &ctx.data().database).await }?
+            weekly_reset::execute(ctx.serenity_context(), &ctx.data().database).await?
         }
     }
 

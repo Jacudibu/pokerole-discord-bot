@@ -140,6 +140,14 @@ async fn track_participant(
     })
 }
 
+/// Starts a new week: every character can be rewarded for sparring again.
+pub async fn reset_weekly_spar_counts(database: &Pool<Sqlite>) -> Result<(), sqlx::Error> {
+    sqlx::query!("UPDATE character SET weekly_spar_count = 0")
+        .execute(database)
+        .await?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -3,11 +3,11 @@ use pokerole_discord_bot::{
 };
 use serenity::utils::MessageBuilder;
 
-/// Scale a pokemon's size and weight!
+/// Scale a Pokémon's size and weight! Somewhat scientifically accurate. Probably.
 #[poise::command(slash_command)]
 pub async fn scale(
     ctx: PoiseContext<'_>,
-    #[description = "Which pokemon?"]
+    #[description = "Which Pokemon?"]
     #[rename = "pokemon"]
     #[autocomplete = "autocomplete_pokemon"]
     name: String,

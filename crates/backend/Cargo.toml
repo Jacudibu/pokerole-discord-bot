@@ -6,6 +6,7 @@ publish = false
 
 # Must not depend on serenity or poise.
 [dependencies]
+chrono = { workspace = true }
 rand = { workspace = true }
 sqlx = { workspace = true }
 

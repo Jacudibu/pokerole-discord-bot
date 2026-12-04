@@ -11,11 +11,11 @@ path = "src/main.rs"
 [dependencies]
 backend = { path = "../backend" }
 pokerole-discord-bot = { path = "../.." }
-chrono = "0.4.45"
+chrono = { workspace = true }
 env_logger = { workspace = true }
 log = { workspace = true }
 poise = { workspace = true }
 rand = { workspace = true }
 serenity = { workspace = true }
 sqlx = { workspace = true }
-tokio = { workspace = true }
+tokio = { workspace = true, features = ["macros", "time"] }

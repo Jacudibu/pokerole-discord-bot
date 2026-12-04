@@ -8,3 +8,4 @@ pub mod guild;
 pub mod money;
 pub mod quest;
 pub mod rolls;
+pub mod schedule;

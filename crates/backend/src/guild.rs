@@ -15,6 +15,17 @@ pub struct SpeciesCount {
     pub count: i64,
 }
 
+/// The action log channels of all servers which have one.
+pub async fn action_log_channel_ids(database: &Pool<Sqlite>) -> Result<Vec<i64>, sqlx::Error> {
+    let records = sqlx::query!("SELECT action_log_channel_id FROM guild")
+        .fetch_all(database)
+        .await?;
+    Ok(records
+        .into_iter()
+        .filter_map(|record| record.action_log_channel_id)
+        .collect())
+}
+
 /// Loads the stats of a server. Retired characters are ignored.
 pub async fn load_server_stats(
     database: &Pool<Sqlite>,
@@ -77,6 +88,20 @@ mod tests {
         )
         .execute(db)
         .await?;
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn only_configured_action_log_channels_are_returned(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!(
+            "INSERT INTO guild (id, action_log_channel_id) VALUES (?, 42), (?, NULL)",
+            GUILD_ID,
+            OTHER_GUILD_ID
+        )
+        .execute(&db)
+        .await?;
+
+        assert_eq!(vec![42], action_log_channel_ids(&db).await?);
         Ok(())
     }
 

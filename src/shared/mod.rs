@@ -20,7 +20,6 @@ pub mod persistence;
 pub mod purchases;
 pub mod response_builders;
 pub mod retire_character;
-pub mod shared_actions;
 pub mod utility;
 
 /// Alias for a [poise::Context] context.
