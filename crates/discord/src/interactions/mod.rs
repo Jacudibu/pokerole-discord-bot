@@ -4,6 +4,7 @@
 
 pub mod quest;
 pub mod roll_again;
+pub mod stat_editor;
 
 use crate::events;
 use pokerole_discord_bot::{Data, Error};
@@ -18,9 +19,13 @@ pub async fn handle_events(
     if let FullEvent::InteractionCreate {
         interaction: Interaction::Component(component),
     } = event
-        && roll_again::is_roll_again(component)
     {
-        return roll_again::handle(framework.serenity_context, component).await;
+        if roll_again::is_roll_again(component) {
+            return roll_again::handle(framework.serenity_context, component).await;
+        }
+        if stat_editor::is_stat_editor(component) {
+            return stat_editor::handle(framework, component).await;
+        }
     }
 
     if let FullEvent::InteractionCreate {

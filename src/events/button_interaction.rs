@@ -9,7 +9,7 @@ use serenity::builder::{CreateActionRow, CreateButton, CreateSelectMenu};
 use serenity::client::Context;
 
 use crate::events::{
-    FrameworkContext, character_stat_edit, parse_interaction_command, send_ephemeral_reply,
+    FrameworkContext, parse_interaction_command, send_ephemeral_reply,
     try_send_error_to_server,
 };
 use crate::shared::errors::CommandInvocationError;
@@ -155,16 +155,6 @@ pub async fn handle_button_interaction(
                         .into(),
                 )
                 .await?;
-        }
-        "ce" => {
-            character_stat_edit::handle_character_editor_command(
-                framework.serenity_context,
-                interaction,
-                &framework.user_data.database,
-                get_game_data(&framework, interaction).await,
-                args,
-            )
-            .await?;
         }
         "toggle-role" => {
             toggle_role(framework.serenity_context, &framework, interaction, args).await?

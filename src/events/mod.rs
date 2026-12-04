@@ -15,7 +15,6 @@ use tokio::join;
 
 mod backups;
 mod button_interaction;
-mod character_stat_edit;
 mod guild_member_removal;
 mod handle_emoji_reaction;
 mod monthly_reset;

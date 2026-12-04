@@ -4,6 +4,8 @@ pub mod level;
 pub mod new_player_help;
 pub mod player_info;
 pub mod spar;
+pub mod stat_editing;
+pub mod stats;
 pub mod terastallization;
 
 /// A character which something is about to happen to.

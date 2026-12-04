@@ -7,37 +7,6 @@ enum CharacterStatType {
     Social,
 }
 
-#[derive(Debug, Copy, Clone)]
-pub enum SingleCharacterStatType {
-    Strength,
-    Dexterity,
-    Vitality,
-    Special,
-    Insight,
-    Tough,
-    Cool,
-    Beauty,
-    Cute,
-    Clever,
-}
-
-impl SingleCharacterStatType {
-    pub fn is_combat_stat(&self) -> bool {
-        match self {
-            SingleCharacterStatType::Strength => true,
-            SingleCharacterStatType::Dexterity => true,
-            SingleCharacterStatType::Vitality => true,
-            SingleCharacterStatType::Special => true,
-            SingleCharacterStatType::Insight => true,
-            SingleCharacterStatType::Tough => false,
-            SingleCharacterStatType::Cool => false,
-            SingleCharacterStatType::Beauty => false,
-            SingleCharacterStatType::Cute => false,
-            SingleCharacterStatType::Clever => false,
-        }
-    }
-}
-
 pub struct GenericCharacterStats {
     kind: CharacterStatType,
     strength_or_tough: CharacterStat,
@@ -47,56 +16,16 @@ pub struct GenericCharacterStats {
     insight_or_clever: CharacterStat,
 }
 
-impl GenericCharacterStats {
-    pub fn get(&self, stat: SingleCharacterStatType) -> &CharacterStat {
-        match stat {
-            SingleCharacterStatType::Strength | SingleCharacterStatType::Tough => {
-                &self.strength_or_tough
-            }
-            SingleCharacterStatType::Dexterity | SingleCharacterStatType::Cool => {
-                &self.dexterity_or_cool
-            }
-            SingleCharacterStatType::Vitality | SingleCharacterStatType::Beauty => {
-                &self.vitality_or_beauty
-            }
-            SingleCharacterStatType::Special | SingleCharacterStatType::Cute => {
-                &self.special_or_cute
-            }
-            SingleCharacterStatType::Insight | SingleCharacterStatType::Clever => {
-                &self.insight_or_clever
-            }
-        }
-    }
-}
-
 pub struct CharacterStat {
     pub current: i64,
-    pub currently_set_on_character: i64,
     pub species_min: i64,
     pub species_max: i64,
 }
 
 impl CharacterStat {
-    pub fn new(min: i64, current: i64, species_min: i64, species_max: i64) -> Self {
-        Self {
-            current,
-            species_min,
-            species_max,
-            currently_set_on_character: min,
-        }
-    }
     pub fn from_poke(current: i64, stat: &PokemonStat) -> Self {
         Self {
             current,
-            currently_set_on_character: current,
-            species_min: stat.min as i64,
-            species_max: stat.max as i64,
-        }
-    }
-    pub fn from_poke_with_min(current: i64, min: i64, stat: &PokemonStat) -> Self {
-        Self {
-            current,
-            currently_set_on_character: min,
             species_min: stat.min as i64,
             species_max: stat.max as i64,
         }
@@ -104,7 +33,6 @@ impl CharacterStat {
     pub fn from_social(current: i64) -> Self {
         Self {
             current,
-            currently_set_on_character: current,
             species_min: 1,
             species_max: 5,
         }
@@ -118,9 +46,6 @@ impl CharacterStat {
         } else {
             0
         }
-    }
-    pub fn is_at_or_above_max(&self) -> bool {
-        self.current >= self.species_max
     }
 }
 
@@ -148,52 +73,6 @@ impl GenericCharacterStats {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
-    pub fn from_combat_with_current_min(
-        pokemon: &Pokemon,
-        strength_current: i64,
-        strength_min: i64,
-        dexterity_current: i64,
-        dexterity_min: i64,
-        vitality_current: i64,
-        vitality_min: i64,
-        special_current: i64,
-        special_min: i64,
-        insight_current: i64,
-        insight_min: i64,
-    ) -> Self {
-        GenericCharacterStats {
-            kind: CharacterStatType::Combat {
-                base_hp: pokemon.base_hp,
-            },
-            strength_or_tough: CharacterStat::from_poke_with_min(
-                strength_current,
-                strength_min,
-                &pokemon.strength,
-            ),
-            dexterity_or_cool: CharacterStat::from_poke_with_min(
-                dexterity_current,
-                dexterity_min,
-                &pokemon.dexterity,
-            ),
-            vitality_or_beauty: CharacterStat::from_poke_with_min(
-                vitality_current,
-                vitality_min,
-                &pokemon.vitality,
-            ),
-            special_or_cute: CharacterStat::from_poke_with_min(
-                special_current,
-                special_min,
-                &pokemon.special,
-            ),
-            insight_or_clever: CharacterStat::from_poke_with_min(
-                insight_current,
-                insight_min,
-                &pokemon.insight,
-            ),
-        }
-    }
-
     pub fn from_social(tough: i64, cool: i64, beauty: i64, cute: i64, clever: i64) -> Self {
         GenericCharacterStats {
             kind: CharacterStatType::Social,
@@ -202,29 +81,6 @@ impl GenericCharacterStats {
             vitality_or_beauty: CharacterStat::from_social(beauty),
             special_or_cute: CharacterStat::from_social(cute),
             insight_or_clever: CharacterStat::from_social(clever),
-        }
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn from_social_with_current_min(
-        tough_current: i64,
-        tough_min: i64,
-        cool_current: i64,
-        cool_min: i64,
-        beauty_current: i64,
-        beauty_min: i64,
-        cute_current: i64,
-        cute_min: i64,
-        clever_current: i64,
-        clever_min: i64,
-    ) -> Self {
-        GenericCharacterStats {
-            kind: CharacterStatType::Social,
-            strength_or_tough: CharacterStat::new(tough_min, tough_current, 1, 5),
-            dexterity_or_cool: CharacterStat::new(cool_min, cool_current, 1, 5),
-            vitality_or_beauty: CharacterStat::new(beauty_min, beauty_current, 1, 5),
-            special_or_cute: CharacterStat::new(cute_min, cute_current, 1, 5),
-            insight_or_clever: CharacterStat::new(clever_min, clever_current, 1, 5),
         }
     }
 
@@ -379,51 +235,5 @@ Active Move Limit: {}
             + self.special_or_cute.count_limit_breaks()
             + self.vitality_or_beauty.count_limit_breaks()
             + self.dexterity_or_cool.count_limit_breaks()
-    }
-
-    /// True if any stat is below the value which is currently set on the character.
-    /// Edits can only ever add points, so this means the character changed while it was being edited.
-    pub fn is_any_stat_below_set_value(&self) -> bool {
-        [
-            &self.strength_or_tough,
-            &self.dexterity_or_cool,
-            &self.vitality_or_beauty,
-            &self.special_or_cute,
-            &self.insight_or_clever,
-        ]
-        .iter()
-        .any(|stat| stat.current < stat.currently_set_on_character)
-    }
-
-    pub fn is_any_stat_at_or_above_max(&self) -> bool {
-        self.strength_or_tough.is_at_or_above_max()
-            || self.insight_or_clever.is_at_or_above_max()
-            || self.special_or_cute.is_at_or_above_max()
-            || self.vitality_or_beauty.is_at_or_above_max()
-            || self.dexterity_or_cool.is_at_or_above_max()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn social(edited: [i64; 5], set: [i64; 5]) -> GenericCharacterStats {
-        GenericCharacterStats::from_social_with_current_min(
-            edited[0], set[0], edited[1], set[1], edited[2], set[2], edited[3], set[3], edited[4],
-            set[4],
-        )
-    }
-
-    #[test]
-    fn added_points_are_not_below_the_set_value() {
-        assert!(!social([2, 1, 1, 1, 1], [1, 1, 1, 1, 1]).is_any_stat_below_set_value());
-        assert!(!social([2, 3, 1, 1, 1], [2, 3, 1, 1, 1]).is_any_stat_below_set_value());
-    }
-
-    #[test]
-    fn any_stat_below_the_set_value_is_found() {
-        assert!(social([1, 3, 1, 1, 1], [2, 3, 1, 1, 1]).is_any_stat_below_set_value());
-        assert!(social([2, 3, 1, 1, 1], [2, 3, 1, 1, 2]).is_any_stat_below_set_value());
     }
 }
