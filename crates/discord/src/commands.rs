@@ -15,6 +15,7 @@ pub mod edit_wallet;
 pub mod efficiency;
 pub mod give_currency;
 pub mod pay;
+pub mod player_info;
 mod quest_errors;
 pub mod remove_quest_participant;
 pub mod reward_currency;

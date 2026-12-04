@@ -1,6 +1,8 @@
 pub mod experience;
 pub mod gm_experience;
+pub mod level;
 pub mod new_player_help;
+pub mod player_info;
 pub mod spar;
 pub mod terastallization;
 

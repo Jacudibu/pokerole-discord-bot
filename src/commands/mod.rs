@@ -37,7 +37,6 @@ pub(crate) mod coc_specific;
 mod edit_guild;
 mod edit_rules;
 mod pin_or_unpin;
-mod player_info;
 mod prune_emojis;
 mod say;
 mod server_stats;
@@ -62,7 +61,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         weather::weather(),
         metronome::metronome(),
         select_random::select_random(),
-        player_info::player_info(),
         prune_emojis::prune_emojis(),
         scale::scale(),
         create_emojis::create_emojis(),

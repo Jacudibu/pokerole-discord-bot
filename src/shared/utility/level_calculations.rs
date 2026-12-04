@@ -1,3 +1,5 @@
+pub use backend::character::level::{calculate_current_experience, calculate_level_from_experience};
+
 use crate::shared::game_data::GameData;
 use crate::shared::game_data::parser::custom_data::PokemonSpeciesId;
 use crate::shared::game_data::pokemon::Pokemon;
@@ -53,14 +55,6 @@ pub fn get_usual_evolution_stage_for_level<'a>(
         .pokemon_by_database_id
         .get(&pre_evolution.evolves_from.unwrap())
         .expect("Pre-Evolutions should be implemented!")
-}
-
-pub fn calculate_level_from_experience(experience: i64) -> i64 {
-    experience / 100 + 1
-}
-
-pub fn calculate_current_experience(experience: i64) -> i64 {
-    experience % 100
 }
 
 pub fn calculate_next_limit_break_cost(limit_break_count: i64) -> i64 {
