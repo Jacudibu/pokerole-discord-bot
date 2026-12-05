@@ -2,6 +2,7 @@ pub use backend::character::level::{
     calculate_current_experience, calculate_level_from_experience,
 };
 
+pub use backend::character::evolution::get_usual_evolution_stage_for_level;
 use backend::character::stats as character_stats;
 use game_data::GameData;
 use game_data::parser::custom_data::PokemonSpeciesId;
@@ -9,55 +10,6 @@ use game_data::pokemon::Pokemon;
 
 pub fn calculate_available_combat_points(level: i64) -> i64 {
     character_stats::available_combat_points(level)
-}
-
-const STAGE1_EVOLUTION_LEVEL_THRESHOLD: i64 = 3;
-const STAGE2_EVOLUTION_LEVEL_THRESHOLD: i64 = 6;
-
-pub fn get_usual_evolution_stage_for_level<'a>(
-    level: i64,
-    pokemon: &'a Pokemon,
-    game_data: &'a GameData,
-    stat_override: Option<i64>,
-) -> &'a Pokemon {
-    if let Some(stat_override) = stat_override {
-        let api_id = PokemonSpeciesId(stat_override as u16);
-        return game_data.pokemon_by_database_id.get(&api_id).unwrap();
-    }
-
-    if pokemon.evolves_from.is_none() {
-        return pokemon;
-    }
-    let evolves_from = pokemon.evolves_from.unwrap();
-
-    if level >= STAGE2_EVOLUTION_LEVEL_THRESHOLD {
-        return pokemon;
-    }
-
-    let pre_evolution = game_data
-        .pokemon_by_database_id
-        .get(&evolves_from)
-        .expect("Pre-Evolutions should be implemented!");
-
-    if pre_evolution.evolves_from.is_none() {
-        // Confirmed one stage evo
-        return if level >= STAGE1_EVOLUTION_LEVEL_THRESHOLD {
-            pokemon
-        } else {
-            pre_evolution
-        };
-    }
-
-    // Confirmed two stage evo
-    if level >= STAGE1_EVOLUTION_LEVEL_THRESHOLD {
-        return pre_evolution;
-    }
-
-    // Confirmed first stage stats
-    game_data
-        .pokemon_by_database_id
-        .get(&pre_evolution.evolves_from.unwrap())
-        .expect("Pre-Evolutions should be implemented!")
 }
 
 /// The form of a species which the stats of a character of the given level are based on.

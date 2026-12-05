@@ -13,11 +13,11 @@ use commands::{
     create_character_post, create_emojis, create_quest, create_role_reaction_post, create_wallet,
     edit_guild, edit_rules, edit_wallet, efficiency, encounter, give_currency, item, learns,
     metronome, nature, pay, player_info, poke_move, potion, remove_quest_participant,
-    retire_character, reward_currency, reward_experience, reward_giving_combat_tutorial,
-    reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll, rule, say, scale,
-    select_random, server_stats, setting_time_offset, stats, status, store_gm_experience,
-    successive_action_roll, unretire_character, use_gm_experience, use_terastallization,
-    wallet_info, weather, withdraw,
+    reset_character_stats, retire_character, reward_currency, reward_experience,
+    reward_giving_combat_tutorial, reward_giving_tour, reward_money, reward_spar,
+    reward_terastallization, roll, rule, say, scale, select_random, server_stats,
+    setting_time_offset, stats, status, store_gm_experience, successive_action_roll,
+    unretire_character, use_gm_experience, use_terastallization, wallet_info, weather, withdraw,
 };
 use env_logger::Builder;
 use error_log::should_be_logged;
@@ -99,6 +99,7 @@ async fn main() {
 fn get_global_commands() -> Vec<Command<Data, Error>> {
     let mut commands = pokerole_discord_bot::get_all_global_commands();
     commands.push(about::about());
+    commands.push(reset_character_stats::reset_character_stats());
     commands.push(unretire_character::unretire_character());
     commands.push(character_sheet::character_sheet());
     commands.push(create_character_post::create_character_post());

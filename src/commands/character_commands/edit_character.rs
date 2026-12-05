@@ -1,7 +1,6 @@
 use crate::commands::autocompletion::autocomplete_character_name;
 use crate::commands::autocompletion::autocomplete_pokemon;
 use crate::commands::autocompletion::autocomplete_pokemon_type;
-use crate::commands::character_commands::reset_character_stats;
 use crate::commands::{
     Error, ensure_user_exists, find_character, pokemon_from_autocomplete_string,
     send_ephemeral_reply,
@@ -14,6 +13,7 @@ use crate::shared::emoji_creation::create_emojis_for_pokemon;
 use crate::shared::enums::{Gender, RegularPokemonTypes};
 use crate::shared::errors::ValidationError;
 use crate::shared::game_data_lookup::GameDataLookup;
+use backend::character::stat_reset::reset_stats;
 use game_data::parser::custom_data::PokemonSpeciesId;
 use serenity::all::User;
 use serenity::prelude::Mentionable;
@@ -197,7 +197,8 @@ You can't (and probably also don't really want to) edit a character's species an
     }
 
     if should_stats_be_reset {
-        let _ = reset_character_stats::reset_db_stats(&ctx, &character).await;
+        let game_data = ctx.data().game.get_by_context(&ctx).await;
+        reset_stats(&ctx.data().database, game_data, character.id).await?;
         action_log.push("and reset their stats".to_string());
     }
 

@@ -8,7 +8,6 @@ use poise::Command;
 mod create_character;
 mod edit_character;
 mod purchase_responses;
-mod reset_character_stats;
 mod unlock_hidden_ability;
 mod upgrade_backpack;
 
@@ -19,7 +18,6 @@ pub fn get_all_commands() -> Vec<Command<Data, Error>> {
         create_character::initialize_character(),
         upgrade_backpack::upgrade_backpack(),
         unlock_hidden_ability::unlock_hidden_ability(),
-        reset_character_stats::reset_character_stats(),
     ]
 }
 

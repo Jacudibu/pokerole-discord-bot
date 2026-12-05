@@ -1,3 +1,4 @@
+pub mod evolution;
 pub mod experience;
 pub mod gm_experience;
 pub mod level;
@@ -7,6 +8,7 @@ pub mod post;
 pub mod retirement;
 pub mod spar;
 pub mod stat_editing;
+pub mod stat_reset;
 pub mod stats;
 pub mod terastallization;
 
