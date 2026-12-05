@@ -19,8 +19,7 @@ pub async fn handle_addition(ctx: &Context, data: &Data, member: &Member) -> Res
                 .await;
             }
         }
-        // Servers without a default role skip the name update as well.
-        Ok(None) => return Ok(()),
+        Ok(None) => {}
         Err(e) => log::warn!("Failed to load the default role of guild {guild_id}: {e}"),
     }
 

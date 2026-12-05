@@ -2,7 +2,6 @@
 //! out of the old code.
 //! Everything not handled here is passed on to the old event handling.
 
-pub mod ignore;
 pub mod quest;
 pub mod roll_again;
 pub mod stat_editor;
@@ -25,9 +24,6 @@ pub async fn handle_events(
     {
         if roll_again::is_roll_again(component) {
             return roll_again::handle(framework.serenity_context, component).await;
-        }
-        if ignore::is_ignore(component) {
-            return ignore::handle(framework.serenity_context, component).await;
         }
         if time_offset::is_time_offset(component) {
             return time_offset::handle(framework.serenity_context, component, framework.user_data)
