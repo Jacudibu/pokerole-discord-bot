@@ -12,6 +12,7 @@ pub mod boon;
 pub mod calculate_hp_damage_modifier;
 pub mod character_sheet;
 pub mod complete_quest;
+pub mod create_character;
 pub mod create_character_post;
 pub mod create_emojis;
 pub mod create_quest;

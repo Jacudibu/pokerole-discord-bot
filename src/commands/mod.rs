@@ -202,9 +202,6 @@ pub async fn parse_user_input_to_wallet(
     }
 }
 
-const MISSING_GUILD_SETUP_ERROR_RESPONSE: &str =
-    "Guild has not been set up! Please use `/setup_guild` first.";
-
 /// Ensures that a guild with the specified guild_id exists.
 /// If none is found, a new one is created.
 pub async fn ensure_guild_exists<'a>(ctx: &PoiseContext<'a>, guild_id: i64) -> Result<(), Error> {
@@ -224,40 +221,6 @@ pub async fn ensure_guild_exists<'a>(ctx: &PoiseContext<'a>, guild_id: i64) -> R
     }
 
     persistence::create_guild(&ctx.data().database, guild_id).await
-}
-
-async fn get_guild_default_currency<'a>(
-    ctx: &PoiseContext<'a>,
-    guild_id: i64,
-) -> Result<DefaultCurrency, Error> {
-    let default_currency_id = sqlx::query!(
-        "SELECT default_currency_id FROM guild WHERE id = ?",
-        guild_id
-    )
-    .fetch_one(&ctx.data().database)
-    .await?
-    .default_currency_id;
-
-    let Some(default_currency_id) = default_currency_id else {
-        return Err(Error::from(MISSING_GUILD_SETUP_ERROR_RESPONSE.to_string()));
-    };
-
-    let currency = sqlx::query!(
-        "SELECT emoji FROM currency WHERE id = ?",
-        default_currency_id
-    )
-    .fetch_one(&ctx.data().database)
-    .await?;
-
-    Ok(DefaultCurrency {
-        id: default_currency_id,
-        emoji: currency.emoji,
-    })
-}
-
-struct DefaultCurrency {
-    pub id: i64,
-    pub emoji: String,
 }
 
 pub async fn ensure_user_exists<'a>(ctx: &PoiseContext<'a>, user_id: i64, guild_id: i64) {

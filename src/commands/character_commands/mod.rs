@@ -1,19 +1,14 @@
 use crate::Error;
 use crate::shared::data::Data;
 use crate::shared::enums::MysteryDungeonRank;
-use crate::shared::utility::{input_validation, level_calculations};
+use crate::shared::utility::level_calculations;
 use crate::shared::{PoiseContext, emoji};
 use poise::Command;
 
-mod create_character;
 mod edit_character;
 
 pub fn get_all_commands() -> Vec<Command<Data, Error>> {
-    vec![
-        edit_character::edit_character(),
-        create_character::create_character(),
-        create_character::initialize_character(),
-    ]
+    vec![edit_character::edit_character()]
 }
 
 // /// Trigger an update for all character sheets.
@@ -78,8 +73,4 @@ pub async fn announce_level_up<'a>(
             rank_notification
         ))
         .await;
-}
-
-pub fn validate_user_input<'a>(text: &str) -> Result<(), &'a str> {
-    input_validation::validate_user_input(text, 30)
 }
