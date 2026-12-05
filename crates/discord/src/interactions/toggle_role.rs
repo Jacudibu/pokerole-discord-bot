@@ -30,14 +30,16 @@ pub async fn handle(
         return Ok(());
     };
     let custom_id = &interaction.data.custom_id;
-    let role_id = parse_custom_id(custom_id)
-        .ok_or_else(|| CommandInvocationError::new(format!("Invalid role button: {custom_id}")))?;
+    let role_id = parse_custom_id(custom_id).ok_or_else(|| {
+        CommandInvocationError::new(format!("Invalid role button: {custom_id}")).should_be_logged()
+    })?;
     let role = ctx.http.get_guild_role(guild_id, role_id).await?;
 
     if does_role_have_dangerous_permissions(&role) {
         return Err(CommandInvocationError::new(format!(
             "Someone tried assigning themselves a role with dangerous permissions: {role_id}"
         ))
+        .should_be_logged()
         .into());
     }
 

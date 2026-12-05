@@ -6,7 +6,6 @@ mod interactions;
 mod quest_post;
 mod retirement;
 
-use backend::errors::CommandInvocationError;
 use commands::{
     about, add_quest_participant, add_wallet_owner, admin_intervention, area_attack_roll,
     attack_roll, calculate_hp_damage_modifier, complete_quest, create_quest,
@@ -18,6 +17,7 @@ use commands::{
     use_gm_experience, use_terastallization, wallet_info, weather, withdraw,
 };
 use env_logger::Builder;
+use error_log::should_be_logged;
 use log::LevelFilter;
 use poise::builtins::on_error;
 use poise::{Command, CreateReply, FrameworkError, serenity_prelude as serenity};
@@ -151,12 +151,7 @@ fn get_all_commands() -> Vec<Command<Data, Error>> {
 async fn handle_error(error: FrameworkError<'_, Data, Error>) {
     match error {
         FrameworkError::Command { ctx, error, .. } => {
-            let should_error_get_logged = match error.downcast_ref::<CommandInvocationError>() {
-                None => true,
-                Some(e) => e.log,
-            };
-
-            if should_error_get_logged {
+            if should_be_logged(&error) {
                 log::error!(
                     "An error occurred in command /{}: {}",
                     ctx.command().name,
