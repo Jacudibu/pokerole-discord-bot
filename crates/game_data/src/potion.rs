@@ -1,4 +1,3 @@
-use crate::emoji;
 use crate::parser::custom_data::custom_potion::CustomPotion;
 
 #[derive(Debug, Clone)]
@@ -6,16 +5,7 @@ pub struct Potion {
     pub name: String,
     pub description: String,
     pub effect: String,
-    pub recipes: String,
-}
-
-impl Potion {
-    pub fn build_string(&self) -> impl Into<String> {
-        format!(
-            "### {}\n*{}*\n{}\n**Recipes**:\n{}",
-            self.name, self.description, self.effect, self.recipes
-        )
-    }
+    pub recipes: Vec<String>,
 }
 
 impl Potion {
@@ -24,18 +14,7 @@ impl Potion {
             name: raw.name,
             description: raw.description,
             effect: raw.effect,
-            recipes: Potion::parse_recipes(&raw.recipes),
+            recipes: raw.recipes,
         }
-    }
-
-    fn parse_recipes(raw: &Vec<String>) -> String {
-        let mut result = String::new();
-        for recipe in raw {
-            result.push_str("- ");
-            result.push_str(recipe.replace(":poke_coin:", emoji::POKE_COIN).as_str());
-            result.push('\n');
-        }
-
-        result
     }
 }

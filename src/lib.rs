@@ -13,7 +13,7 @@ pub use commands::autocompletion::{
     autocomplete_ability, autocomplete_character_name, autocomplete_coc_boon,
     autocomplete_currency_name, autocomplete_item, autocomplete_move, autocomplete_nature,
     autocomplete_owned_character_name, autocomplete_pokemon, autocomplete_pokemon_type,
-    autocomplete_wallet_name, autocomplete_weather,
+    autocomplete_potion, autocomplete_wallet_name, autocomplete_weather,
 };
 pub use commands::pokemon_from_autocomplete_string;
 pub use commands::{

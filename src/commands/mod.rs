@@ -16,7 +16,6 @@ pub(crate) mod autocompletion;
 
 mod create_emojis;
 mod encounter;
-mod potion;
 mod rule;
 mod status;
 mod timestamp;
@@ -39,7 +38,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         prune_emojis::prune_emojis(),
         create_emojis::create_emojis(),
         encounter::encounter(),
-        potion::potion(),
         //prune_emojis::prune_emojis(),
         pin_or_unpin::pin_or_unpin(),
     ];

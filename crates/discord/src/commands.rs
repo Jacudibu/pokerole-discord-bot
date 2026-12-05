@@ -24,6 +24,7 @@ pub mod nature;
 pub mod pay;
 pub mod player_info;
 pub mod poke_move;
+pub mod potion;
 mod quest_errors;
 pub mod remove_quest_participant;
 pub mod retire_character;

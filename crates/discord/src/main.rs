@@ -10,11 +10,12 @@ use commands::{
     ability, about, add_quest_participant, add_wallet_owner, admin_intervention, area_attack_roll,
     attack_roll, boon, calculate_hp_damage_modifier, complete_quest, create_quest,
     create_role_reaction_post, create_wallet, edit_wallet, efficiency, give_currency, item, learns,
-    metronome, nature, pay, player_info, poke_move, remove_quest_participant, retire_character,
-    reward_currency, reward_experience, reward_giving_combat_tutorial, reward_giving_tour,
-    reward_money, reward_spar, reward_terastallization, roll, say, scale, select_random,
-    server_stats, setting_time_offset, stats, store_gm_experience, successive_action_roll,
-    use_gm_experience, use_terastallization, wallet_info, weather, withdraw,
+    metronome, nature, pay, player_info, poke_move, potion, remove_quest_participant,
+    retire_character, reward_currency, reward_experience, reward_giving_combat_tutorial,
+    reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll, say, scale,
+    select_random, server_stats, setting_time_offset, stats, store_gm_experience,
+    successive_action_roll, use_gm_experience, use_terastallization, wallet_info, weather,
+    withdraw,
 };
 use env_logger::Builder;
 use error_log::should_be_logged;
@@ -96,6 +97,7 @@ async fn main() {
 fn get_global_commands() -> Vec<Command<Data, Error>> {
     let mut commands = pokerole_discord_bot::get_all_global_commands();
     commands.push(about::about());
+    commands.push(potion::potion());
     commands.push(nature::nature());
     commands.push(item::item());
     commands.push(ability::ability());
