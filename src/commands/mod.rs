@@ -17,7 +17,6 @@ pub(crate) mod autocompletion;
 mod create_emojis;
 mod encounter;
 mod rule;
-mod status;
 mod timestamp;
 
 mod character_commands;
@@ -31,7 +30,6 @@ pub use character_commands::announce_level_up;
 pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
         edit_guild::edit_guild(),
-        status::status(),
         edit_rules::edit_rules(),
         rule::rule(),
         timestamp::timestamp(),

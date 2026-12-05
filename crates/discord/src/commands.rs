@@ -45,6 +45,7 @@ pub mod select_random;
 pub mod server_stats;
 pub mod setting_time_offset;
 pub mod stats;
+pub mod status;
 pub mod store_gm_experience;
 pub mod successive_action_roll;
 pub mod use_gm_experience;

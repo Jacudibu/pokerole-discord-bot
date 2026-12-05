@@ -19,11 +19,4 @@ impl StatusEffect {
             duration: raw.duration,
         }
     }
-
-    pub fn build_string(&self) -> String {
-        format!(
-            "### {}\n*{}*\n- {}\n- {}\n- {}",
-            self.name, self.description, self.resist, self.effect, self.duration
-        )
-    }
 }
