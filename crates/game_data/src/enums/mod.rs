@@ -392,3 +392,30 @@ impl PokemonGeneration {
         self <= &PokemonGeneration::Five
     }
 }
+
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
+pub enum Gender {
+    Genderless = 0,
+    Male = 1,
+    Female = 2,
+}
+
+impl fmt::Display for Gender {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Gender::Genderless => "–",
+            Gender::Male => "M",
+            Gender::Female => "F",
+        })
+    }
+}
+
+impl Gender {
+    pub fn from_phenotype(value: i64) -> Gender {
+        match value {
+            1 => Gender::Male,
+            2 => Gender::Female,
+            _ => Gender::Genderless,
+        }
+    }
+}

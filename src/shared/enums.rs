@@ -7,7 +7,7 @@ use strum_macros::{EnumIter, EnumString};
 
 // Used by the game data, so they live there.
 pub use game_data::enums::{
-    CombatOrSocialStat, MysteryDungeonRank, PokemonType, RegionalVariant, Stat,
+    CombatOrSocialStat, Gender, MysteryDungeonRank, PokemonType, RegionalVariant, Stat,
 };
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, EnumString, Hash, EnumIter)]
@@ -150,42 +150,6 @@ impl ChangeCharacterStatDatabaseColumn {
             ChangeCharacterStatDatabaseColumn::TeraUnlockedDragon => "tera_unlocked_dragon",
             ChangeCharacterStatDatabaseColumn::TeraUnlockedDark => "tera_unlocked_dark",
             ChangeCharacterStatDatabaseColumn::TeraUnlockedFairy => "tera_unlocked_fairy",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, Eq, PartialEq)]
-pub enum SocialStat {
-    Tough,
-    Cool,
-    Beauty,
-    Clever,
-    Cute,
-}
-
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Deserialize)]
-pub enum Gender {
-    Genderless = 0,
-    Male = 1,
-    Female = 2,
-}
-
-impl fmt::Display for Gender {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Gender::Genderless => "–",
-            Gender::Male => "M",
-            Gender::Female => "F",
-        })
-    }
-}
-
-impl Gender {
-    pub fn from_phenotype(value: i64) -> Gender {
-        match value {
-            1 => Gender::Male,
-            2 => Gender::Female,
-            _ => Gender::Genderless,
         }
     }
 }

@@ -16,6 +16,7 @@ pub mod create_role_reaction_post;
 pub mod create_wallet;
 pub mod edit_wallet;
 pub mod efficiency;
+pub mod encounter;
 pub mod give_currency;
 pub mod item;
 pub mod learns;

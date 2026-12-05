@@ -221,6 +221,7 @@ name = "backend"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "game_data",
  "rand 0.10.4",
  "sqlx",
  "tokio",

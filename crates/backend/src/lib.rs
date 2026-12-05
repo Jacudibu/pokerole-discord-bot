@@ -5,6 +5,7 @@ pub mod actor;
 pub mod backup;
 pub mod character;
 pub mod data_source;
+pub mod encounter;
 pub mod errors;
 pub mod guild;
 pub mod money;
