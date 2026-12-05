@@ -18,16 +18,14 @@ pub enum PokemonButton {
     AllMoves,
     Efficiency,
     Moves,
-    Pokedex,
 }
 
 impl PokemonButton {
-    const ALL: [PokemonButton; 5] = [
+    const ALL: [PokemonButton; 4] = [
         Self::Abilities,
         Self::AllMoves,
         Self::Efficiency,
         Self::Moves,
-        Self::Pokedex,
     ];
 
     fn prefix(self) -> &'static str {
@@ -36,7 +34,6 @@ impl PokemonButton {
             Self::AllMoves => "learns-all",
             Self::Efficiency => "efficiency",
             Self::Moves => "moves",
-            Self::Pokedex => "pokedex",
         }
     }
 }
@@ -88,7 +85,6 @@ pub async fn handle(
         PokemonButton::AllMoves => {
             split_long_messages(pokemon.build_all_learnable_moves_list(emoji().await).into())
         }
-        PokemonButton::Pokedex => split_long_messages(pokemon.build_pokedex_string()),
         PokemonButton::Efficiency => vec![
             data.game
                 .type_efficiency
@@ -119,7 +115,6 @@ mod tests {
             ("learns-all_mr. mime", PokemonButton::AllMoves),
             ("efficiency_mr. mime", PokemonButton::Efficiency),
             ("moves_mr. mime", PokemonButton::Moves),
-            ("pokedex_mr. mime", PokemonButton::Pokedex),
         ] {
             assert_eq!(id, custom_id(button, "mr. mime"));
             assert_eq!(Some((button, "mr. mime")), parse_custom_id(id));
