@@ -6,7 +6,6 @@ use crate::shared::{PoiseContext, emoji};
 use poise::Command;
 
 mod create_character;
-mod create_character_post;
 mod edit_character;
 mod purchase_responses;
 mod reset_character_stats;
@@ -19,7 +18,6 @@ pub fn get_all_commands() -> Vec<Command<Data, Error>> {
         edit_character::edit_character(),
         create_character::create_character(),
         create_character::initialize_character(),
-        create_character_post::create_character_post(),
         upgrade_backpack::upgrade_backpack(),
         unlock_hidden_ability::unlock_hidden_ability(),
         reset_character_stats::reset_character_stats(),

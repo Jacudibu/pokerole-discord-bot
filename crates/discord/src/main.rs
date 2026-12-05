@@ -10,13 +10,14 @@ mod role_permissions;
 use commands::{
     ability, about, add_quest_participant, add_wallet_owner, admin_intervention, area_attack_roll,
     attack_roll, boon, calculate_hp_damage_modifier, character_sheet, complete_quest,
-    create_emojis, create_quest, create_role_reaction_post, create_wallet, edit_guild, edit_rules,
-    edit_wallet, efficiency, encounter, give_currency, item, learns, metronome, nature, pay,
-    player_info, poke_move, potion, remove_quest_participant, retire_character, reward_currency,
-    reward_experience, reward_giving_combat_tutorial, reward_giving_tour, reward_money,
-    reward_spar, reward_terastallization, roll, rule, say, scale, select_random, server_stats,
-    setting_time_offset, stats, status, store_gm_experience, successive_action_roll,
-    use_gm_experience, use_terastallization, wallet_info, weather, withdraw,
+    create_character_post, create_emojis, create_quest, create_role_reaction_post, create_wallet,
+    edit_guild, edit_rules, edit_wallet, efficiency, encounter, give_currency, item, learns,
+    metronome, nature, pay, player_info, poke_move, potion, remove_quest_participant,
+    retire_character, reward_currency, reward_experience, reward_giving_combat_tutorial,
+    reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll, rule, say, scale,
+    select_random, server_stats, setting_time_offset, stats, status, store_gm_experience,
+    successive_action_roll, use_gm_experience, use_terastallization, wallet_info, weather,
+    withdraw,
 };
 use env_logger::Builder;
 use error_log::should_be_logged;
@@ -99,6 +100,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     let mut commands = pokerole_discord_bot::get_all_global_commands();
     commands.push(about::about());
     commands.push(character_sheet::character_sheet());
+    commands.push(create_character_post::create_character_post());
     commands.push(create_emojis::create_emojis());
     commands.push(edit_guild::edit_guild());
     commands.push(edit_rules::edit_rules());
