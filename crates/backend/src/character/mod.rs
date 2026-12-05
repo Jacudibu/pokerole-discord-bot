@@ -5,6 +5,7 @@ pub mod level;
 pub mod new_player_help;
 pub mod player_info;
 pub mod post;
+pub mod purchases;
 pub mod retirement;
 pub mod spar;
 pub mod stat_editing;

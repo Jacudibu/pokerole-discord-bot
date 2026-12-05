@@ -1,4 +1,4 @@
-use crate::shared::purchases::PurchaseError;
+use backend::character::purchases::PurchaseError;
 
 /// The message shown to the user when a purchase did not happen.
 pub fn render_purchase_error(error: &PurchaseError) -> &'static str {

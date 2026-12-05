@@ -16,7 +16,6 @@ pub mod enums;
 pub mod errors;
 pub mod game_data_lookup;
 pub mod persistence;
-pub mod purchases;
 pub mod utility;
 
 /// Alias for a [poise::Context] context.

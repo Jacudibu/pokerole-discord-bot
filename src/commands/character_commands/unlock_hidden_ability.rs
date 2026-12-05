@@ -9,9 +9,10 @@ use crate::commands::{Error, ensure_guild_exists, find_character, get_guild_defa
 use crate::shared::action_log::{ActionType, LogActionArguments};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::errors::ValidationError;
-use crate::shared::purchases::PurchaseError;
 use crate::shared::utility::button_building;
-use crate::shared::{PoiseContext, action_log, purchases};
+use crate::shared::{PoiseContext, action_log};
+use backend::character::purchases;
+use backend::character::purchases::PurchaseError;
 
 const CONFIRM: &str = "unlock_hidden_ability_proceed";
 const ABORT: &str = "unlock_hidden_ability_abort";
