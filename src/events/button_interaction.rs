@@ -51,18 +51,6 @@ pub async fn handle_button_interaction(
                 )
                 .await?;
         }
-        "ignore" => {
-            interaction
-                .create_response(
-                    framework.serenity_context,
-                    CreateInteractionResponse::Message(
-                        CreateInteractionResponseMessage::new()
-                            .ephemeral(true)
-                            .content("That tickles!"),
-                    ),
-                )
-                .await?;
-        }
         "learns-all" => {
             disable_button_on_original_message(framework.serenity_context, interaction).await?;
             let game_data = get_game_data(&framework, interaction).await;

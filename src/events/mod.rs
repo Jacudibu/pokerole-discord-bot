@@ -1,21 +1,16 @@
 use crate::Error;
-use crate::shared::constants;
 use crate::shared::data::Data;
 use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, CreateInteractionResponse,
-    CreateInteractionResponseMessage, CreateMessage, FullEvent, GuildId, Interaction, Member,
-    RoleId,
+    CreateInteractionResponseMessage, CreateMessage, FullEvent, GuildId, Interaction,
 };
 use serenity::client::Context;
 use serenity::model::id::ChannelId;
 use sqlx::{Pool, Sqlite};
-use tokio::join;
 
 mod button_interaction;
 mod guild_member_removal;
-mod handle_emoji_reaction;
 mod select_menu_interaction;
-mod status_message;
 
 type FrameworkContext<'a> = poise::FrameworkContext<'a, Data, Error>;
 
@@ -27,12 +22,6 @@ pub async fn handle_events<'a>(
         FullEvent::InteractionCreate { interaction } => {
             handle_interaction(framework, interaction).await
         }
-        FullEvent::ReactionAdd { add_reaction } => {
-            handle_emoji_reaction::handle_reaction_add(framework, add_reaction).await
-        }
-        FullEvent::ReactionRemove {
-            removed_reaction: _removed_reaction,
-        } => Ok(()),
         FullEvent::GuildMemberRemoval { guild_id, user, .. } => {
             guild_member_removal::handle_guild_member_removal(
                 framework.serenity_context,
@@ -42,102 +31,8 @@ pub async fn handle_events<'a>(
             )
             .await
         }
-        FullEvent::GuildMemberUpdate {
-            old_if_available,
-            new,
-            event,
-        } => {
-            if let Some(new) = new {
-                handle_guild_member_update(framework.user_data, new).await
-            } else {
-                let _ = constants::ERROR_LOG_CHANNEL
-                    .send_message(&framework.serenity_context, CreateMessage::new().content(
-                        format!("Encountered a weird edge case in GuildMemberUpdate.\n old: {:?}\n new: {:?}, event: {:?}",
-                                old_if_available, new, event)))
-                    .await;
-
-                Ok(())
-            }
-        }
-        FullEvent::GuildMemberAddition { new_member } => {
-            handle_guild_member_addition(
-                framework.serenity_context,
-                framework.user_data,
-                new_member,
-            )
-            .await
-        }
-        FullEvent::Ready { .. } => {
-            join!(
-                status_message::start_status_updater_thread(
-                    framework.serenity_context,
-                    framework.user_data
-                ),
-                framework
-                    .user_data
-                    .cache
-                    .rebuild_everything(framework.serenity_context, &framework.user_data.database)
-            );
-            Ok(())
-        }
         _ => Ok(()),
     }
-}
-
-async fn handle_guild_member_addition(
-    ctx: &Context,
-    data: &Data,
-    new_member: &Member,
-) -> Result<(), Error> {
-    let guild_id = new_member.guild_id.get() as i64;
-
-    match sqlx::query!(
-        "SELECT default_member_role_id FROM guild WHERE id = ?",
-        guild_id
-    )
-    .fetch_optional(&data.database)
-    .await
-    {
-        Ok(record) => {
-            let Some(record) = record else {
-                // guild is not registered
-                return Ok(());
-            };
-            let Some(default_member_role_id) = record.default_member_role_id else {
-                // no default member role set
-                return Ok(());
-            };
-
-            let role = RoleId::new(default_member_role_id as u64);
-            if let Err(e) = new_member.add_role(ctx, role).await {
-                try_send_error_to_server(
-                    ctx,
-                    new_member.guild_id,
-                    &data.database,
-                    format!("Failed setting default role for new user: {e}"),
-                )
-                .await;
-            }
-        }
-        Err(_) => {
-            // database ded?
-        }
-    }
-    handle_guild_member_update(data, new_member).await?;
-    Ok(())
-}
-
-async fn handle_guild_member_update(data: &Data, new: &Member) -> Result<(), Error> {
-    let new_name = match &new.nick {
-        None => new.user.name.clone(),
-        Some(nick) => nick.clone(),
-    };
-
-    data.cache
-        .update_or_add_user_name(&new.guild_id, &new.user.id, new_name, &data.database)
-        .await;
-
-    Ok(())
 }
 
 async fn handle_interaction(

@@ -26,6 +26,50 @@ pub async fn action_log_channel_ids(database: &Pool<Sqlite>) -> Result<Vec<i64>,
         .collect())
 }
 
+/// The action log channel of a server, if it is registered and has one.
+pub async fn action_log_channel_id(
+    database: &Pool<Sqlite>,
+    guild_id: i64,
+) -> Result<Option<i64>, sqlx::Error> {
+    let record = sqlx::query!(
+        "SELECT action_log_channel_id FROM guild WHERE id = ?",
+        guild_id
+    )
+    .fetch_optional(database)
+    .await?;
+    Ok(record.and_then(|record| record.action_log_channel_id))
+}
+
+/// The role new members get, if the server is registered and has one.
+pub async fn default_member_role_id(
+    database: &Pool<Sqlite>,
+    guild_id: i64,
+) -> Result<Option<i64>, sqlx::Error> {
+    let record = sqlx::query!(
+        "SELECT default_member_role_id FROM guild WHERE id = ?",
+        guild_id
+    )
+    .fetch_optional(database)
+    .await?;
+    Ok(record.and_then(|record| record.default_member_role_id))
+}
+
+/// How many characters are not retired, across all servers.
+pub async fn active_character_count(database: &Pool<Sqlite>) -> Result<i64, sqlx::Error> {
+    let record = sqlx::query!("SELECT COUNT(*) as count FROM character WHERE is_retired = false")
+        .fetch_one(database)
+        .await?;
+    Ok(record.count)
+}
+
+/// How many servers are registered.
+pub async fn guild_count(database: &Pool<Sqlite>) -> Result<i64, sqlx::Error> {
+    let record = sqlx::query!("SELECT COUNT(*) as count FROM guild")
+        .fetch_one(database)
+        .await?;
+    Ok(record.count)
+}
+
 /// Loads the stats of a server. Retired characters are ignored.
 pub async fn load_server_stats(
     database: &Pool<Sqlite>,
@@ -102,6 +146,51 @@ mod tests {
         .await?;
 
         assert_eq!(vec![42], action_log_channel_ids(&db).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn guild_settings_are_none_if_unset_or_unregistered(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!(
+            "INSERT INTO guild (id, action_log_channel_id, default_member_role_id) VALUES (?, 42, 43), (?, NULL, NULL)",
+            GUILD_ID,
+            OTHER_GUILD_ID
+        )
+        .execute(&db)
+        .await?;
+
+        assert_eq!(Some(42), action_log_channel_id(&db, GUILD_ID).await?);
+        assert_eq!(Some(43), default_member_role_id(&db, GUILD_ID).await?);
+        for guild_id in [OTHER_GUILD_ID, 999] {
+            assert_eq!(None, action_log_channel_id(&db, guild_id).await?);
+            assert_eq!(None, default_member_role_id(&db, guild_id).await?);
+        }
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn counts_servers_and_active_characters(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!("INSERT INTO user (id) VALUES (?)", USER_ID)
+            .execute(&db)
+            .await?;
+        for guild_id in [GUILD_ID, OTHER_GUILD_ID] {
+            sqlx::query!("INSERT INTO guild (id) VALUES (?)", guild_id)
+                .execute(&db)
+                .await?;
+            sqlx::query!(
+                "INSERT INTO user_in_guild (user_id, guild_id) VALUES (?, ?)",
+                USER_ID,
+                guild_id
+            )
+            .execute(&db)
+            .await?;
+        }
+        create_character(&db, GUILD_ID, "Ash", 25, false).await?;
+        create_character(&db, GUILD_ID, "Brock", 95, true).await?;
+        create_character(&db, OTHER_GUILD_ID, "Red", 1, false).await?;
+
+        assert_eq!(2, guild_count(&db).await?);
+        assert_eq!(2, active_character_count(&db).await?);
         Ok(())
     }
 

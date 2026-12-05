@@ -15,8 +15,6 @@ use std::io::{BufReader, Cursor, Read, Seek};
 
 // Used by the game data, so they live there.
 pub use game_data::emoji::{DOT_EMPTY, DOT_FILLED, POKE_COIN};
-pub const UNICODE_CROSS_MARK_BUTTON: &str = "❎";
-pub const UNICODE_CROSS_MARK: &str = "❌";
 
 pub const TROPHY: &str = "🏆";
 pub const BACKPACK: &str = "🎒";
