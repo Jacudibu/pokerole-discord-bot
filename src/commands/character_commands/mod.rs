@@ -1,46 +1,6 @@
-use crate::Error;
-use crate::shared::data::Data;
 use crate::shared::enums::MysteryDungeonRank;
 use crate::shared::utility::level_calculations;
 use crate::shared::{PoiseContext, emoji};
-use poise::Command;
-
-mod edit_character;
-
-pub fn get_all_commands() -> Vec<Command<Data, Error>> {
-    vec![edit_character::edit_character()]
-}
-
-// /// Trigger an update for all character sheets.
-// #[poise::command(
-//     slash_command,
-//     guild_only,
-//     default_member_permissions = "ADMINISTRATOR"
-// )]
-// async fn update_all_character_posts(ctx: Context<'_>) -> Result<(), Error> {
-//     if ctx.author().id.get() != ADMIN_ID {
-//         return send_error(
-//             &ctx,
-//             &format!(
-//                 "Sorry, but this command is so unbelievably spam-inducing that it's only available for {}.",
-//                 ADMIN_PING_STRING
-//             ),
-//         )
-//         .await;
-//     }
-//
-//     let _ = ctx.defer_ephemeral().await;
-//     for record in sqlx::query!("SELECT id from character")
-//         .fetch_all(&ctx.data().database)
-//         .await
-//         .unwrap()
-//     {
-//         update_character_post(&ctx, record.id).await;
-//     }
-//
-//     let _ = send_ephemeral_reply(&ctx, "Done!").await;
-//     Ok(())
-// }
 
 /// Sends a message if the gained experience was enough to reach a new level.
 pub async fn announce_level_up<'a>(

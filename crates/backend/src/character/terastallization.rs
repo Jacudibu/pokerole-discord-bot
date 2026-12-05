@@ -26,7 +26,7 @@ pub enum TeraType {
 
 impl TeraType {
     /// The suffix of the `tera_unlocked_` and `tera_used_` columns.
-    fn column_suffix(self) -> &'static str {
+    pub(crate) fn column_suffix(self) -> &'static str {
         match self {
             TeraType::Normal => "normal",
             TeraType::Fighting => "fighting",

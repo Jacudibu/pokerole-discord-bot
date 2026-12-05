@@ -23,18 +23,12 @@ mod prune_emojis;
 pub use character_commands::announce_level_up;
 
 pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
-    let mut result = vec![
+    vec![
         timestamp::timestamp(),
         prune_emojis::prune_emojis(),
         //prune_emojis::prune_emojis(),
         pin_or_unpin::pin_or_unpin(),
-    ];
-
-    for x in character_commands::get_all_commands() {
-        result.push(x);
-    }
-
-    result
+    ]
 }
 
 pub async fn send_error<'a>(ctx: &PoiseContext<'a>, content: &str) -> Result<(), Error> {

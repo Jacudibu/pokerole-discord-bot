@@ -54,30 +54,6 @@ impl RegularPokemonTypes {
             String::from("Fairy"),
         ]
     }
-
-    #[rustfmt::skip]
-    pub fn get_tera_unlocked_column(&self) -> ChangeCharacterStatDatabaseColumn {
-        match self {
-            RegularPokemonTypes::Normal => ChangeCharacterStatDatabaseColumn::TeraUnlockedNormal,
-            RegularPokemonTypes::Fighting => ChangeCharacterStatDatabaseColumn::TeraUnlockedFighting,
-            RegularPokemonTypes::Flying => ChangeCharacterStatDatabaseColumn::TeraUnlockedFlying,
-            RegularPokemonTypes::Poison => ChangeCharacterStatDatabaseColumn::TeraUnlockedPoison,
-            RegularPokemonTypes::Ground => ChangeCharacterStatDatabaseColumn::TeraUnlockedGround,
-            RegularPokemonTypes::Rock => ChangeCharacterStatDatabaseColumn::TeraUnlockedRock,
-            RegularPokemonTypes::Bug => ChangeCharacterStatDatabaseColumn::TeraUnlockedBug,
-            RegularPokemonTypes::Ghost => ChangeCharacterStatDatabaseColumn::TeraUnlockedGhost,
-            RegularPokemonTypes::Steel => ChangeCharacterStatDatabaseColumn::TeraUnlockedSteel,
-            RegularPokemonTypes::Fire => ChangeCharacterStatDatabaseColumn::TeraUnlockedFire,
-            RegularPokemonTypes::Water => ChangeCharacterStatDatabaseColumn::TeraUnlockedWater,
-            RegularPokemonTypes::Grass => ChangeCharacterStatDatabaseColumn::TeraUnlockedGrass,
-            RegularPokemonTypes::Electric => ChangeCharacterStatDatabaseColumn::TeraUnlockedElectric,
-            RegularPokemonTypes::Psychic => ChangeCharacterStatDatabaseColumn::TeraUnlockedPsychic,
-            RegularPokemonTypes::Ice => ChangeCharacterStatDatabaseColumn::TeraUnlockedIce,
-            RegularPokemonTypes::Dragon => ChangeCharacterStatDatabaseColumn::TeraUnlockedDragon,
-            RegularPokemonTypes::Dark => ChangeCharacterStatDatabaseColumn::TeraUnlockedDark,
-            RegularPokemonTypes::Fairy => ChangeCharacterStatDatabaseColumn::TeraUnlockedFairy,
-        }
-    }
 }
 
 impl Display for RegularPokemonTypes {
@@ -102,52 +78,5 @@ impl Display for RegularPokemonTypes {
             RegularPokemonTypes::Dark => "<:type_dark:1118594879195447387> Dark",
             RegularPokemonTypes::Fairy => "<:type_fairy:1118594881368100894> Fairy",
         })
-    }
-}
-
-#[derive(PartialEq, Eq, Copy, Clone)]
-pub enum ChangeCharacterStatDatabaseColumn {
-    TeraUnlockedNormal,
-    TeraUnlockedFighting,
-    TeraUnlockedFlying,
-    TeraUnlockedPoison,
-    TeraUnlockedGround,
-    TeraUnlockedRock,
-    TeraUnlockedBug,
-    TeraUnlockedGhost,
-    TeraUnlockedSteel,
-    TeraUnlockedFire,
-    TeraUnlockedWater,
-    TeraUnlockedGrass,
-    TeraUnlockedElectric,
-    TeraUnlockedPsychic,
-    TeraUnlockedIce,
-    TeraUnlockedDragon,
-    TeraUnlockedDark,
-    TeraUnlockedFairy,
-}
-
-impl ChangeCharacterStatDatabaseColumn {
-    pub fn to_column_name<'a>(self) -> &'a str {
-        match self {
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedNormal => "tera_unlocked_normal",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedFighting => "tera_unlocked_fighting",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedFlying => "tera_unlocked_flying",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedPoison => "tera_unlocked_poison",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedGround => "tera_unlocked_ground",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedRock => "tera_unlocked_rock",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedBug => "tera_unlocked_bug",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedGhost => "tera_unlocked_ghost",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedSteel => "tera_unlocked_steel",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedFire => "tera_unlocked_fire",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedWater => "tera_unlocked_water",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedGrass => "tera_unlocked_grass",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedElectric => "tera_unlocked_electric",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedPsychic => "tera_unlocked_psychic",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedIce => "tera_unlocked_ice",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedDragon => "tera_unlocked_dragon",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedDark => "tera_unlocked_dark",
-            ChangeCharacterStatDatabaseColumn::TeraUnlockedFairy => "tera_unlocked_fairy",
-        }
     }
 }

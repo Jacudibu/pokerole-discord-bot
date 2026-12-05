@@ -18,6 +18,7 @@ pub mod create_emojis;
 pub mod create_quest;
 pub mod create_role_reaction_post;
 pub mod create_wallet;
+pub mod edit_character;
 pub mod edit_guild;
 pub mod edit_rules;
 pub mod edit_wallet;
