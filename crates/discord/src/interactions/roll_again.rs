@@ -3,8 +3,10 @@
 //! The button stores its dice in the custom id, so it keeps working after restarts and on old messages.
 //! The id format (`roll-dice_2d8+3`) must stay stable for that reason.
 
+use crate::button_building::create_button;
+use crate::dice_rolls::render_roll;
 use backend::rolls::dice::{self, DiceQuery, ParseQueryError};
-use pokerole_discord_bot::{Error, create_button, render_roll};
+use pokerole_discord_bot::Error;
 use rand::Rng;
 use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, Context, CreateButton,

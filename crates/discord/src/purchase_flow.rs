@@ -1,8 +1,9 @@
 //! Asking a user to confirm a purchase, and telling them how it went.
 
+use crate::button_building::create_button;
 use backend::character::purchases::PurchaseError;
 use poise::{CreateReply, ReplyHandle};
-use pokerole_discord_bot::{Error, PoiseContext, create_button};
+use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::{ButtonStyle, CreateActionRow};
 use std::time::Duration;
 

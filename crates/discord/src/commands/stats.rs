@@ -1,13 +1,12 @@
 //! `/stats` and `/pokemon`. The buttons are handled in `interactions::pokemon_info`.
 
+use crate::button_building::create_button;
 use crate::emoji::get_any_pokemon_emoji_with_space;
 use crate::interactions::dataset_select::dataset_selector;
 use crate::interactions::pokemon_info::{PokemonButton, custom_id};
 use game_data::MultiSourceGameData;
 use poise::CreateReply;
-use pokerole_discord_bot::{
-    Error, GameDataLookup, PoiseContext, autocomplete_pokemon, create_button,
-};
+use pokerole_discord_bot::{Error, GameDataLookup, PoiseContext, autocomplete_pokemon};
 use serenity::all::{Context, CreateActionRow, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 

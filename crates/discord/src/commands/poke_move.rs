@@ -1,9 +1,10 @@
 //! `/move`
 
+use crate::button_building::create_button;
 use crate::interactions::metronome;
 use game_data::r#move::Move;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, GameDataLookup, PoiseContext, autocomplete_move, create_button};
+use pokerole_discord_bot::{Error, GameDataLookup, PoiseContext, autocomplete_move};
 use serenity::all::CreateActionRow;
 
 /// Display a move

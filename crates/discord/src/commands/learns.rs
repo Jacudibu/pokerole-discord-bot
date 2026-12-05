@@ -1,11 +1,12 @@
 //! `/learns`
 
+use crate::button_building::create_button;
 use crate::emoji::get_any_pokemon_emoji_with_space;
 use crate::interactions::pokemon_info::{PokemonButton, custom_id};
 use game_data::pokemon::Pokemon;
 use poise::CreateReply;
 use pokerole_discord_bot::{
-    Error, PoiseContext, autocomplete_pokemon, create_button, pokemon_from_autocomplete_string,
+    Error, PoiseContext, autocomplete_pokemon, pokemon_from_autocomplete_string,
 };
 use serenity::all::CreateActionRow;
 

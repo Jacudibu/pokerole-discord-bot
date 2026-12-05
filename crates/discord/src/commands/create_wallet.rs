@@ -1,12 +1,11 @@
 use super::MAX_WALLET_NAME_LENGTH;
 use super::wallet_post::update_wallet_post;
+use crate::action_log::{ActionType, LogActionArguments, log_action};
+use crate::input_validation::validate_user_input;
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, CreateWalletError, CreateWalletRequest};
 use poise::CreateReply;
-use pokerole_discord_bot::{
-    ActionType, Error, LogActionArguments, PoiseContext, ensure_guild_exists, log_action,
-    send_error, validate_user_input,
-};
+use pokerole_discord_bot::{Error, PoiseContext, ensure_guild_exists, send_error};
 use serenity::all::CreateMessage;
 
 /// Create a new wallet within the database.

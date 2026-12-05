@@ -1,6 +1,8 @@
 //! `/edit_character`
 
+use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::character_post::update_character_post_with_poise_context;
+use crate::choices::PokemonTypeChoice;
 use crate::commands::use_terastallization::into_tera_type;
 use crate::emoji_creation::create_emojis_for_pokemon;
 use backend::character::editing::{
@@ -9,10 +11,9 @@ use backend::character::editing::{
 use backend::errors::CommandInvocationError;
 use poise::CreateReply;
 use pokerole_discord_bot::{
-    ActionType, Error, GameDataLookup, LogActionArguments, PoiseContext, PokemonSpeciesId,
-    PokemonTypeChoice, RegularPokemonTypes, autocomplete_character_name, autocomplete_pokemon,
-    autocomplete_pokemon_type, ensure_user_exists, find_character, log_action,
-    pokemon_from_autocomplete_string,
+    Error, GameDataLookup, PoiseContext, PokemonSpeciesId, RegularPokemonTypes,
+    autocomplete_character_name, autocomplete_pokemon, autocomplete_pokemon_type,
+    ensure_user_exists, find_character, pokemon_from_autocomplete_string,
 };
 use serenity::all::User;
 

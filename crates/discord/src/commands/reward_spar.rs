@@ -1,11 +1,12 @@
 use super::reward_followup::render_experience_log;
+use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::character_post::update_character_post_with_poise_context;
 use crate::level_up::announce_level_up;
 use backend::character::spar::{self, SparError, SparParticipant, SparringSession};
 use backend::errors::CommandInvocationError;
 use pokerole_discord_bot::{
-    ActionType, Error, LogActionArguments, PoiseContext, autocomplete_character_name, log_action,
-    parse_character_names, parse_variadic_args, send_error,
+    Error, PoiseContext, autocomplete_character_name, parse_character_names, parse_variadic_args,
+    send_error,
 };
 
 /// Reward players for sparring outside of quests.

@@ -1,8 +1,9 @@
+use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::character_post::update_character_post_with_poise_context;
 use crate::level_up::announce_level_up;
 use backend::character::experience::{ExperienceReward, RewardError};
 use backend::errors::CommandInvocationError;
-use pokerole_discord_bot::{ActionType, Error, LogActionArguments, PoiseContext, log_action};
+use pokerole_discord_bot::{Error, PoiseContext};
 
 /// What happens after experience has been added to or removed from a character:
 /// the character post is updated, a level up is announced and the change is logged.

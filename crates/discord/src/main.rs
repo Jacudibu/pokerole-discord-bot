@@ -1,12 +1,17 @@
+mod action_log;
 mod action_log_message;
+mod button_building;
 mod character_post;
 mod character_stats;
+mod choices;
 mod commands;
+mod dice_rolls;
 mod emoji;
 mod emoji_creation;
 mod error_handling;
 mod error_log;
 mod events;
+mod input_validation;
 mod interactions;
 mod level_up;
 mod purchase_flow;

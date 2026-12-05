@@ -1,6 +1,9 @@
-use crate::Error;
-use crate::shared::{PoiseContext, SerenityContext};
-use serenity::all::{ChannelId, CreateAllowedMentions, CreateMessage, GetMessages, GuildId, User};
+//! The action log channel of a server.
+
+use pokerole_discord_bot::{Error, PoiseContext};
+use serenity::all::{
+    ChannelId, Context, CreateAllowedMentions, CreateMessage, GetMessages, GuildId, User,
+};
 use sqlx::{Pool, Sqlite};
 use std::fmt;
 use std::fmt::Formatter;
@@ -30,7 +33,6 @@ pub enum ActionType {
     RuleUpdate,
     RuleDelete,
     RuleClone,
-    DoNotLog,
 }
 
 impl fmt::Display for ActionType {
@@ -59,7 +61,6 @@ impl fmt::Display for ActionType {
             ActionType::RuleUpdate => "⚖️🌟 [Rule Update]",
             ActionType::RuleDelete => "⚖️❌ [Rule Deletion]",
             ActionType::RuleClone => "⚖️⚖️⚖️ [Rule Clone]",
-            ActionType::DoNotLog => "",
         })
     }
 }
@@ -71,12 +72,12 @@ pub struct LogActionArguments<'a> {
     pub author: Option<&'a User>,
     pub channel_id: Option<ChannelId>,
     pub guild_id: Option<GuildId>,
-    pub context: &'a SerenityContext,
+    pub context: &'a Context,
     pub database: &'a Pool<Sqlite>,
 }
 
 impl<'a> LogActionArguments<'a> {
-    pub fn triggered_by_bot(context: &'a SerenityContext, database: &'a Pool<Sqlite>) -> Self {
+    pub fn triggered_by_bot(context: &'a Context, database: &'a Pool<Sqlite>) -> Self {
         LogActionArguments {
             author: None,
             channel_id: None,
@@ -101,9 +102,9 @@ impl<'a> LogActionArguments<'a> {
 ///
 /// A failure is only logged as a warning: the logged change has usually been committed already,
 /// so failing the command would suggest that nothing happened.
-pub async fn log_action<'a>(
+pub async fn log_action(
     action_type: &ActionType,
-    args: LogActionArguments<'a>,
+    args: LogActionArguments<'_>,
     message: impl Into<String>,
 ) {
     let message = message.into();
@@ -112,9 +113,9 @@ pub async fn log_action<'a>(
     }
 }
 
-async fn post_action_log<'a>(
+async fn post_action_log(
     action_type: &ActionType,
-    args: LogActionArguments<'a>,
+    args: LogActionArguments<'_>,
     message: &str,
 ) -> Result<(), Error> {
     // let guild_id = guild_id.expect("should only be called in guild_only").get() as i64;
@@ -131,40 +132,35 @@ async fn post_action_log<'a>(
     .fetch_one(args.database)
     .await;
 
-    if let Some(channel_id) = args.channel_id {
-        if let Some(author) = args.author {
-            // If either of those is none, it was an automated action by the bot (e.g. retirement after user left server)
+    // Without either, it was an automated action by the bot (e.g. retirement after user left server)
+    if let Some(channel_id) = args.channel_id
+        && let Some(author) = args.author
+    {
+        let origin = match channel_id
+            .messages(args.context, GetMessages::new().limit(1))
+            .await
+        {
+            Ok(messages) => match messages.first() {
+                None => String::new(),
+                Some(m) => format!(" in {}", m.id.link(m.channel_id, Some(guild_id))),
+            },
+            Err(_) => String::new(),
+        };
 
-            let origin = match channel_id
-                .messages(args.context, GetMessages::new().limit(1))
-                .await
-            {
-                Ok(messages) => match messages.first() {
-                    None => String::new(),
-                    Some(m) => format!(" in {}", m.id.link(m.channel_id, Some(guild_id))),
-                },
-                Err(_) => String::new(),
-            };
-
-            if let Ok(record) = record {
-                if let Some(action_log_channel_id) = record.action_log_channel_id {
-                    let channel_id = ChannelId::from(action_log_channel_id as u64);
-                    channel_id
-                        .send_message(
-                            args.context,
-                            CreateMessage::new()
-                                .content(std::format!(
-                                    "{} {} (triggered by {}{})",
-                                    action_type,
-                                    message,
-                                    author,
-                                    origin
-                                ))
-                                .allowed_mentions(CreateAllowedMentions::new().empty_users()),
-                        )
-                        .await?;
-                }
-            }
+        if let Ok(record) = record
+            && let Some(action_log_channel_id) = record.action_log_channel_id
+        {
+            let channel_id = ChannelId::from(action_log_channel_id as u64);
+            channel_id
+                .send_message(
+                    args.context,
+                    CreateMessage::new()
+                        .content(format!(
+                            "{action_type} {message} (triggered by {author}{origin})"
+                        ))
+                        .allowed_mentions(CreateAllowedMentions::new().empty_users()),
+                )
+                .await?;
         }
     }
 

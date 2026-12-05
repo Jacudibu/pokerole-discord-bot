@@ -38,5 +38,4 @@ strum = "0.28.0"
 strum_macros = "0.28.0"
 chrono = { workspace = true }
 sqlx = { workspace = true }
-regex = "1.13.2"
 more-asserts = "0.3.1"

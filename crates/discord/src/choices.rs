@@ -1,7 +1,7 @@
-//! Command parameter versions of enums which will be part of the game data crate,
-//! so that it does not depend on poise. They move to `discord` along with their last command.
+//! Command parameter versions of enums from crates which don't depend on poise.
 
-use crate::shared::enums::{Gender, RegularPokemonTypes};
+use game_data::enums::Gender;
+use pokerole_discord_bot::RegularPokemonTypes;
 
 /// Command parameter for [Gender].
 #[derive(Debug, Clone, Copy, poise::ChoiceParameter)]

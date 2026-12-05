@@ -1,5 +1,6 @@
 //! `/upgrade_backpack`
 
+use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::character_post::update_character_post_with_poise_context;
 use crate::purchase_flow::{ask_for_confirmation, render_purchase_error};
 use backend::character::purchases::{
@@ -8,8 +9,7 @@ use backend::character::purchases::{
 use backend::errors::CommandInvocationError;
 use backend::money::currency::get_guild_default_currency;
 use pokerole_discord_bot::{
-    ActionType, Error, LogActionArguments, PoiseContext, autocomplete_owned_character_name,
-    ensure_guild_exists, find_character, log_action,
+    Error, PoiseContext, autocomplete_owned_character_name, ensure_guild_exists, find_character,
 };
 
 const CONFIRM: &str = "upgrade_backpack_proceed";

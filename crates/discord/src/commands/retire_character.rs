@@ -1,10 +1,9 @@
 //! `/retire_character`
 
+use crate::action_log::LogActionArguments;
 use crate::retirement::retire;
 use backend::character::CharacterRef;
-use pokerole_discord_bot::{
-    Error, LogActionArguments, PoiseContext, autocomplete_character_name, find_character,
-};
+use pokerole_discord_bot::{Error, PoiseContext, autocomplete_character_name, find_character};
 use serenity::all::UserId;
 
 /// Removes a character from this guilds roster.

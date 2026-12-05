@@ -27,17 +27,11 @@ pub use game_data::parser::custom_data::PokemonSpeciesId;
 pub use game_data::parser::multi_source_parser::{DataPaths, parse_data};
 pub use game_data::weather::Weather;
 pub use shared::PoiseContext;
-pub use shared::action_log::{ActionType, LogActionArguments, log_action};
-pub use shared::choices::GenderChoice;
-pub use shared::choices::PokemonTypeChoice;
 pub use shared::constants::{COC_SERVER_ID, DISCORD_MESSAGE_LENGTH_LIMIT, ERROR_LOG_CHANNEL};
 pub use shared::data::Data;
-pub use shared::dice_rolls::render_roll;
 pub use shared::enums::RegularPokemonTypes;
 pub use shared::game_data_lookup::GameDataLookup;
 pub use shared::persistence::{get_user_active_data_source_id, get_user_data_sources};
-pub use shared::utility::button_building::create_button;
-pub use shared::utility::input_validation::validate_user_input;
 pub use shared::utility::message_splitting::{
     split_long_messages, split_long_messages_with_custom_max_length,
 };

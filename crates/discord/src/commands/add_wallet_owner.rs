@@ -1,12 +1,13 @@
 use super::MAX_WALLET_NAME_LENGTH;
 use super::wallet_post::update_wallet_post;
+use crate::action_log::{ActionType, LogActionArguments, log_action};
+use crate::input_validation::validate_user_input;
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, AddWalletOwnerError};
 use poise::CreateReply;
 use pokerole_discord_bot::{
-    ActionType, Error, LogActionArguments, PoiseContext, autocomplete_character_name,
-    autocomplete_wallet_name, ensure_guild_exists, find_character, find_wallet, log_action,
-    send_error, validate_user_input,
+    Error, PoiseContext, autocomplete_character_name, autocomplete_wallet_name,
+    ensure_guild_exists, find_character, find_wallet, send_error,
 };
 
 /// Adds an existing character as owner for an existing wallet.

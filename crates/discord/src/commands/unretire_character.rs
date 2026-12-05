@@ -1,11 +1,11 @@
 //! `/unretire_character`
 
+use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::character_post::update_character_post_with_poise_context;
 use backend::character::retirement;
 use backend::errors::CommandInvocationError;
 use pokerole_discord_bot::{
-    ActionType, Error, LogActionArguments, PoiseContext, autocomplete_retired_character_name,
-    find_character, log_action,
+    Error, PoiseContext, autocomplete_retired_character_name, find_character,
 };
 
 /// Unretire a character.

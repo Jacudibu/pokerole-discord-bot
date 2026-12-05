@@ -2,6 +2,7 @@
 //!
 //! The custom ids must stay stable, as buttons on old posts keep using them.
 
+use crate::button_building::create_button;
 use crate::quest_post::{full_participant_list, update_quest_message};
 use backend::errors::CommandInvocationError;
 use backend::quest::SelectionMechanism;
@@ -9,7 +10,7 @@ use backend::quest::history;
 use backend::quest::random_selection::{self, ChosenParticipant, SelectionError};
 use backend::quest::signup::{self, AvailableCharacter, SignUpError};
 use chrono::Utc;
-use pokerole_discord_bot::{Data, Error, create_button, split_long_messages};
+use pokerole_discord_bot::{Data, Error, split_long_messages};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use serenity::all::{

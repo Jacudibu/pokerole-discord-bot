@@ -1,8 +1,7 @@
+use crate::action_log::{ActionType, LogActionArguments, log_action};
 use backend::character::gm_experience::{self, StoreGmExperienceError, StoredGmExperience};
 use backend::errors::CommandInvocationError;
-use pokerole_discord_bot::{
-    ActionType, Error, LogActionArguments, PoiseContext, ensure_user_exists, log_action,
-};
+use pokerole_discord_bot::{Error, PoiseContext, ensure_user_exists};
 
 /// Store your GM Experience after a quest.
 #[poise::command(

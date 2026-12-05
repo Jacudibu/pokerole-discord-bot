@@ -1,10 +1,10 @@
 //! `/create_emojis`
 
+use crate::choices::GenderChoice;
 use crate::emoji_creation::create_emojis_for_pokemon;
 use game_data::enums::Gender;
 use pokerole_discord_bot::{
-    Error, GenderChoice, PoiseContext, autocomplete_pokemon, pokemon_from_autocomplete_string,
-    send_error,
+    Error, PoiseContext, autocomplete_pokemon, pokemon_from_autocomplete_string, send_error,
 };
 
 /// Creates new emojis!

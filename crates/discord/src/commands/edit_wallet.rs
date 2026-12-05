@@ -1,11 +1,12 @@
 use super::MAX_WALLET_NAME_LENGTH;
 use super::wallet_post::update_wallet_post;
+use crate::action_log::{ActionType, LogActionArguments, log_action};
+use crate::input_validation::validate_user_input;
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, RenameWalletError};
 use poise::CreateReply;
 use pokerole_discord_bot::{
-    ActionType, Error, LogActionArguments, PoiseContext, autocomplete_wallet_name, find_wallet,
-    log_action, send_error, validate_user_input,
+    Error, PoiseContext, autocomplete_wallet_name, find_wallet, send_error,
 };
 
 /// Update wallet data. All arguments are optional.
