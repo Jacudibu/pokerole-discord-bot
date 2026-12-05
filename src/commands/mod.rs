@@ -18,7 +18,6 @@ mod create_emojis;
 mod timestamp;
 
 mod character_commands;
-mod edit_guild;
 mod pin_or_unpin;
 mod prune_emojis;
 
@@ -26,7 +25,6 @@ pub use character_commands::announce_level_up;
 
 pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
-        edit_guild::edit_guild(),
         timestamp::timestamp(),
         prune_emojis::prune_emojis(),
         create_emojis::create_emojis(),

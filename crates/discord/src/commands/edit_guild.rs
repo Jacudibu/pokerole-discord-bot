@@ -1,11 +1,17 @@
-use crate::commands::autocompletion::{autocomplete_currency_name, autocomplete_dataset_name};
-use crate::commands::{Error, ensure_guild_exists, send_ephemeral_reply};
-use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
-use crate::shared::errors::{ParseError, ValidationError};
-use crate::shared::utility::input_validation::validate_user_input;
-use crate::shared::{PoiseContext, permissions, persistence};
-use serenity::all::{Emoji, Role};
-use serenity::model::channel::Channel;
+//! `/edit_guild`
+
+use crate::role_permissions::does_role_have_dangerous_permissions;
+use backend::errors::{CommandInvocationError, ParseError, ValidationError};
+use backend::guild::settings;
+use backend::money::currency;
+use backend::money::currency::DeleteCurrencyError;
+use poise::CreateReply;
+use pokerole_discord_bot::{
+    ActionType, Error, LogActionArguments, PoiseContext, autocomplete_currency_name,
+    autocomplete_dataset_name, ensure_guild_exists, get_user_data_sources, log_action,
+    validate_user_input,
+};
+use serenity::all::{Channel, Emoji, Role};
 
 /// Configure this server.
 #[poise::command(
@@ -32,25 +38,19 @@ async fn dataset(
     ensure_guild_exists(&ctx, guild_id).await?;
 
     let data = ctx.data();
-    let datasets = persistence::get_user_data_sources(
-        &data.database,
-        &data.game,
-        ctx.author().id.get() as i64,
-    )
-    .await;
+    let datasets =
+        get_user_data_sources(&data.database, &data.game, ctx.author().id.get() as i64).await;
 
     let Some(selected) = datasets.iter().find(|x| x.name == dataset_name) else {
-        let _ = send_ephemeral_reply(&ctx, "Unable to find a dataset with that name!").await;
+        let _ = reply(&ctx, "Unable to find a dataset with that name!").await;
         return Err(
             ParseError::new(format!("Unable to find a dataset named {dataset_name}.")).into(),
         );
     };
 
-    if let Err(e) = persistence::set_guild_dataset(&data.database, guild_id, selected.id).await {
-        return Err(e.into());
-    }
+    settings::set_dataset(&data.database, guild_id, selected.id).await?;
 
-    let _ = send_ephemeral_reply(
+    let _ = reply(
         &ctx,
         format!("The dataset has been successfully set to {}", selected.name),
     )
@@ -64,12 +64,9 @@ async fn name(ctx: PoiseContext<'_>, name: String) -> Result<(), Error> {
     let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
     ensure_guild_exists(&ctx, guild_id).await?;
 
-    if let Err(e) = persistence::set_guild_name(&ctx.data().database, guild_id, name.clone()).await
-    {
-        return Err(e.into());
-    }
+    settings::set_name(&ctx.data().database, guild_id, &name).await?;
 
-    let _ = send_ephemeral_reply(&ctx, format!("Guild name has been set to {}", name)).await;
+    let _ = reply(&ctx, format!("Guild name has been set to {}", name)).await;
     log_action(
         &ActionType::GuildSetup,
         LogActionArguments::triggered_by_user(&ctx),
@@ -86,24 +83,21 @@ async fn action_log_channel(ctx: PoiseContext<'_>, channel: Option<Channel>) -> 
     let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
     ensure_guild_exists(&ctx, guild_id).await?;
 
-    if let Err(e) = persistence::set_guild_log_channel(
+    settings::set_action_log_channel(
         &ctx.data().database,
         guild_id,
         channel.clone().map(|x| x.id().get() as i64),
     )
-    .await
-    {
-        return Err(e.into());
-    }
+    .await?;
 
     if let Some(channel) = channel {
-        let _ = send_ephemeral_reply(
+        let _ = reply(
             &ctx,
             format!("Guild action log channel has been set to {}", channel),
         )
         .await;
     } else {
-        let _ = send_ephemeral_reply(
+        let _ = reply(
             &ctx,
             "Guild action log channel has been removed.".to_string(),
         )
@@ -125,7 +119,7 @@ async fn default_role(ctx: PoiseContext<'_>, role: Option<Role>) -> Result<(), E
 
     if role
         .as_ref()
-        .is_some_and(permissions::does_role_have_dangerous_permissions)
+        .is_some_and(does_role_have_dangerous_permissions)
     {
         return Err(ValidationError::new(
             "That role has moderation or admin permissions, so it can't be handed out automatically.",
@@ -133,19 +127,16 @@ async fn default_role(ctx: PoiseContext<'_>, role: Option<Role>) -> Result<(), E
         .into());
     }
 
-    if let Err(e) = persistence::set_guild_default_role(
+    settings::set_default_role(
         &ctx.data().database,
         guild_id,
         role.clone().map(|x| x.id.get() as i64),
     )
-    .await
-    {
-        return Err(e.into());
-    }
+    .await?;
 
     if let Some(role) = role {
         let message = format!("Guild default role has been set to {}", role);
-        let _ = send_ephemeral_reply(&ctx, &message).await;
+        let _ = reply(&ctx, &message).await;
         log_action(
             &ActionType::GuildSetup,
             LogActionArguments::triggered_by_user(&ctx),
@@ -154,7 +145,7 @@ async fn default_role(ctx: PoiseContext<'_>, role: Option<Role>) -> Result<(), E
         .await;
     } else {
         let message = "Guild default role has been removed.";
-        let _ = send_ephemeral_reply(&ctx, message).await;
+        let _ = reply(&ctx, message).await;
         log_action(
             &ActionType::GuildSetup,
             LogActionArguments::triggered_by_user(&ctx),
@@ -188,14 +179,10 @@ pub async fn create(ctx: PoiseContext<'_>, name: String, emoji: Emoji) -> Result
     let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
     ensure_guild_exists(&ctx, guild_id).await?;
 
-    if let Err(e) =
-        persistence::create_currency(&ctx.data().database, guild_id, &name, emoji.to_string()).await
-    {
-        return Err(e.into());
-    }
+    currency::create_currency(&ctx.data().database, guild_id, &name, &emoji.to_string()).await?;
 
     let message = format!("Created currency **{emoji} {name}**");
-    let _ = send_ephemeral_reply(&ctx, &message).await;
+    let _ = reply(&ctx, &message).await;
     log_action(
         &ActionType::GuildSetup,
         LogActionArguments::triggered_by_user(&ctx),
@@ -217,24 +204,21 @@ pub async fn edit(
     validate_user_input(&new_name, MAX_CURRENCY_NAME_LENGTH)?;
 
     let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
-    let currency = persistence::get_currency(&ctx.data().database, guild_id, &currency).await?;
+    let existing = currency::get_currency(&ctx.data().database, guild_id, &currency).await?;
 
-    if let Err(e) = persistence::update_currency(
+    currency::update_currency(
         &ctx.data().database,
-        currency.id,
+        existing.id,
         &new_name,
-        new_emoji.to_string(),
+        &new_emoji.to_string(),
     )
-    .await
-    {
-        return Err(e.into());
-    }
+    .await?;
 
     let message = format!(
         "Renamed currency {}{} to **{new_emoji}{new_name}**",
-        currency.emoji, currency.name
+        existing.emoji, existing.name
     );
-    let _ = send_ephemeral_reply(&ctx, &message).await;
+    let _ = reply(&ctx, &message).await;
     log_action(
         &ActionType::GuildSetup,
         LogActionArguments::triggered_by_user(&ctx),
@@ -252,45 +236,14 @@ pub async fn delete(
     #[autocomplete = "autocomplete_currency_name"] currency: String,
 ) -> Result<(), Error> {
     let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
-    let currency = persistence::get_currency(&ctx.data().database, guild_id, &currency).await?;
+    let existing = currency::get_currency(&ctx.data().database, guild_id, &currency).await?;
 
-    let default_currency =
-        persistence::get_guild_default_currency(&ctx.data().database, guild_id).await?;
+    currency::delete_currency(&ctx.data().database, guild_id, existing.id)
+        .await
+        .map_err(delete_currency_error)?;
 
-    if currency.id == default_currency.id {
-        return Err("Cannot delete the default currency of this server.".into());
-    }
-
-    let (characters, wallets) =
-        persistence::get_all_currency_owners(&ctx.data().database, currency.id).await?;
-    if !characters.is_empty() || !wallets.is_empty() {
-        let mut result =
-            String::from("Cannot delete currency, as it is still being held by the following:\n");
-
-        if !characters.is_empty() {
-            result.push_str("### Characters:\n");
-            for (name, amount) in characters {
-                result.push_str(&format!("- {name} : {amount}\n"));
-            }
-            result.push('\n');
-        }
-
-        if !wallets.is_empty() {
-            result.push_str("### Wallets:\n");
-            for (name, amount) in wallets {
-                result.push_str(&format!("- {name} : {amount}\n"));
-            }
-        }
-
-        return Err(result.into());
-    }
-
-    if let Err(e) = persistence::delete_currency(&ctx.data().database, currency.id).await {
-        return Err(e.into());
-    }
-
-    let message = format!("Deleted currency {}{}.", currency.emoji, currency.name);
-    let _ = send_ephemeral_reply(&ctx, &message).await;
+    let message = format!("Deleted currency {}{}.", existing.emoji, existing.name);
+    let _ = reply(&ctx, &message).await;
     log_action(
         &ActionType::GuildSetup,
         LogActionArguments::triggered_by_user(&ctx),
@@ -298,5 +251,20 @@ pub async fn delete(
     )
     .await;
 
+    Ok(())
+}
+
+/// Only database failures are logged, the rest are the user's mistakes.
+fn delete_currency_error(error: DeleteCurrencyError) -> Error {
+    let result = CommandInvocationError::new(error.to_string());
+    match error {
+        DeleteCurrencyError::Database(_) => result.should_be_logged().into(),
+        DeleteCurrencyError::IsDefault | DeleteCurrencyError::StillHeld(_) => result.into(),
+    }
+}
+
+async fn reply(ctx: &PoiseContext<'_>, content: impl Into<String>) -> Result<(), Error> {
+    ctx.send(CreateReply::default().content(content).ephemeral(true))
+        .await?;
     Ok(())
 }

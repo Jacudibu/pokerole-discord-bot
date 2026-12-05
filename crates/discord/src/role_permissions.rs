@@ -1,3 +1,5 @@
+//! Which roles may be handed out by the bot.
+
 use serenity::all::{Permissions, Role};
 
 const DANGEROUS_PERMISSIONS: [Permissions; 21] = [

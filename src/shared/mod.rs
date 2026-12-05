@@ -14,7 +14,6 @@ pub mod emoji;
 pub mod enums;
 pub mod errors;
 pub mod game_data_lookup;
-pub mod permissions;
 pub mod persistence;
 pub mod purchases;
 pub mod utility;

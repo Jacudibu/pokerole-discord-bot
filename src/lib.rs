@@ -11,10 +11,10 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 // GameData, GenericCharacterStats and stats_form_of_species are only here for the stat editor until the game data and character sheet move.
 pub use commands::autocompletion::{
     autocomplete_ability, autocomplete_character_name, autocomplete_coc_boon,
-    autocomplete_currency_name, autocomplete_item, autocomplete_move, autocomplete_nature,
-    autocomplete_owned_character_name, autocomplete_pokemon, autocomplete_pokemon_type,
-    autocomplete_potion, autocomplete_rule, autocomplete_server_name, autocomplete_status_effect,
-    autocomplete_wallet_name, autocomplete_weather,
+    autocomplete_currency_name, autocomplete_dataset_name, autocomplete_item, autocomplete_move,
+    autocomplete_nature, autocomplete_owned_character_name, autocomplete_pokemon,
+    autocomplete_pokemon_type, autocomplete_potion, autocomplete_rule, autocomplete_server_name,
+    autocomplete_status_effect, autocomplete_wallet_name, autocomplete_weather,
 };
 pub use commands::pokemon_from_autocomplete_string;
 pub use commands::{
@@ -42,8 +42,7 @@ pub use shared::emoji::{get_any_pokemon_emoji_with_space, get_character_emoji};
 pub use shared::enums::RegularPokemonTypes;
 // Only until `/edit_guild` moves.
 pub use shared::game_data_lookup::GameDataLookup;
-pub use shared::permissions::does_role_have_dangerous_permissions;
-// Only until `/edit_guild` and the autocompletion move.
+// Only until the autocompletion moves.
 pub use shared::persistence::{get_user_active_data_source_id, get_user_data_sources};
 pub use shared::utility::button_building::create_button;
 pub use shared::utility::error_handling::handle_error_during_message_edit;

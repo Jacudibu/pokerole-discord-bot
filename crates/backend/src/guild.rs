@@ -1,6 +1,7 @@
 //! Everything about a server as a whole.
 
 pub mod rules;
+pub mod settings;
 
 use sqlx::{Pool, Sqlite};
 
