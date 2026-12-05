@@ -2,9 +2,8 @@
 //!
 //! The custom ids and values must stay stable, as old messages keep their menus.
 
-use crate::commands::setting_time_offset::local_time;
 use backend::errors::ParseError;
-use backend::time_offset::{TimeOffset, store_time_offset};
+use backend::time_offset::{TimeOffset, local_time, store_time_offset};
 use chrono::{DateTime, Utc};
 use pokerole_discord_bot::{Data, Error};
 use serenity::all::{
