@@ -2,7 +2,6 @@ use crate::commands::autocompletion::autocomplete_character_name;
 use crate::commands::autocompletion::autocomplete_pokemon;
 use crate::commands::autocompletion::autocomplete_pokemon_type;
 use crate::commands::character_commands::reset_character_stats;
-use crate::commands::create_emojis::create_emojis_for_pokemon;
 use crate::commands::{
     Error, ensure_user_exists, find_character, pokemon_from_autocomplete_string,
     send_ephemeral_reply,
@@ -11,6 +10,7 @@ use crate::shared::PoiseContext;
 use crate::shared::action_log::{ActionType, LogActionArguments, log_action};
 use crate::shared::character::update_character_post_with_poise_context;
 use crate::shared::choices::PokemonTypeChoice;
+use crate::shared::emoji_creation::create_emojis_for_pokemon;
 use crate::shared::enums::{Gender, RegularPokemonTypes};
 use crate::shared::errors::ValidationError;
 use crate::shared::game_data_lookup::GameDataLookup;

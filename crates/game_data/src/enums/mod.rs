@@ -84,7 +84,7 @@ pub enum MoveType {
     None,
 }
 
-impl fmt::Display for MoveType {
+impl Display for MoveType {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             MoveType::Normal => "<:type_normal:1118590014931095662> Normal",
@@ -154,7 +154,7 @@ pub enum MoveCategory {
     Support,
 }
 
-impl fmt::Display for MoveCategory {
+impl Display for MoveCategory {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             MoveCategory::Physical => "<:move_physical:1118637143267487925> Physical",
@@ -265,7 +265,7 @@ pub enum Stat {
     StrengthMinusRank,
 }
 
-impl fmt::Display for Stat {
+impl Display for Stat {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Stat::Strength => "Strength",
@@ -319,7 +319,7 @@ pub enum CombatOrSocialStat {
     Rank,
 }
 
-impl fmt::Display for CombatOrSocialStat {
+impl Display for CombatOrSocialStat {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             CombatOrSocialStat::Strength => "Strength",
@@ -365,7 +365,7 @@ pub enum HappinessDamageModifier {
     MissingHappiness,
 }
 
-impl fmt::Display for HappinessDamageModifier {
+impl Display for HappinessDamageModifier {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             HappinessDamageModifier::Happiness => "Happiness",
@@ -400,7 +400,7 @@ pub enum Gender {
     Female = 2,
 }
 
-impl fmt::Display for Gender {
+impl Display for Gender {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Gender::Genderless => "–",

@@ -4,7 +4,7 @@ use game_data::coc_boon::CocBoon;
 use poise::CreateReply;
 use pokerole_discord_bot::{Error, GameDataLookup, PoiseContext, autocomplete_coc_boon};
 
-/// Display an Boon
+/// Display a Boon
 #[poise::command(slash_command)]
 pub async fn boon(
     ctx: PoiseContext<'_>,

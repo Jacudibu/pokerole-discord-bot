@@ -220,7 +220,7 @@ impl WildPokemon {
 
 fn random_gender(rng: &mut impl Rng) -> Gender {
     // TODO: Use official gender ratio, lul.
-    // Also, genderless mons.
+    // Also, genderless critters.
     if rng.random_bool(0.5) {
         Gender::Male
     } else {

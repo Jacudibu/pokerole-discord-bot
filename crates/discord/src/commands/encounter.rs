@@ -9,11 +9,11 @@ use pokerole_discord_bot::{
     split_long_messages,
 };
 
-/// Encounter some wild pokemon!
+/// Encounter some wild Pokémon!
 #[poise::command(slash_command)]
 pub async fn encounter(
     ctx: PoiseContext<'_>,
-    #[description = "Which pokemon?"]
+    #[description = "Which Pokemon?"]
     #[autocomplete = "autocomplete_pokemon"]
     pokemon: String,
     #[min = 1_u8]

@@ -11,6 +11,7 @@ pub mod data;
 pub mod dice_rolls;
 pub mod discord_error_codes;
 pub mod emoji;
+pub mod emoji_creation;
 pub mod enums;
 pub mod errors;
 pub mod game_data_lookup;

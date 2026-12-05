@@ -34,15 +34,14 @@ pub use shared::character::{
     update_character_post_with_serenity_context,
 };
 pub use shared::character_stats::GenericCharacterStats;
+pub use shared::choices::GenderChoice;
 pub use shared::choices::PokemonTypeChoice;
 pub use shared::constants::{COC_SERVER_ID, DISCORD_MESSAGE_LENGTH_LIMIT, ERROR_LOG_CHANNEL};
 pub use shared::data::Data;
 pub use shared::dice_rolls::render_roll;
 pub use shared::emoji::{get_any_pokemon_emoji_with_space, get_character_emoji};
 pub use shared::enums::RegularPokemonTypes;
-// Only until `/edit_guild` moves.
 pub use shared::game_data_lookup::GameDataLookup;
-// Only until the autocompletion moves.
 pub use shared::persistence::{get_user_active_data_source_id, get_user_data_sources};
 pub use shared::utility::button_building::create_button;
 pub use shared::utility::error_handling::handle_error_during_message_edit;
@@ -52,3 +51,5 @@ pub use shared::utility::level_calculations::stats_form_of_species;
 pub use shared::utility::message_splitting::{
     split_long_messages, split_long_messages_with_custom_max_length,
 };
+
+pub use shared::emoji_creation::create_emojis_for_pokemon;

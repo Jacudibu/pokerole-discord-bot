@@ -6,9 +6,7 @@ use serde::Deserialize;
 use strum_macros::{EnumIter, EnumString};
 
 // Used by the game data, so they live there.
-pub use game_data::enums::{
-    CombatOrSocialStat, Gender, MysteryDungeonRank, PokemonType, RegionalVariant, Stat,
-};
+pub use game_data::enums::{Gender, MysteryDungeonRank, PokemonType, RegionalVariant};
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, EnumString, Hash, EnumIter)]
 #[strum(ascii_case_insensitive)]

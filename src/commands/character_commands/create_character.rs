@@ -1,4 +1,5 @@
 use crate::shared::choices::GenderChoice;
+use crate::shared::emoji_creation::create_emojis_for_pokemon;
 use crate::shared::game_data_lookup::GameDataLookup;
 use serenity::all::{CreateMessage, GetMessages};
 use serenity::model::user::User;
@@ -6,7 +7,7 @@ use serenity::model::user::User;
 use crate::commands::autocompletion::autocomplete_pokemon;
 use crate::commands::character_commands::validate_user_input;
 use crate::commands::{
-    Error, create_emojis, ensure_guild_exists, ensure_user_exists, get_guild_default_currency,
+    Error, ensure_guild_exists, ensure_user_exists, get_guild_default_currency,
     pokemon_from_autocomplete_string, send_ephemeral_reply, send_error,
 };
 use crate::shared::PoiseContext;
@@ -170,7 +171,7 @@ async fn execute(
     ).fetch_one(&ctx.data().database)
         .await;
 
-    create_emojis::create_emojis_for_pokemon(&ctx, pokemon, &gender, is_shiny).await;
+    create_emojis_for_pokemon(&ctx, pokemon, &gender, is_shiny).await;
 
     if let Ok(record) = record {
         let currency_data = get_guild_default_currency(&ctx, guild_id).await?;

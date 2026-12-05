@@ -14,7 +14,6 @@ use serenity::model::id::{GuildId, UserId};
 
 pub(crate) mod autocompletion;
 
-mod create_emojis;
 mod timestamp;
 
 mod character_commands;
@@ -27,7 +26,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
         timestamp::timestamp(),
         prune_emojis::prune_emojis(),
-        create_emojis::create_emojis(),
         //prune_emojis::prune_emojis(),
         pin_or_unpin::pin_or_unpin(),
     ];

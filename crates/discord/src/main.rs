@@ -9,7 +9,7 @@ mod role_permissions;
 
 use commands::{
     ability, about, add_quest_participant, add_wallet_owner, admin_intervention, area_attack_roll,
-    attack_roll, boon, calculate_hp_damage_modifier, complete_quest, create_quest,
+    attack_roll, boon, calculate_hp_damage_modifier, complete_quest, create_emojis, create_quest,
     create_role_reaction_post, create_wallet, edit_guild, edit_rules, edit_wallet, efficiency,
     encounter, give_currency, item, learns, metronome, nature, pay, player_info, poke_move, potion,
     remove_quest_participant, retire_character, reward_currency, reward_experience,
@@ -98,6 +98,7 @@ async fn main() {
 fn get_global_commands() -> Vec<Command<Data, Error>> {
     let mut commands = pokerole_discord_bot::get_all_global_commands();
     commands.push(about::about());
+    commands.push(create_emojis::create_emojis());
     commands.push(edit_guild::edit_guild());
     commands.push(edit_rules::edit_rules());
     commands.push(encounter::encounter());
