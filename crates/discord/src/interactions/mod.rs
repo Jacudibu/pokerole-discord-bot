@@ -2,6 +2,10 @@
 //! out of the old code.
 //! Everything not handled here is passed on to the old event handling.
 
+pub mod dataset_select;
+mod disable_button;
+pub mod metronome;
+pub mod pokemon_info;
 pub mod quest;
 pub mod roll_again;
 pub mod stat_editor;
@@ -33,6 +37,17 @@ pub async fn handle_events(
         if toggle_role::is_toggle_role(component) {
             return toggle_role::handle(framework.serenity_context, component, framework.user_data)
                 .await;
+        }
+        let ctx = framework.serenity_context;
+        let data = framework.user_data;
+        if metronome::is_metronome(component) {
+            return metronome::handle(ctx, component, data).await;
+        }
+        if pokemon_info::is_pokemon_info(component) {
+            return pokemon_info::handle(ctx, component, data).await;
+        }
+        if dataset_select::is_dataset_select(component) {
+            return dataset_select::handle(ctx, component, data).await;
         }
         if stat_editor::is_stat_editor(component) {
             return stat_editor::handle(framework, component).await;

@@ -11,9 +11,9 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 // Everything `discord` uses from here. This list should only shrink once code moves out.
 // GameData, GenericCharacterStats and stats_form_of_species are only here for the stat editor until the game data and character sheet move.
 pub use commands::autocompletion::{
-    autocomplete_character_name, autocomplete_currency_name, autocomplete_owned_character_name,
-    autocomplete_pokemon, autocomplete_pokemon_type, autocomplete_wallet_name,
-    autocomplete_weather,
+    autocomplete_character_name, autocomplete_currency_name, autocomplete_move,
+    autocomplete_owned_character_name, autocomplete_pokemon, autocomplete_pokemon_type,
+    autocomplete_wallet_name, autocomplete_weather,
 };
 pub use commands::coc_specific::get_coc_commands;
 pub use commands::pokemon_from_autocomplete_string;
@@ -44,6 +44,8 @@ pub use shared::enums::RegularPokemonTypes;
 // Only until `/edit_guild` moves.
 pub use shared::game_data_lookup::GameDataLookup;
 pub use shared::permissions::does_role_have_dangerous_permissions;
+// Only until `/edit_guild` and the autocompletion move.
+pub use shared::persistence::{get_user_active_data_source_id, get_user_data_sources};
 pub use shared::utility::button_building::create_button;
 pub use shared::utility::error_handling::handle_error_during_message_edit;
 pub use shared::utility::error_handling::log_error;

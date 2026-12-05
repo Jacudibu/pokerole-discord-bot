@@ -767,6 +767,7 @@ dependencies = [
  "backend",
  "chrono",
  "env_logger",
+ "game_data",
  "log",
  "poise",
  "pokerole-discord-bot",

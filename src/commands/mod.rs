@@ -18,13 +18,9 @@ mod ability;
 mod create_emojis;
 mod encounter;
 mod item;
-mod learns;
-mod metronome;
-mod r#move;
 mod nature;
 mod potion;
 mod rule;
-mod stats;
 mod status;
 mod timestamp;
 
@@ -40,18 +36,13 @@ pub use character_commands::announce_level_up;
 pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
         edit_guild::edit_guild(),
-        r#move::poke_move(),
         ability::ability(),
         item::item(),
-        stats::stats(),
-        stats::pokemon(),
         status::status(),
         edit_rules::edit_rules(),
         rule::rule(),
-        learns::learns(),
         nature::nature(),
         timestamp::timestamp(),
-        metronome::metronome(),
         prune_emojis::prune_emojis(),
         create_emojis::create_emojis(),
         encounter::encounter(),

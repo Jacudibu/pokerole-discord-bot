@@ -1,10 +1,9 @@
-use crate::commands::Error;
-use crate::commands::autocompletion::autocomplete_move;
-use crate::shared::PoiseContext;
-use crate::shared::game_data_lookup::GameDataLookup;
-use crate::shared::utility::button_building;
+//! `/move`
+
+use crate::interactions::metronome;
 use game_data::r#move::Move;
 use poise::CreateReply;
+use pokerole_discord_bot::{Error, GameDataLookup, PoiseContext, autocomplete_move, create_button};
 use serenity::all::CreateActionRow;
 
 /// Display a move
@@ -39,9 +38,11 @@ async fn execute_metronome<'a>(ctx: PoiseContext<'a>, poke_move: &Move) -> Resul
         .send(
             CreateReply::default()
                 .content(poke_move.build_string())
-                .components(vec![CreateActionRow::Buttons(vec![
-                    button_building::create_button("Use Metronome", "metronome", false),
-                ])]),
+                .components(vec![CreateActionRow::Buttons(vec![create_button(
+                    "Use Metronome",
+                    metronome::CUSTOM_ID,
+                    false,
+                )])]),
         )
         .await?;
 

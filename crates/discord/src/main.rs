@@ -9,12 +9,12 @@ use backend::errors::CommandInvocationError;
 use commands::{
     about, add_quest_participant, add_wallet_owner, admin_intervention, area_attack_roll,
     attack_roll, calculate_hp_damage_modifier, complete_quest, create_quest,
-    create_role_reaction_post, create_wallet, edit_wallet, efficiency, give_currency, pay,
-    player_info, remove_quest_participant, reward_currency, reward_experience,
-    reward_giving_combat_tutorial, reward_giving_tour, reward_money, reward_spar,
-    reward_terastallization, roll, say, scale, select_random, server_stats, setting_time_offset,
-    store_gm_experience, successive_action_roll, use_gm_experience, use_terastallization,
-    wallet_info, weather, withdraw,
+    create_role_reaction_post, create_wallet, edit_wallet, efficiency, give_currency, learns,
+    metronome, pay, player_info, poke_move, remove_quest_participant, reward_currency,
+    reward_experience, reward_giving_combat_tutorial, reward_giving_tour, reward_money,
+    reward_spar, reward_terastallization, roll, say, scale, select_random, server_stats,
+    setting_time_offset, stats, store_gm_experience, successive_action_roll, use_gm_experience,
+    use_terastallization, wallet_info, weather, withdraw,
 };
 use env_logger::Builder;
 use log::LevelFilter;
@@ -106,6 +106,11 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     commands.push(calculate_hp_damage_modifier::calculate_hp_damage_modifier());
     commands.push(efficiency::efficiency());
     commands.push(give_currency::give_currency());
+    commands.push(learns::learns());
+    commands.push(metronome::metronome());
+    commands.push(poke_move::poke_move());
+    commands.push(stats::stats());
+    commands.push(stats::pokemon());
     commands.push(pay::pay());
     commands.push(player_info::player_info());
     commands.push(reward_currency::reward_currency());
