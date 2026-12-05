@@ -9,7 +9,7 @@ mod retirement;
 use commands::{
     ability, about, add_quest_participant, add_wallet_owner, admin_intervention, area_attack_roll,
     attack_roll, boon, calculate_hp_damage_modifier, complete_quest, create_quest,
-    create_role_reaction_post, create_wallet, edit_wallet, efficiency, give_currency, learns,
+    create_role_reaction_post, create_wallet, edit_wallet, efficiency, give_currency, item, learns,
     metronome, pay, player_info, poke_move, remove_quest_participant, retire_character,
     reward_currency, reward_experience, reward_giving_combat_tutorial, reward_giving_tour,
     reward_money, reward_spar, reward_terastallization, roll, say, scale, select_random,
@@ -96,6 +96,7 @@ async fn main() {
 fn get_global_commands() -> Vec<Command<Data, Error>> {
     let mut commands = pokerole_discord_bot::get_all_global_commands();
     commands.push(about::about());
+    commands.push(item::item());
     commands.push(ability::ability());
     commands.push(admin_intervention::admin_intervention());
     commands.push(area_attack_roll::area_attack_roll());

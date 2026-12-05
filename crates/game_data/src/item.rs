@@ -1,7 +1,6 @@
 use crate::errors::DataParsingError;
 use crate::parser::custom_data::custom_item::CustomItem;
 use crate::pokerole_data::raw_item::RawPokeroleItem;
-use std::ops::Not;
 use std::str::FromStr;
 
 #[derive(Debug, Clone)]
@@ -12,25 +11,6 @@ pub struct Item {
     pub category: String,
     pub single_use: bool,
     pub health_restored: Option<u8>,
-}
-
-impl Item {
-    pub fn build_string(&self) -> impl Into<String> {
-        let mut result: String = format!("### {}\n", self.name);
-
-        if let Some(health_restored) = &self.health_restored {
-            result.push_str(&format!("**Health Restored**: {}\n", health_restored));
-        }
-        if let Some(price) = &self.price {
-            result.push_str(&format!("**Price**: {}\n", price));
-        }
-        if self.category.is_empty().not() {
-            result.push_str(&format!("**Category**: {}\n", self.category));
-        }
-        result.push_str(&self.description);
-
-        result
-    }
 }
 
 impl Item {

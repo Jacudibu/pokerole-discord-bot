@@ -11,9 +11,9 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 // GameData, GenericCharacterStats and stats_form_of_species are only here for the stat editor until the game data and character sheet move.
 pub use commands::autocompletion::{
     autocomplete_ability, autocomplete_character_name, autocomplete_coc_boon,
-    autocomplete_currency_name, autocomplete_move, autocomplete_owned_character_name,
-    autocomplete_pokemon, autocomplete_pokemon_type, autocomplete_wallet_name,
-    autocomplete_weather,
+    autocomplete_currency_name, autocomplete_item, autocomplete_move,
+    autocomplete_owned_character_name, autocomplete_pokemon, autocomplete_pokemon_type,
+    autocomplete_wallet_name, autocomplete_weather,
 };
 pub use commands::pokemon_from_autocomplete_string;
 pub use commands::{

@@ -17,6 +17,7 @@ pub mod create_wallet;
 pub mod edit_wallet;
 pub mod efficiency;
 pub mod give_currency;
+pub mod item;
 pub mod learns;
 pub mod metronome;
 pub mod pay;
