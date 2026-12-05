@@ -1,4 +1,4 @@
-//! Retiring characters.
+//! Retiring characters, and bringing them back.
 
 use crate::character::CharacterRef;
 use sqlx::{Pool, Sqlite};
@@ -31,6 +31,19 @@ pub async fn retire_character(
     .fetch_one(database)
     .await?;
     Ok(record.stat_channel_id)
+}
+
+pub async fn unretire_character(
+    database: &Pool<Sqlite>,
+    character_id: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query!(
+        "UPDATE character SET is_retired = false WHERE id = ?",
+        character_id
+    )
+    .execute(database)
+    .await?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -72,6 +85,12 @@ mod tests {
             .await?;
         assert!(record.is_retired);
         assert!(retire_character(&db, 999).await.is_err());
+
+        unretire_character(&db, 3).await?;
+        let record = sqlx::query!("SELECT is_retired FROM character WHERE id = 3")
+            .fetch_one(&db)
+            .await?;
+        assert!(!record.is_retired);
         Ok(())
     }
 }

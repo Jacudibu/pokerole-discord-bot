@@ -10,7 +10,6 @@ mod edit_character;
 mod purchase_responses;
 mod reset_character_stats;
 mod unlock_hidden_ability;
-mod unretire_character;
 mod upgrade_backpack;
 
 pub fn get_all_commands() -> Vec<Command<Data, Error>> {
@@ -21,7 +20,6 @@ pub fn get_all_commands() -> Vec<Command<Data, Error>> {
         upgrade_backpack::upgrade_backpack(),
         unlock_hidden_ability::unlock_hidden_ability(),
         reset_character_stats::reset_character_stats(),
-        unretire_character::unretire_character(),
     ]
 }
 
