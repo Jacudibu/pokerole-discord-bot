@@ -1,9 +1,9 @@
 use super::quest_errors::into_command_error;
+use crate::autocompletion::autocomplete_character_name;
+use crate::lookups::{parse_character_names, parse_variadic_args};
 use crate::quest_post::update_quest_message;
 use backend::quest::participants;
-use pokerole_discord_bot::{
-    Error, PoiseContext, autocomplete_character_name, parse_character_names, parse_variadic_args,
-};
+use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Manually remove a character to the quest.
 #[allow(clippy::too_many_arguments)]

@@ -21,4 +21,6 @@ rand = { workspace = true }
 regex = "1.13.2"
 serenity = { workspace = true }
 sqlx = { workspace = true }
+strum = "0.28.0"
+strum_macros = "0.28.0"
 tokio = { workspace = true, features = ["fs", "macros", "time"] }

@@ -1,20 +1,23 @@
 //! `/edit_character`
 
 use crate::action_log::{ActionType, LogActionArguments, log_action};
+use crate::autocompletion::{
+    autocomplete_character_name, autocomplete_pokemon, autocomplete_pokemon_type,
+};
 use crate::character_post::update_character_post_with_poise_context;
 use crate::choices::PokemonTypeChoice;
 use crate::commands::use_terastallization::into_tera_type;
 use crate::emoji_creation::create_emojis_for_pokemon;
+use crate::game_data_lookup::GameDataLookup;
+use crate::lookups::{ensure_user_exists, find_character, pokemon_from_autocomplete_string};
+use crate::pokemon_types::RegularPokemonTypes;
 use backend::character::editing::{
     Change, EditError, EditRequest, SpeciesChoice, apply_edit, plan_edit,
 };
 use backend::errors::CommandInvocationError;
+use game_data::parser::custom_data::PokemonSpeciesId;
 use poise::CreateReply;
-use pokerole_discord_bot::{
-    Error, GameDataLookup, PoiseContext, PokemonSpeciesId, RegularPokemonTypes,
-    autocomplete_character_name, autocomplete_pokemon, autocomplete_pokemon_type,
-    ensure_user_exists, find_character, pokemon_from_autocomplete_string,
-};
+use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::User;
 
 /// Update character data. All arguments are optional.

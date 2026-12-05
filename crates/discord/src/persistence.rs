@@ -1,7 +1,9 @@
-use crate::Error;
-use crate::shared::errors::CommandInvocationError;
+//! Queries for guild setup, data sources and currency names.
+
+use backend::errors::CommandInvocationError;
 use game_data::{BASE_DATA_ID, MultiSourceGameData};
 use log::warn;
+use pokerole_discord_bot::Error;
 use sqlx::{Pool, Sqlite};
 
 pub struct UserDataSource {
@@ -39,14 +41,10 @@ WHERE user_in_guild.user_id = ?",
     // TODO: use guild.data_source_id, though currently that's never set anywhere
     let mut other_sources = sources
         .iter()
-        .map(|x| game_data.custom_data.get(&x.id))
-        .filter(|x| x.is_some())
-        .map(|x| {
-            let x = x.unwrap();
-            UserDataSource {
-                id: x.id,
-                name: x.name.clone(),
-            }
+        .filter_map(|x| game_data.custom_data.get(&x.id))
+        .map(|x| UserDataSource {
+            id: x.id,
+            name: x.name.clone(),
         })
         .collect::<Vec<_>>();
 

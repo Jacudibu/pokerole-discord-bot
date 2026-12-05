@@ -1,1 +1,1 @@
-pub use backend::errors::{CommandInvocationError, ParseError};
+pub use backend::errors::CommandInvocationError;

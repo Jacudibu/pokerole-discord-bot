@@ -1,13 +1,13 @@
 //! `/encounter`
 
+use crate::autocompletion::autocomplete_pokemon;
+use crate::game_data_lookup::GameDataLookup;
+use crate::lookups::pokemon_from_autocomplete_string;
 use backend::encounter::{WildPokemon, generate_encounter};
 use game_data::GameData;
 use game_data::enums::Stat;
 use game_data::pokemon::Pokemon;
-use pokerole_discord_bot::{
-    Error, GameDataLookup, PoiseContext, autocomplete_pokemon, pokemon_from_autocomplete_string,
-    split_long_messages,
-};
+use pokerole_discord_bot::{Error, PoiseContext, split_long_messages};
 
 /// Encounter some wild Pokémon!
 #[poise::command(slash_command)]

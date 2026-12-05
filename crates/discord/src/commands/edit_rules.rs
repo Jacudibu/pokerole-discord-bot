@@ -1,12 +1,13 @@
 //! `/edit_rules`
 
 use crate::action_log::{ActionType, LogActionArguments, log_action};
+use crate::autocompletion::{autocomplete_rule, autocomplete_server_name};
 use backend::errors::CommandInvocationError;
 use backend::guild::rules::{
     CloneRulesError, Rule, clone_rules, delete_rule, save_rule, validate_rule,
 };
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext, autocomplete_rule, autocomplete_server_name};
+use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Edit this server's rules.
 #[poise::command(

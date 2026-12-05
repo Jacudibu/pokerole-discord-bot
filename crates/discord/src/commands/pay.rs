@@ -1,12 +1,13 @@
 use super::wallet_post::update_wallet_post;
 use crate::action_log::{ActionType, LogActionArguments, log_action};
+use crate::autocompletion::{
+    autocomplete_currency_name, autocomplete_owned_character_name, autocomplete_wallet_name,
+};
 use crate::character_post::update_character_post_with_poise_context;
+use crate::lookups::{find_character, find_wallet};
 use backend::errors::ValidationError;
 use backend::money::wallet::{self, PayError, PayRequest, Payment};
-use pokerole_discord_bot::{
-    Error, PoiseContext, autocomplete_currency_name, autocomplete_owned_character_name,
-    autocomplete_wallet_name, find_character, find_wallet,
-};
+use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Pay money to a wallet.
 #[poise::command(slash_command, guild_only)]

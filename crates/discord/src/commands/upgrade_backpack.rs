@@ -1,16 +1,16 @@
 //! `/upgrade_backpack`
 
 use crate::action_log::{ActionType, LogActionArguments, log_action};
+use crate::autocompletion::autocomplete_owned_character_name;
 use crate::character_post::update_character_post_with_poise_context;
+use crate::lookups::{ensure_guild_exists, find_character};
 use crate::purchase_flow::{ask_for_confirmation, render_purchase_error};
 use backend::character::purchases::{
     BackpackQuote, PurchaseError, purchase_backpack_upgrade, quote_backpack_upgrade,
 };
 use backend::errors::CommandInvocationError;
 use backend::money::currency::get_guild_default_currency;
-use pokerole_discord_bot::{
-    Error, PoiseContext, autocomplete_owned_character_name, ensure_guild_exists, find_character,
-};
+use pokerole_discord_bot::{Error, PoiseContext};
 
 const CONFIRM: &str = "upgrade_backpack_proceed";
 const ABORT: &str = "upgrade_backpack_abort";

@@ -28,14 +28,11 @@ game_data = { path = "crates/game_data" }
 serenity = { workspace = true }
 poise = { workspace = true }
 tokio = { workspace = true }
-serde = { version = "1.0.229", features = ["derive"] }
 serde_with = "3.25.0"
 futures = { version = "0.3.34", default-features = false }
 log = { workspace = true }
 env_logger = { workspace = true }
 rand = { workspace = true }
-strum = "0.28.0"
-strum_macros = "0.28.0"
 chrono = { workspace = true }
 sqlx = { workspace = true }
 more-asserts = "0.3.1"

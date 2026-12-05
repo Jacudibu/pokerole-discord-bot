@@ -1,9 +1,10 @@
 use crate::emoji::get_any_pokemon_emoji_with_space;
 use crate::error_handling::log_error;
+use crate::game_data_lookup::GameDataLookup;
 use backend::character::player_info::{self, PlayerCharacter, PlayerInfo};
 use backend::errors::DatabaseError;
-use pokerole_discord_bot::GameDataLookup;
-use pokerole_discord_bot::{Data, Error, PoiseContext, PokemonSpeciesId, split_long_messages};
+use game_data::parser::custom_data::PokemonSpeciesId;
+use pokerole_discord_bot::{Data, Error, PoiseContext, split_long_messages};
 use serenity::all::{ChannelId, Member, User};
 use tokio::join;
 

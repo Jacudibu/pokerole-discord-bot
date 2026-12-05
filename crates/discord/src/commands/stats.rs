@@ -1,12 +1,14 @@
 //! `/stats` and `/pokemon`. The buttons are handled in `interactions::pokemon_info`.
 
+use crate::autocompletion::autocomplete_pokemon;
 use crate::button_building::create_button;
 use crate::emoji::get_any_pokemon_emoji_with_space;
+use crate::game_data_lookup::GameDataLookup;
 use crate::interactions::dataset_select::dataset_selector;
 use crate::interactions::pokemon_info::{PokemonButton, custom_id};
 use game_data::MultiSourceGameData;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, GameDataLookup, PoiseContext, autocomplete_pokemon};
+use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::{Context, CreateActionRow, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 
@@ -17,7 +19,7 @@ pub async fn build_stats_response(
     user_id: UserId,
     guild_id: Option<GuildId>,
     database: &Pool<Sqlite>,
-    name: &String,
+    name: &str,
 ) -> Result<(String, Vec<CreateActionRow>), Error> {
     let pokemon = game_data
         .get_pokemon_by_name(user_id, guild_id, database, name)

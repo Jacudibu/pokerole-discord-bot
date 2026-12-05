@@ -1,8 +1,10 @@
 //! `/boon`, only registered on the CoC server
 
+use crate::autocompletion::autocomplete_coc_boon;
+use crate::game_data_lookup::GameDataLookup;
 use game_data::coc_boon::CocBoon;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, GameDataLookup, PoiseContext, autocomplete_coc_boon};
+use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Display a Boon
 #[poise::command(slash_command)]

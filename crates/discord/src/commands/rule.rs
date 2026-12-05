@@ -1,8 +1,9 @@
 //! `/rule`
 
+use crate::autocompletion::autocomplete_rule;
 use backend::errors::CommandInvocationError;
 use backend::guild::rules::{FindRuleError, Rule, find_rule};
-use pokerole_discord_bot::{Error, PoiseContext, autocomplete_rule, split_long_messages};
+use pokerole_discord_bot::{Error, PoiseContext, split_long_messages};
 use serenity::utils::MessageBuilder;
 
 /// Display rule

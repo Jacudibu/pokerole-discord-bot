@@ -1,10 +1,12 @@
 //! `/create_character_post`
 
+use crate::autocompletion::autocomplete_character_name;
 use crate::character_post::update_character_post_with_poise_context;
+use crate::lookups::find_character;
 use backend::character::post::{SetPostError, set_post_location};
 use backend::errors::CommandInvocationError;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext, autocomplete_character_name, find_character};
+use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::CreateMessage;
 
 /// Posts a new character stat post which will be auto-updated whenever changes occur.

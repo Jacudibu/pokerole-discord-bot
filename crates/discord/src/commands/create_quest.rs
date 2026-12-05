@@ -1,9 +1,10 @@
+use crate::lookups::send_error;
 use crate::quest_post::quest_post;
 use backend::quest::SelectionMechanism;
 use backend::quest::creation::{self, CreationError, NewQuest};
 use chrono::Utc;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext, send_error};
+use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::{GetMessages, MessageType};
 
 #[derive(Clone, Copy, poise::ChoiceParameter)]

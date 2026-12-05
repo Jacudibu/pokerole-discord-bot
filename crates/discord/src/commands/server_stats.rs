@@ -1,10 +1,11 @@
 use crate::emoji::get_any_pokemon_emoji_with_space;
+use crate::game_data_lookup::GameDataLookup;
+use crate::lookups::ensure_guild_exists;
 use backend::guild::{self, SpeciesCount};
+use game_data::GameData;
+use game_data::parser::custom_data::PokemonSpeciesId;
 use log::warn;
-use pokerole_discord_bot::GameDataLookup;
-use pokerole_discord_bot::{
-    Error, GameData, PoiseContext, PokemonSpeciesId, ensure_guild_exists, split_long_messages,
-};
+use pokerole_discord_bot::{Error, PoiseContext, split_long_messages};
 use sqlx::{Pool, Sqlite};
 
 /// View some fancy server stats.

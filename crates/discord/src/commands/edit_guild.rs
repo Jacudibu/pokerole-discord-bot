@@ -1,17 +1,17 @@
 //! `/edit_guild`
 
 use crate::action_log::{ActionType, LogActionArguments, log_action};
+use crate::autocompletion::{autocomplete_currency_name, autocomplete_dataset_name};
 use crate::input_validation::validate_user_input;
+use crate::lookups::ensure_guild_exists;
+use crate::persistence::get_user_data_sources;
 use crate::role_permissions::does_role_have_dangerous_permissions;
 use backend::errors::{CommandInvocationError, ParseError, ValidationError};
 use backend::guild::settings;
 use backend::money::currency;
 use backend::money::currency::DeleteCurrencyError;
 use poise::CreateReply;
-use pokerole_discord_bot::{
-    Error, PoiseContext, autocomplete_currency_name, autocomplete_dataset_name,
-    ensure_guild_exists, get_user_data_sources,
-};
+use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::{Channel, Emoji, Role};
 
 /// Configure this server.

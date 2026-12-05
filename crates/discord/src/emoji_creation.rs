@@ -2,12 +2,13 @@
 //! Used by `/create_emojis` and by character creation and editing.
 
 use crate::emoji::{self, EmojiData};
+use crate::lookups::{ensure_guild_exists, send_error};
 use backend::emoji::{EmojiKey, emoji_exists, store_emoji};
 use game_data::enums::Gender;
 use game_data::pokemon::Pokemon;
 use log::{info, warn};
 use poise::CreateReply;
-use pokerole_discord_bot::{PoiseContext, ensure_guild_exists, send_error};
+use pokerole_discord_bot::PoiseContext;
 use serenity::all::{CreateAttachment, Emoji, GuildId};
 
 async fn upload_emoji_to_guild<'a>(

@@ -1,8 +1,9 @@
 use super::reward_followup::{follow_up_on_experience_reward, into_command_error};
 use crate::action_log::{ActionType, LogActionArguments, log_action};
+use crate::lookups::{parse_character_names, send_error};
 use backend::character::CharacterRef;
 use backend::character::new_player_help::{self, NewPlayerHelp};
-use pokerole_discord_bot::{Error, PoiseContext, parse_character_names, send_error};
+use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Tracks a combat tutorial or tour of a character, and rewards them for it.
 pub async fn track_and_reward(
@@ -11,7 +12,7 @@ pub async fn track_and_reward(
     help: NewPlayerHelp,
 ) -> Result<(), Error> {
     let guild_id = ctx.guild_id().expect("Command is guild_only").get();
-    let characters = match parse_character_names(ctx, guild_id, &vec![character_name]).await {
+    let characters = match parse_character_names(ctx, guild_id, &[character_name]).await {
         Ok(characters) => characters,
         Err(error) => return send_error(ctx, &error).await,
     };

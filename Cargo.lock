@@ -777,6 +777,8 @@ dependencies = [
  "regex",
  "serenity",
  "sqlx",
+ "strum",
+ "strum_macros",
  "tokio",
 ]
 
@@ -2172,12 +2174,9 @@ dependencies = [
  "more-asserts",
  "poise",
  "rand 0.10.4",
- "serde",
  "serde_with",
  "serenity",
  "sqlx",
- "strum",
- "strum_macros",
  "tokio",
 ]
 

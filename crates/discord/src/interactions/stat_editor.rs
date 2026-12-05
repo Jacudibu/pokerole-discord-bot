@@ -10,13 +10,14 @@ use super::FrameworkContext;
 use crate::character_post::{stats_form_of_species, update_character_post_with_serenity_context};
 use crate::character_stats::GenericCharacterStats;
 use crate::emoji::get_character_emoji;
+use crate::game_data_lookup::GameDataLookup;
 use backend::actor::Actor;
 use backend::character::stat_editing::{
     self, CombatLimits, SpeciesInfo, StatChange, StatEditError, StatEditView,
 };
 use backend::character::stats::{Stat, StatKind, StatLimits};
-use pokerole_discord_bot::GameDataLookup;
-use pokerole_discord_bot::{Data, Error, GameData};
+use game_data::GameData;
+use pokerole_discord_bot::{Data, Error};
 use serenity::all::{
     ButtonStyle, ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
     CreateButton, CreateInteractionResponse, CreateInteractionResponseMessage, ReactionType,

@@ -1,7 +1,7 @@
-use crate::shared::PoiseContext;
-use crate::shared::errors::ParseError;
+use backend::errors::ParseError;
 use game_data::pokemon::Pokemon;
 use game_data::{GameData, MultiSourceGameData};
+use pokerole_discord_bot::PoiseContext;
 use serenity::all::{ComponentInteraction, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 
@@ -29,7 +29,7 @@ pub trait GameDataLookup {
         user_id: UserId,
         guild_id: Option<GuildId>,
         database: &'a Pool<Sqlite>,
-        name: &String,
+        name: &str,
     ) -> Result<&'a Pokemon, ParseError>;
 }
 
@@ -42,34 +42,20 @@ impl GameDataLookup for MultiSourceGameData {
     ) -> &GameData {
         let custom_data_id = if let Some(guild_id) = guild_id {
             let guild_id = guild_id.get() as i64;
-            if let Ok(record) =
-                sqlx::query!("SELECT data_source_id FROM guild WHERE id = ?", guild_id)
-                    .fetch_one(database)
-                    .await
-            {
-                if let Some(data_source_id) = record.data_source_id {
-                    data_source_id
-                } else {
-                    guild_id
-                }
-            } else {
-                guild_id
-            }
+            sqlx::query!("SELECT data_source_id FROM guild WHERE id = ?", guild_id)
+                .fetch_one(database)
+                .await
+                .ok()
+                .and_then(|record| record.data_source_id)
+                .unwrap_or(guild_id)
         } else {
             let user_id = user_id.get() as i64;
-            if let Ok(record) =
-                sqlx::query!("SELECT last_data_source_id FROM user WHERE id = ?", user_id)
-                    .fetch_one(database)
-                    .await
-            {
-                if let Some(last_data_source) = record.last_data_source_id {
-                    last_data_source
-                } else {
-                    0
-                }
-            } else {
-                0
-            }
+            sqlx::query!("SELECT last_data_source_id FROM user WHERE id = ?", user_id)
+                .fetch_one(database)
+                .await
+                .ok()
+                .and_then(|record| record.last_data_source_id)
+                .unwrap_or(0)
         };
 
         if let Some(data) = self.custom_data.get(&custom_data_id) {
@@ -98,7 +84,7 @@ impl GameDataLookup for MultiSourceGameData {
         user_id: UserId,
         guild_id: Option<GuildId>,
         database: &'a Pool<Sqlite>,
-        name: &String,
+        name: &str,
     ) -> Result<&'a Pokemon, ParseError> {
         let pokemon = self
             .get(guild_id, user_id, database)

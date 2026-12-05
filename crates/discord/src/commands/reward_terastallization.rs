@@ -1,15 +1,15 @@
 use super::reward_followup::join_names;
 use super::use_terastallization::into_tera_type;
 use crate::action_log::{ActionType, LogActionArguments, log_action};
+use crate::autocompletion::{autocomplete_character_name, autocomplete_pokemon_type};
 use crate::character_post::update_character_post_with_poise_context;
 use crate::choices::PokemonTypeChoice;
+use crate::lookups::{parse_character_names, parse_variadic_args, send_error};
+use crate::pokemon_types::RegularPokemonTypes;
 use backend::character::CharacterRef;
 use backend::character::terastallization::{self, UnlockTerastallizationError};
 use backend::errors::CommandInvocationError;
-use pokerole_discord_bot::{
-    Error, PoiseContext, RegularPokemonTypes, autocomplete_character_name,
-    autocomplete_pokemon_type, parse_character_names, parse_variadic_args, send_error,
-};
+use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Reward players with a Terastallization charge.
 #[allow(clippy::too_many_arguments)]

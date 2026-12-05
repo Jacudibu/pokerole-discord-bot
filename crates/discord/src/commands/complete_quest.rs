@@ -1,10 +1,10 @@
 use super::quest_errors::into_command_error;
+use crate::autocompletion::autocomplete_character_name;
 use crate::character_post::update_character_post_with_poise_context;
+use crate::lookups::{parse_character_names, parse_variadic_args};
 use backend::quest::completion;
 use chrono::Utc;
-use pokerole_discord_bot::{
-    Error, PoiseContext, autocomplete_character_name, parse_character_names, parse_variadic_args,
-};
+use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Use this to increase the quest completion counter.
 #[allow(clippy::too_many_arguments)]

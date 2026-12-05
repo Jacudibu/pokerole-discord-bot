@@ -1,7 +1,7 @@
 //! Command parameter versions of enums from crates which don't depend on poise.
 
+use crate::pokemon_types::RegularPokemonTypes;
 use game_data::enums::Gender;
-use pokerole_discord_bot::RegularPokemonTypes;
 
 /// Command parameter for [Gender].
 #[derive(Debug, Clone, Copy, poise::ChoiceParameter)]

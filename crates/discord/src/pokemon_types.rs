@@ -1,14 +1,10 @@
+//! The types a Pokémon can have, as opposed to those which only exist for Terastallization or moves.
+
 use std::fmt;
 use std::fmt::{Display, Formatter};
-use std::iter::Iterator;
+use strum_macros::EnumString;
 
-use serde::Deserialize;
-use strum_macros::{EnumIter, EnumString};
-
-// Used by the game data, so they live there.
-pub use game_data::enums::Gender;
-
-#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, EnumString, Hash, EnumIter)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString)]
 #[strum(ascii_case_insensitive)]
 pub enum RegularPokemonTypes {
     Normal,

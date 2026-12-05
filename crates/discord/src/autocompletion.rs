@@ -1,9 +1,12 @@
-use crate::shared;
-use crate::shared::PoiseContext;
-use crate::shared::enums::RegularPokemonTypes;
-use crate::shared::game_data_lookup::GameDataLookup;
+//! Suggestions for command parameters.
+
+use crate::game_data_lookup::GameDataLookup;
+use crate::persistence;
+use crate::pokemon_types::RegularPokemonTypes;
+use pokerole_discord_bot::PoiseContext;
 use serenity::all::{AutocompleteChoice, CreateAutocompleteResponse};
 use std::cmp::Ordering;
+
 // TODO: With the new autocomplete having the option to have values that aren't the strings,
 //       we could simplify a lot of the lookup logic by just using the internal ID as value
 
@@ -251,7 +254,7 @@ pub async fn autocomplete_dataset_name<'a>(
 
     filter_and_sort(
         partial,
-        shared::persistence::get_user_data_sources(
+        persistence::get_user_data_sources(
             &data.database,
             &data.game,
             ctx.author().id.get() as i64,
@@ -272,7 +275,7 @@ pub async fn autocomplete_currency_name<'a>(
 
     filter_and_sort(
         partial,
-        shared::persistence::get_all_guild_currency_names(&data.database, guild_id)
+        persistence::get_all_guild_currency_names(&data.database, guild_id)
             .await
             .iter(),
         0,

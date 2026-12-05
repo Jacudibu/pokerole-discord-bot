@@ -5,9 +5,10 @@
 use crate::commands::ability::render_ability_list;
 use crate::commands::learns::learns_reply;
 use crate::emoji::get_any_pokemon_emoji_with_space;
+use crate::game_data_lookup::GameDataLookup;
 use crate::interactions::disable_button::disable_used_button;
 use backend::errors::ParseError;
-use pokerole_discord_bot::{Data, Error, GameDataLookup, split_long_messages};
+use pokerole_discord_bot::{Data, Error, split_long_messages};
 use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, Context, CreateInteractionResponseFollowup,
 };

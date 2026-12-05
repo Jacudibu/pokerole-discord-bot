@@ -1,10 +1,9 @@
 use super::reward_followup::{follow_up_on_experience_reward, into_command_error, join_names};
+use crate::autocompletion::autocomplete_character_name;
+use crate::lookups::{parse_character_names, parse_variadic_args, send_error};
 use backend::character::CharacterRef;
 use backend::character::experience;
-use pokerole_discord_bot::{
-    Error, PoiseContext, autocomplete_character_name, parse_character_names, parse_variadic_args,
-    send_error,
-};
+use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Reward players with experience points.
 #[allow(clippy::too_many_arguments)]
