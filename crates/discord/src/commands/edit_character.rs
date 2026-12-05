@@ -6,195 +6,268 @@ use crate::autocompletion::{
 };
 use crate::character_post::update_character_post_with_poise_context;
 use crate::choices::PokemonTypeChoice;
+use crate::commands::create_character::MAX_CHARACTER_NAME_LENGTH;
 use crate::commands::use_terastallization::into_tera_type;
 use crate::emoji_creation::create_emojis_for_pokemon;
 use crate::game_data_lookup::GameDataLookup;
+use crate::input_validation::validate_user_input;
 use crate::lookups::{ensure_user_exists, find_character, pokemon_from_autocomplete_string};
 use crate::pokemon_types::RegularPokemonTypes;
-use backend::character::editing::{
-    Change, EditError, EditRequest, SpeciesChoice, apply_edit, plan_edit,
-};
+use backend::character::editing::{self, EditError, Stats};
 use backend::errors::CommandInvocationError;
 use game_data::parser::custom_data::PokemonSpeciesId;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
+use pokerole_discord_bot::{CharacterCacheItem, Error, PoiseContext};
 use serenity::all::User;
 
-/// Update character data. All arguments are optional.
-#[allow(clippy::too_many_arguments)]
+/// Update character data.
 #[poise::command(
     slash_command,
     guild_only,
+    subcommands(
+        "name",
+        "species",
+        "stat_override",
+        "remove_stat_override",
+        "shiny",
+        "tera_charges",
+        "owner"
+    ),
+    subcommand_required,
     default_member_permissions = "ADMINISTRATOR"
 )]
-pub async fn edit_character(
+pub async fn edit_character(_: PoiseContext<'_>) -> Result<(), Error> {
+    Ok(())
+}
+
+/// Change a character's name.
+#[poise::command(slash_command)]
+async fn name(
     ctx: PoiseContext<'_>,
     #[description = "Which character?"]
     #[autocomplete = "autocomplete_character_name"]
     character: String,
-    #[description = "Change their name?"] name: Option<String>,
-    #[description = "Change their species?"]
-    #[autocomplete = "autocomplete_pokemon"]
-    species: Option<String>,
-    #[description = "Change from which pokemon their stats should be taken? Useful for unevolved mons at high levels."]
-    #[autocomplete = "autocomplete_pokemon"]
-    species_override_for_stats: Option<String>,
-    #[description = "Change the characters' shiny state."] is_shiny: Option<bool>,
-    #[description = "Change Tera Charges for specific Type. Also set tera_count."]
-    #[autocomplete = "autocomplete_pokemon_type"]
-    tera_type: Option<PokemonTypeChoice>,
-    #[description = "Change Tera Charges for specific Type. Also set tera_type."]
-    #[min = 0_i64]
-    tera_count: Option<i64>,
-    #[description = "Transfer ownership to another player."] new_owner: Option<User>,
+    #[description = "What should their name be?"] new_name: String,
 ) -> Result<(), Error> {
-    let tera_type = tera_type.map(RegularPokemonTypes::from);
-    let tera_charges = match (tera_type, tera_count) {
-        (Some(tera_type), Some(count)) => Some((into_tera_type(tera_type), count)),
-        (Some(_), None) => {
-            return Err(CommandInvocationError::new(
-                "To set tera_type, also set tera_count to the amount of tera charges that type should have.",
-            )
-            .into());
-        }
-        (None, Some(_)) => {
-            return Err(CommandInvocationError::new(
-                "To set tera_count, also set tera_type so I know which type you want to change.",
-            )
-            .into());
-        }
-        (None, None) => None,
-    };
-
-    let guild_id = ctx.guild_id().expect("Command is guild_only").get();
-    let character = find_character(ctx.data(), guild_id, &character).await?;
-
-    let species = match species {
-        Some(name) => Some(pokemon_from_autocomplete_string(&ctx, &name).await?),
-        None => None,
-    };
-    let stat_override = match species_override_for_stats {
-        Some(name) => Some(pokemon_from_autocomplete_string(&ctx, &name).await?),
-        None => None,
-    };
-    let choice = |pokemon: &game_data::pokemon::Pokemon| SpeciesChoice {
-        id: i64::from(pokemon.species_id.0),
-        name: pokemon.name.clone(),
-    };
-    let new_owner_id = new_owner.map(|user| user.id.get() as i64);
-    let request = EditRequest {
-        name,
-        species: species.map(choice),
-        stat_override: stat_override.map(choice),
-        is_shiny,
-        tera_charges,
-        new_owner_id,
-    };
-
+    validate_user_input(&new_name, MAX_CHARACTER_NAME_LENGTH)
+        .map_err(CommandInvocationError::new)?;
+    let character = find(&ctx, &character).await?;
     let database = &ctx.data().database;
-    let plan = plan_edit(database, character.id, request)
+
+    editing::rename(database, character.id, &new_name)
         .await
         .map_err(|e| render_error(&e))?;
-    if let Some(user_id) = new_owner_id {
-        ensure_user_exists(&ctx, user_id, guild_id as i64).await;
-    }
 
+    ctx.data().cache.update_character_names(database).await;
+    finish(&ctx, &character, format!("name to {new_name}")).await
+}
+
+/// Change a character's species. A stat override is kept, without one the stats are reset.
+#[poise::command(slash_command)]
+async fn species(
+    ctx: PoiseContext<'_>,
+    #[description = "Which character?"]
+    #[autocomplete = "autocomplete_character_name"]
+    character: String,
+    #[description = "What should their species be?"]
+    #[autocomplete = "autocomplete_pokemon"]
+    new_species: String,
+) -> Result<(), Error> {
+    let character = find(&ctx, &character).await?;
+    let pokemon = pokemon_from_autocomplete_string(&ctx, &new_species).await?;
     let game_data = ctx.data().game.get_by_context(&ctx).await;
-    if plan.needs_emojis {
-        let pokemon = match species {
-            Some(species) => species,
-            None => game_data
-                .pokemon_by_database_id
-                .get(&PokemonSpeciesId(plan.species_id as u16))
-                .expect("Species IDs in database should always be valid!"),
-        };
-        create_emojis_for_pokemon(&ctx, pokemon, &plan.gender, plan.is_shiny).await;
-    }
+    let database = &ctx.data().database;
 
-    apply_edit(database, game_data, character.id, &plan)
+    let stats = editing::set_species(
+        database,
+        game_data,
+        character.id,
+        i64::from(pokemon.species_id.0),
+    )
+    .await
+    .map_err(|e| render_error(&e))?;
+
+    let appearance = editing::appearance(database, character.id).await?;
+    create_emojis_for_pokemon(&ctx, pokemon, &appearance.gender, appearance.is_shiny).await;
+    let change = format!("species to {}", pokemon.name);
+    finish(&ctx, &character, with_stats(change, stats)).await
+}
+
+/// Take the stats from another species, e.g. for unevolved mons at high levels. Resets the stats.
+#[poise::command(slash_command)]
+async fn stat_override(
+    ctx: PoiseContext<'_>,
+    #[description = "Which character?"]
+    #[autocomplete = "autocomplete_character_name"]
+    character: String,
+    #[description = "From which species should the stats be taken?"]
+    #[autocomplete = "autocomplete_pokemon"]
+    species: String,
+) -> Result<(), Error> {
+    let character = find(&ctx, &character).await?;
+    let pokemon = pokemon_from_autocomplete_string(&ctx, &species).await?;
+    let game_data = ctx.data().game.get_by_context(&ctx).await;
+
+    let stats = editing::set_stat_override(
+        &ctx.data().database,
+        game_data,
+        character.id,
+        i64::from(pokemon.species_id.0),
+    )
+    .await
+    .map_err(|e| render_error(&e))?;
+
+    let change = format!("species stat override to {}", pokemon.name);
+    finish(&ctx, &character, with_stats(change, stats)).await
+}
+
+/// Take the stats from the character's own species again. Resets the stats.
+#[poise::command(slash_command)]
+async fn remove_stat_override(
+    ctx: PoiseContext<'_>,
+    #[description = "Which character?"]
+    #[autocomplete = "autocomplete_character_name"]
+    character: String,
+) -> Result<(), Error> {
+    let character = find(&ctx, &character).await?;
+    let game_data = ctx.data().game.get_by_context(&ctx).await;
+
+    let stats = editing::remove_stat_override(&ctx.data().database, game_data, character.id)
         .await
         .map_err(|e| render_error(&e))?;
 
-    if plan.changes_owner {
-        ctx.data().cache.update_character_names(database).await;
-    }
-    update_character_post_with_poise_context(&ctx, character.id).await;
+    let change = "species stat override to none".to_string();
+    finish(&ctx, &character, with_stats(change, stats)).await
+}
 
-    let changes = render_changes(&plan.changes, tera_type, plan.resets_stats);
+/// Change whether a character is shiny.
+#[poise::command(slash_command)]
+async fn shiny(
+    ctx: PoiseContext<'_>,
+    #[description = "Which character?"]
+    #[autocomplete = "autocomplete_character_name"]
+    character: String,
+    #[description = "Does it glow in the dark?"] is_shiny: bool,
+) -> Result<(), Error> {
+    let character = find(&ctx, &character).await?;
+    let database = &ctx.data().database;
+
+    editing::set_shiny(database, character.id, is_shiny)
+        .await
+        .map_err(|e| render_error(&e))?;
+
+    let appearance = editing::appearance(database, character.id).await?;
+    let game_data = ctx.data().game.get_by_context(&ctx).await;
+    let pokemon = game_data
+        .pokemon_by_database_id
+        .get(&PokemonSpeciesId(appearance.species_id as u16))
+        .expect("Species IDs in database should always be valid!");
+    create_emojis_for_pokemon(&ctx, pokemon, &appearance.gender, appearance.is_shiny).await;
+    finish(&ctx, &character, format!("is_shiny to {is_shiny}")).await
+}
+
+/// Set how many Terastallization charges of a type a character has.
+#[poise::command(slash_command)]
+async fn tera_charges(
+    ctx: PoiseContext<'_>,
+    #[description = "Which character?"]
+    #[autocomplete = "autocomplete_character_name"]
+    character: String,
+    #[description = "Which type?"]
+    #[autocomplete = "autocomplete_pokemon_type"]
+    tera_type: PokemonTypeChoice,
+    #[description = "How many charges?"]
+    #[min = 0_i64]
+    count: i64,
+) -> Result<(), Error> {
+    let tera_type = RegularPokemonTypes::from(tera_type);
+    let character = find(&ctx, &character).await?;
+
+    editing::set_tera_charges(
+        &ctx.data().database,
+        character.id,
+        into_tera_type(tera_type),
+        count,
+    )
+    .await
+    .map_err(|e| render_error(&e))?;
+
+    let change = format!("{tera_type} Terastallization count to {count}");
+    finish(&ctx, &character, change).await
+}
+
+/// Transfer a character to another player.
+#[poise::command(slash_command)]
+async fn owner(
+    ctx: PoiseContext<'_>,
+    #[description = "Which character?"]
+    #[autocomplete = "autocomplete_character_name"]
+    character: String,
+    #[description = "Who should own them?"] new_owner: User,
+) -> Result<(), Error> {
+    let character = find(&ctx, &character).await?;
+    let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
+    let user_id = new_owner.id.get() as i64;
+    ensure_user_exists(&ctx, user_id, guild_id).await;
+    let database = &ctx.data().database;
+
+    editing::set_owner(database, character.id, user_id)
+        .await
+        .map_err(|e| render_error(&e))?;
+
+    ctx.data().cache.update_character_names(database).await;
+    finish(&ctx, &character, format!("owner to <@{user_id}>")).await
+}
+
+async fn find(ctx: &PoiseContext<'_>, character: &str) -> Result<CharacterCacheItem, Error> {
+    let guild_id = ctx.guild_id().expect("Command is guild_only").get();
+    Ok(find_character(ctx.data(), guild_id, character).await?)
+}
+
+/// Updates the post, logs the change and tells the user about it.
+async fn finish(
+    ctx: &PoiseContext<'_>,
+    character: &CharacterCacheItem,
+    change: String,
+) -> Result<(), Error> {
+    update_character_post_with_poise_context(ctx, character.id).await;
     log_action(
         &ActionType::CharacterEdit,
-        LogActionArguments::triggered_by_user(&ctx),
-        format!("Set {}'s {changes}.", character.name),
+        LogActionArguments::triggered_by_user(ctx),
+        format!("Set {}'s {change}.", character.name),
     )
     .await;
-    let _ = ctx
-        .send(
-            CreateReply::default()
-                .content(format!("Updated {}'s {changes}.", character.name))
-                .ephemeral(true),
-        )
-        .await;
+    ctx.send(
+        CreateReply::default()
+            .content(format!("Updated {}'s {change}.", character.name))
+            .ephemeral(true),
+    )
+    .await?;
     Ok(())
 }
 
-/// `tera_type` is the type of a [Change::TeraCharges], which is shown with its emoji.
-fn render_changes(
-    changes: &[Change],
-    tera_type: Option<RegularPokemonTypes>,
-    resets_stats: bool,
-) -> String {
-    let mut parts: Vec<String> = changes
-        .iter()
-        .map(|change| match change {
-            Change::Species(name) => format!("species to {name}"),
-            Change::StatOverride(name) => format!("species stat override to {name}"),
-            Change::StatOverrideRemoved => "removed species stat override".to_string(),
-            Change::Name(name) => format!("name to {name}"),
-            Change::Shiny(is_shiny) => format!("is_shiny to {is_shiny}"),
-            Change::TeraCharges(_, count) => {
-                let tera_type = tera_type.map(|x| x.to_string()).unwrap_or_default();
-                format!("{tera_type} Terastallization count to {count}")
-            }
-            Change::Owner(user_id) => format!("owner to <@{user_id}>"),
-        })
-        .collect();
-    if resets_stats {
-        parts.push("and reset their stats".to_string());
+fn with_stats(change: String, stats: Stats) -> String {
+    match stats {
+        Stats::Kept => change,
+        Stats::Reset => format!("{change}, and reset their stats"),
     }
-    parts.join(", ")
 }
 
 fn render_error(error: &EditError) -> CommandInvocationError {
     match error {
-        EditError::SpeciesAndOverride => CommandInvocationError::new(
-            "\
-You can't (and probably also don't really want to) edit a character's species and its override at the same time:
-- Changing the species will remove any existing overrides.
-- Overrides are meant for situations where you aren't able to change the species due to to other external constraints.",
+        EditError::NoChange => {
+            CommandInvocationError::new("That's already the case, nothing has been changed.")
+        }
+        EditError::NameTaken => CommandInvocationError::new(
+            "This player already has a character with that name on this server.",
         ),
-        EditError::NoChanges => CommandInvocationError::new("No changes requested, aborting."),
         EditError::StatReset(e) => CommandInvocationError::new(format!(
-            "The changes have been saved, but resetting the stats failed: {e}"
+            "The change has been saved, but resetting the stats failed: {e}"
         ))
         .should_be_logged(),
         EditError::Database(e) => CommandInvocationError::new(format!(
             "Something went wrong when editing the character: {e}"
         ))
         .should_be_logged(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn changes_are_listed_with_the_reset_last() {
-        let changes = [Change::Species("Raichu".to_string()), Change::Owner(7)];
-
-        assert_eq!(
-            "species to Raichu, owner to <@7>, and reset their stats",
-            render_changes(&changes, None, true)
-        );
     }
 }

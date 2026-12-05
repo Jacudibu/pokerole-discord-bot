@@ -16,7 +16,7 @@ use poise::CreateReply;
 use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::{CreateMessage, GetMessages, User};
 
-const MAX_CHARACTER_NAME_LENGTH: usize = 30;
+pub(super) const MAX_CHARACTER_NAME_LENGTH: usize = 30;
 /// A channel with more messages than this is probably not meant for a character post.
 const MAX_MESSAGES_IN_CHANNEL: usize = 10;
 
