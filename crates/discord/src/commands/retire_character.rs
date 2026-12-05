@@ -1,11 +1,13 @@
-use crate::commands::autocompletion::autocomplete_character_name;
-use crate::commands::{Error, find_character};
-use crate::shared::action_log::LogActionArguments;
-use crate::shared::{PoiseContext, retire_character};
+//! `/retire_character`
+
+use crate::retirement::retire;
+use backend::character::CharacterRef;
+use pokerole_discord_bot::{
+    Error, LogActionArguments, PoiseContext, autocomplete_character_name, find_character,
+};
 use serenity::all::UserId;
 
 /// Removes a character from this guilds roster.
-#[allow(clippy::too_many_arguments)]
 #[poise::command(
     slash_command,
     guild_only,
@@ -22,17 +24,18 @@ pub async fn retire_character(
 
     let _ = ctx.defer().await;
 
-    let message = retire_character::retire_character_with_id(
+    let message = retire(
         ctx.serenity_context(),
         ctx.data(),
         LogActionArguments::triggered_by_user(&ctx),
-        character.id,
+        &CharacterRef {
+            id: character.id,
+            name: character.name,
+        },
         UserId::new(character.user_id),
-        &character.name,
     )
     .await?;
 
     let _ = ctx.reply(message).await;
-
     Ok(())
 }

@@ -22,6 +22,7 @@ pub mod player_info;
 pub mod poke_move;
 mod quest_errors;
 pub mod remove_quest_participant;
+pub mod retire_character;
 pub mod reward_currency;
 pub mod reward_experience;
 mod reward_followup;

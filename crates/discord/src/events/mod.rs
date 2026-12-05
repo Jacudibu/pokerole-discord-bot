@@ -2,6 +2,7 @@
 
 mod backups;
 pub mod emoji_reaction;
+pub mod member_removal;
 pub mod members;
 mod monthly_reset;
 mod restart_notification;

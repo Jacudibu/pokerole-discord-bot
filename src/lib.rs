@@ -3,7 +3,6 @@
 
 mod commands;
 mod database_mocks;
-mod events;
 mod shared;
 
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
@@ -23,7 +22,6 @@ pub use commands::{
 pub use commands::{
     ensure_guild_exists, find_character, find_wallet, get_all_global_commands, is_user_admin_or_gm,
 };
-pub use events::handle_events;
 pub use game_data::GameData;
 pub use game_data::parser::custom_data::PokemonSpeciesId;
 pub use game_data::parser::multi_source_parser::{DataPaths, parse_data};

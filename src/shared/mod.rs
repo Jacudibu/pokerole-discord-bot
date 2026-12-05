@@ -17,7 +17,6 @@ pub mod game_data_lookup;
 pub mod permissions;
 pub mod persistence;
 pub mod purchases;
-pub mod retire_character;
 pub mod utility;
 
 /// Alias for a [poise::Context] context.

@@ -1,6 +1,4 @@
-//! Entry point for events. Handles the button and other component interactions which have been moved
-//! out of the old code.
-//! Everything not handled here is passed on to the old event handling.
+//! Entry point for events and for button and select menu interactions.
 
 pub mod dataset_select;
 mod disable_button;
@@ -13,7 +11,7 @@ pub mod time_offset;
 pub mod toggle_role;
 
 use crate::error_log::send_error_to_log_channel;
-use crate::events::{self, emoji_reaction, members};
+use crate::events::{self, emoji_reaction, member_removal, members};
 use pokerole_discord_bot::{Data, Error};
 use serenity::all::{FullEvent, Interaction};
 
@@ -23,23 +21,21 @@ pub async fn handle_events(
     event: &FullEvent,
     framework: FrameworkContext<'_>,
 ) -> Result<(), Error> {
+    let ctx = framework.serenity_context;
+    let data = framework.user_data;
     if let FullEvent::InteractionCreate {
         interaction: Interaction::Component(component),
     } = event
     {
         if roll_again::is_roll_again(component) {
-            return roll_again::handle(framework.serenity_context, component).await;
+            return roll_again::handle(ctx, component).await;
         }
         if time_offset::is_time_offset(component) {
-            return time_offset::handle(framework.serenity_context, component, framework.user_data)
-                .await;
+            return time_offset::handle(ctx, component, data).await;
         }
         if toggle_role::is_toggle_role(component) {
-            return toggle_role::handle(framework.serenity_context, component, framework.user_data)
-                .await;
+            return toggle_role::handle(ctx, component, data).await;
         }
-        let ctx = framework.serenity_context;
-        let data = framework.user_data;
         if metronome::is_metronome(component) {
             return metronome::handle(ctx, component, data).await;
         }
@@ -52,18 +48,11 @@ pub async fn handle_events(
         if stat_editor::is_stat_editor(component) {
             return stat_editor::handle(framework, component).await;
         }
+        if quest::is_quest_button(component) {
+            return quest::handle(ctx, component, data).await;
+        }
     }
 
-    if let FullEvent::InteractionCreate {
-        interaction: Interaction::Component(component),
-    } = event
-        && quest::is_quest_button(component)
-    {
-        return quest::handle(framework.serenity_context, component, framework.user_data).await;
-    }
-
-    let ctx = framework.serenity_context;
-    let data = framework.user_data;
     match event {
         FullEvent::Ready { .. } => events::on_ready(ctx, data).await,
         FullEvent::ReactionAdd { add_reaction } => {
@@ -88,8 +77,11 @@ pub async fn handle_events(
             )
             .await;
         }
+        FullEvent::GuildMemberRemoval { guild_id, user, .. } => {
+            return member_removal::handle_removal(ctx, data, *guild_id, user).await;
+        }
         _ => {}
     }
 
-    pokerole_discord_bot::handle_events(event, framework).await
+    Ok(())
 }

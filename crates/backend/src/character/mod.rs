@@ -3,6 +3,7 @@ pub mod gm_experience;
 pub mod level;
 pub mod new_player_help;
 pub mod player_info;
+pub mod retirement;
 pub mod spar;
 pub mod stat_editing;
 pub mod stats;
