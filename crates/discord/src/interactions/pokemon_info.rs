@@ -2,6 +2,7 @@
 //!
 //! The custom ids (`moves_pikachu`) must stay stable, as old messages keep their buttons.
 
+use crate::commands::ability::render_ability_list;
 use crate::commands::learns::learns_reply;
 use crate::interactions::disable_button::disable_used_button;
 use backend::errors::ParseError;
@@ -90,12 +91,12 @@ pub async fn handle(
                 .type_efficiency
                 .get_type_resistances_string(pokemon, emoji().await),
         ],
-        PokemonButton::Abilities => vec![
-            pokemon
-                .abilities
-                .build_ability_string(&emoji().await, &pokemon.name, &game_data.abilities)
-                .into(),
-        ],
+        PokemonButton::Abilities => vec![render_ability_list(
+            &pokemon.abilities,
+            &emoji().await,
+            &pokemon.name,
+            &game_data.abilities,
+        )],
     };
 
     for reply in replies {

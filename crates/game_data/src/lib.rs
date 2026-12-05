@@ -21,7 +21,7 @@ pub mod errors;
 
 pub mod coc_boon;
 pub mod parser;
-mod pokemon_abilities;
+pub mod pokemon_abilities;
 pub mod pokemon_types;
 pub mod type_efficiency;
 

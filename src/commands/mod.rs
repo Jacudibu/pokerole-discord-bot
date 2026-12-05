@@ -14,7 +14,6 @@ use serenity::model::id::{GuildId, UserId};
 
 pub(crate) mod autocompletion;
 
-mod ability;
 mod create_emojis;
 mod encounter;
 mod item;
@@ -35,7 +34,6 @@ pub use character_commands::announce_level_up;
 pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
         edit_guild::edit_guild(),
-        ability::ability(),
         item::item(),
         status::status(),
         edit_rules::edit_rules(),

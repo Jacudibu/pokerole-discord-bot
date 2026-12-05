@@ -1,6 +1,7 @@
 /// Applies wherever a command validates a wallet name.
 const MAX_WALLET_NAME_LENGTH: usize = 30;
 
+pub mod ability;
 pub mod about;
 pub mod add_quest_participant;
 pub mod add_wallet_owner;
