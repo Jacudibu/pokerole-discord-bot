@@ -4,9 +4,9 @@ use crate::autocompletion::{
 };
 use crate::character_post::update_character_post_with_poise_context;
 use crate::lookups::find_character;
+use crate::{Error, PoiseContext};
 use backend::errors::ValidationError;
 use backend::money::give::{self, Gift, GiveError, GiveRequest};
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Transfer any currency between characters.
 #[poise::command(slash_command, guild_only)]

@@ -2,9 +2,9 @@
 
 use crate::autocompletion::autocomplete_coc_boon;
 use crate::game_data_lookup::GameDataLookup;
+use crate::{Error, PoiseContext};
 use game_data::coc_boon::CocBoon;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Display a Boon
 #[poise::command(slash_command)]

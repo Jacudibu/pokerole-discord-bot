@@ -1,7 +1,7 @@
 use crate::autocompletion::autocomplete_pokemon;
 use crate::emoji::get_any_pokemon_emoji_with_space;
 use crate::lookups::pokemon_from_autocomplete_string;
-use pokerole_discord_bot::{Error, PoiseContext};
+use crate::{Error, PoiseContext};
 
 /// Display a type efficiency table for a specific Pokémon.
 #[poise::command(slash_command)]

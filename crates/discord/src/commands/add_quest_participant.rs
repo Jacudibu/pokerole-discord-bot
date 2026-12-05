@@ -2,9 +2,9 @@ use super::quest_errors::into_command_error;
 use crate::autocompletion::autocomplete_character_name;
 use crate::lookups::{parse_character_names, parse_variadic_args};
 use crate::quest_post::update_quest_message;
+use crate::{Error, PoiseContext};
 use backend::quest::participants;
 use chrono::Utc;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Manually add a character to the quest, skipping any waiting queue.
 #[allow(clippy::too_many_arguments)]

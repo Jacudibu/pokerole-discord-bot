@@ -1,5 +1,5 @@
+use crate::{Error, PoiseContext};
 use backend::rolls::targets;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Get randomized targets from a comma separated list of targets.
 #[poise::command(slash_command)]

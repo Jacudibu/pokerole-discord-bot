@@ -5,9 +5,9 @@ use crate::autocompletion::{
 };
 use crate::character_post::update_character_post_with_poise_context;
 use crate::lookups::{find_character, find_wallet};
+use crate::{Error, PoiseContext};
 use backend::errors::ValidationError;
 use backend::money::wallet::{self, PayError, PayRequest, Payment};
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Pay money to a wallet.
 #[poise::command(slash_command, guild_only)]

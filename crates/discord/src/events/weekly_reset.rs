@@ -1,11 +1,11 @@
 //! Resets the weekly limits every Monday and tells the servers about it.
 
+use crate::data::Data;
 use crate::error_log::send_error_to_log_channel;
 use backend::character::spar::reset_weekly_spar_counts;
 use backend::guild::action_log_channel_ids;
 use backend::schedule::next_weekly_reset;
 use chrono::Utc;
-use pokerole_discord_bot::Data;
 use serenity::all::Context;
 use sqlx::{Pool, Sqlite};
 use std::sync::atomic::Ordering;

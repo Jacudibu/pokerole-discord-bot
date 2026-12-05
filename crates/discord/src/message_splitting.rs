@@ -1,4 +1,4 @@
-use crate::shared::constants;
+use crate::constants;
 
 const MIN_SIZE: usize = 500;
 
@@ -32,20 +32,20 @@ fn find_best_split_pos(message: &str, max_length: usize) -> usize {
     // The limit may fall inside a multi byte character, which can't be split.
     let max_length = message.floor_char_boundary(max_length);
     let split = &message[..max_length];
-    if let Some(index) = split.rfind("\n# ") {
-        if index > MIN_SIZE {
-            return index;
-        }
+    if let Some(index) = split.rfind("\n# ")
+        && index > MIN_SIZE
+    {
+        return index;
     }
-    if let Some(index) = split.rfind("\n## ") {
-        if index > MIN_SIZE {
-            return index;
-        }
+    if let Some(index) = split.rfind("\n## ")
+        && index > MIN_SIZE
+    {
+        return index;
     }
-    if let Some(index) = split.rfind("\n### ") {
-        if index > MIN_SIZE {
-            return index;
-        }
+    if let Some(index) = split.rfind("\n### ")
+        && index > MIN_SIZE
+    {
+        return index;
     }
     if let Some(index) = split.rfind("\n**") {
         return index;

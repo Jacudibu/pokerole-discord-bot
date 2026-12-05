@@ -1,6 +1,6 @@
 //! Reacting with a cross mark deletes a reply of the bot, if you ran the command behind it.
 
-use pokerole_discord_bot::Error;
+use crate::Error;
 use serenity::all::{Context, MessageInteractionMetadata, Reaction, ReactionType};
 
 const CROSS_MARK: &str = "❌";

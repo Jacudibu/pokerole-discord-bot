@@ -2,12 +2,13 @@
 //!
 //! The custom id and values must stay stable, as old messages keep their menus.
 
+use crate::Error;
 use crate::commands::stats::build_stats_response;
+use crate::data::Data;
 use crate::persistence::{get_user_active_data_source_id, get_user_data_sources};
 use backend::data_source::select_data_source;
 use backend::errors::ParseError;
 use game_data::MultiSourceGameData;
-use pokerole_discord_bot::{Data, Error};
 use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
     CreateInteractionResponse, CreateInteractionResponseMessage, CreateSelectMenu,

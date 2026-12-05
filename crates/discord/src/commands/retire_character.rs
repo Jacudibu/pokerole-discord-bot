@@ -4,8 +4,8 @@ use crate::action_log::LogActionArguments;
 use crate::autocompletion::autocomplete_character_name;
 use crate::lookups::find_character;
 use crate::retirement::retire;
+use crate::{Error, PoiseContext};
 use backend::character::CharacterRef;
-use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::UserId;
 
 /// Removes a character from this guilds roster.

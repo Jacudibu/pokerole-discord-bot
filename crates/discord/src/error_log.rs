@@ -1,7 +1,8 @@
 //! The bot's own error log channel, and which errors get logged.
 
+use crate::Error;
+use crate::constants::ERROR_LOG_CHANNEL;
 use backend::errors::CommandInvocationError;
-use pokerole_discord_bot::{ERROR_LOG_CHANNEL, Error};
 use serenity::all::{Context, CreateMessage};
 
 pub async fn send_error_to_log_channel(ctx: &Context, message: impl Into<String>) {

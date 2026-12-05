@@ -2,9 +2,9 @@
 
 use crate::autocompletion::autocomplete_nature;
 use crate::game_data_lookup::GameDataLookup;
+use crate::{Error, PoiseContext};
 use game_data::nature::Nature;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Display an Ability
 #[poise::command(slash_command)]

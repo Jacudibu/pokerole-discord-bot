@@ -9,7 +9,7 @@ mod restart_notification;
 mod status_message;
 pub mod weekly_reset;
 
-use pokerole_discord_bot::Data;
+use crate::data::Data;
 use serenity::all::{ChannelId, Context, CreateMessage};
 
 /// Starts the jobs and rebuilds the name cache. `Ready` can be received more than once, so each of them must only start once.

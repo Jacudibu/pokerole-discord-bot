@@ -1,7 +1,7 @@
 //! Rotates the status message of the bot.
 
+use crate::data::Data;
 use backend::guild::{active_character_count, guild_count};
-use pokerole_discord_bot::Data;
 use serenity::all::{ActivityData, Context, OnlineStatus};
 use sqlx::{Pool, Sqlite};
 use std::sync::atomic::Ordering;

@@ -1,10 +1,11 @@
 use crate::commands::roll_rendering::{
     append_crit_stat_if_changed, pick_random, render_inline, reply_instant_miss,
 };
+use crate::message_splitting::split_long_messages;
+use crate::{Error, PoiseContext};
 use backend::rolls::attack::NotEnoughAccuracyDice;
 use backend::rolls::dice::DEFAULT_CRIT_DIE_COUNT;
 use backend::rolls::successive_action::{self, Action, ActionKind, ActionRequest};
-use pokerole_discord_bot::{Error, PoiseContext, split_long_messages};
 
 /// The choices offered by Discord for [ActionKind].
 #[derive(Clone, Copy, poise::ChoiceParameter)]

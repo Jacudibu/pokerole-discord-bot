@@ -1,7 +1,7 @@
 //! Reporting errors to the bot's own error log channel.
 
+use crate::constants::ERROR_LOG_CHANNEL;
 use log::error;
-use pokerole_discord_bot::ERROR_LOG_CHANNEL;
 use serenity::all::{
     ChannelId, Context, CreateActionRow, CreateMessage, EditMessage, EditThread, HttpError, Message,
 };

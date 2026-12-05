@@ -2,10 +2,15 @@ mod action_log;
 mod action_log_message;
 mod autocompletion;
 mod button_building;
+mod cache;
 mod character_post;
 mod character_stats;
 mod choices;
 mod commands;
+mod constants;
+mod data;
+#[cfg(test)]
+mod database_mocks;
 mod dice_rolls;
 mod emoji;
 mod emoji_creation;
@@ -17,6 +22,7 @@ mod input_validation;
 mod interactions;
 mod level_up;
 mod lookups;
+mod message_splitting;
 mod persistence;
 mod pokemon_types;
 mod purchase_flow;
@@ -37,6 +43,8 @@ use commands::{
     successive_action_roll, timestamp, unlock_hidden_ability, unretire_character, upgrade_backpack,
     use_gm_experience, use_terastallization, wallet_info, weather, withdraw,
 };
+use constants::COC_SERVER_ID;
+use data::Data;
 use env_logger::Builder;
 use error_log::should_be_logged;
 use game_data::parser::multi_source_parser::DataPaths;
@@ -44,11 +52,15 @@ use game_data::parser::multi_source_parser::parse_data;
 use log::LevelFilter;
 use poise::builtins::on_error;
 use poise::{Command, CreateReply, FrameworkError, serenity_prelude as serenity};
-use pokerole_discord_bot::{COC_SERVER_ID, Data, Error};
 use serenity::all::GuildId;
 use sqlx::{Pool, Sqlite};
 use std::str::FromStr;
 use std::sync::Arc;
+
+pub type Error = Box<dyn std::error::Error + Send + Sync>;
+
+/// Alias for a [poise::Context] context.
+pub type PoiseContext<'a> = poise::Context<'a, Data, Error>;
 
 #[tokio::main]
 async fn main() {
@@ -262,7 +274,6 @@ fn init_logging() {
     Builder::new()
         .format_module_path(true)
         .filter(None, LevelFilter::Warn)
-        // Covers both this binary and the library of the same name.
         .filter_module("pokerole_discord_bot", LevelFilter::max())
         .filter_module("backend", LevelFilter::max())
         .filter_module("game_data", LevelFilter::max())
@@ -271,8 +282,8 @@ fn init_logging() {
 
 #[cfg(test)]
 mod permission_tests {
+    use crate::{Error, data::Data};
     use poise::Command;
-    use pokerole_discord_bot::{Data, Error};
 
     /// Discord only enforces `default_member_permissions` for slash commands,
     /// so a restricted command must never be invokable as a prefix command.

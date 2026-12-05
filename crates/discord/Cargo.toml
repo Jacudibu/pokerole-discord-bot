@@ -10,7 +10,6 @@ path = "src/main.rs"
 
 [dependencies]
 backend = { path = "../backend" }
-pokerole-discord-bot = { path = "../.." }
 chrono = { workspace = true }
 game_data = { path = "../game_data" }
 image = "0.25.10"
@@ -23,4 +22,4 @@ serenity = { workspace = true }
 sqlx = { workspace = true }
 strum = "0.28.0"
 strum_macros = "0.28.0"
-tokio = { workspace = true, features = ["fs", "macros", "time"] }
+tokio = { workspace = true, features = ["fs", "macros", "sync", "time"] }

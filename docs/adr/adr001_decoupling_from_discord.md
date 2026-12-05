@@ -39,24 +39,18 @@ Rules:
 The boundary is a crate boundary, so the compiler enforces it. The layout was set up right after the proof of concept.
 
 ```
-crates/discord   binary: main.rs and migrated commands
-  ├── existing code (library in `src/`, current package name)
-  │     └── crates/backend   (once it needs something from there)
+crates/discord   binary: everything which talks to Discord
   └── crates/backend         game and server logic, persistence; no serenity or poise
 ```
 
 - The crates are named `backend` and `discord`, without a `pokerole-` prefix. Both set `publish = false`.
-- Code moves into them only once it is cleaned up. Anything moved into `backend` must bring clean dependencies with it.
-- The existing code becomes a library below `discord`, which can then use its shared helpers and `Data` (poise needs one `Data` type for all commands). The existing code never depends on `discord`.
-- Shared helpers move to `discord` once nothing left in the existing code needs them. The existing library disappears when it is empty.
+- Code moved into them only once it was cleaned up. Until everything had moved (2026-12-05), the old code stayed as a third crate in the workspace root, below `discord`.
 
 Things to keep in mind:
 
-- `main.rs` in `discord` assembles the command list from old and migrated commands. The `restricted_commands_are_slash_only` test runs against that combined list.
-- `src/lib.rs` re-exports exactly what `discord` uses from the existing code.
-- The binary is named `pokerole-discord-bot`, so it shares its crate name with the library. The log filter for `pokerole_discord_bot` covers both; `backend` has its own entry.
-- `#[sqlx::test]` in `backend` needs `migrations = "../../migrations"`.
-- New crates must be added to `default-members` as well as `members`.
+- The binary is named `pokerole-discord-bot`, so the log filter is for `pokerole_discord_bot`; `backend` has its own entry.
+- `#[sqlx::test]` needs `migrations = "../../migrations"`.
+- New crates must be added to `members` in the workspace root.
 
 ## Alternatives considered
 
@@ -69,8 +63,7 @@ Things to keep in mind:
 - Business logic can be tested without a Discord connection, and without game data where it does not need it.
 - Button, event and command handlers can share behaviour.
 - Each use case needs some extra code for its inputs, result, errors and rendering.
-- Old and new styles will coexist during the migration.
-- After the split, there is temporarily a third crate holding the existing code.
+- Old and new styles coexisted during the migration.
 - Command registration, Discord permissions and components still need an occasional manual check on a test server.
 
 ## Migration
@@ -78,7 +71,7 @@ Things to keep in mind:
 1. Stop the existing database tests from loading game data.
 2. Move money and character flows first.
 3. Add a small game data fixture, ideally together with the parser rewrite.
-4. Move the rest when it is touched.
+4. ~~Move the rest when it is touched.~~ Done, the old crate is gone.
 5. ~~Split into the `backend` and `discord` crates.~~ Done early, together with the proof of concept.
 
 ## Proof of concept

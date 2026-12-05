@@ -1,4 +1,4 @@
-use pokerole_discord_bot::{Error, PoiseContext};
+use crate::{Error, PoiseContext};
 
 /// Blah blah blah
 #[poise::command(slash_command)]

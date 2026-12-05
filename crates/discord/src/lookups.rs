@@ -1,11 +1,13 @@
 //! Turning user input into what it refers to, and making sure referenced records exist.
 
+use crate::cache::{CharacterCacheItem, WalletCacheItem};
+use crate::data::Data;
 use crate::game_data_lookup::GameDataLookup;
 use crate::persistence;
+use crate::{Error, PoiseContext};
 use backend::errors::ParseError;
 use game_data::pokemon::Pokemon;
 use poise::CreateReply;
-use pokerole_discord_bot::{CharacterCacheItem, Data, Error, PoiseContext, WalletCacheItem};
 use serenity::model::guild::Member;
 use serenity::model::id::{GuildId, UserId};
 use std::borrow::Cow;
@@ -153,7 +155,6 @@ pub async fn parse_user_input_to_wallet(
             .map(|x| WalletCacheItem {
                 id: x.id,
                 name: x.name.clone(),
-                guild_id: guild_id as u64,
             })
             .collect();
 

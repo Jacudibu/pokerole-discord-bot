@@ -45,7 +45,6 @@ impl CharacterCacheItem {
 pub struct WalletCacheItem {
     pub id: i64,
     pub name: String,
-    pub guild_id: u64,
 }
 
 #[derive(Default)]
@@ -118,10 +117,6 @@ impl Cache {
         self.character_cache.lock().await
     }
 
-    pub async fn get_character(&self, id: i64) -> Option<CharacterCacheItem> {
-        self.character_cache.lock().await.get(&id).cloned()
-    }
-
     async fn rebuild_guild_cache(
         guild_cache: &mut HashMap<GuildId, GuildCacheItem>,
         context: &serenity::all::Context,
@@ -188,14 +183,14 @@ mod tests {
     use serenity::all::{GuildId, UserId};
     use sqlx::{Pool, Sqlite};
 
-    #[sqlx::test]
+    #[sqlx::test(migrations = "../../migrations")]
     async fn user_name_can_be_added_for_an_uncached_guild(db: Pool<Sqlite>) -> Result<(), Error> {
-        let data = database_mocks::create_mock::data(db).await;
+        let data = database_mocks::data(db).await;
         let (guild_id, user_id, character_id) = (100, 200, 300);
-        database_mocks::create_mock::guild(&data.database, guild_id).await;
-        database_mocks::create_mock::user(&data.database, user_id).await;
+        database_mocks::guild(&data.database, guild_id).await;
+        database_mocks::user(&data.database, user_id).await;
         let name = String::from("Test Character");
-        database_mocks::create_mock::character(&data, guild_id, user_id, character_id, &name).await;
+        database_mocks::character(&data, guild_id, user_id, character_id, &name).await;
 
         data.cache
             .update_or_add_user_name(
@@ -206,7 +201,8 @@ mod tests {
             )
             .await;
 
-        let character = data.cache.get_character(character_id).await.unwrap();
+        let characters = data.cache.get_characters().await;
+        let character = &characters[&character_id];
         assert_eq!(
             "Test Character (@Nickname)",
             character.get_autocomplete_name()

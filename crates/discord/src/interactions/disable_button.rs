@@ -1,6 +1,6 @@
 //! Disables a button after it has been used, keeping the other components of the message.
 
-use pokerole_discord_bot::Error;
+use crate::Error;
 use serenity::all::{
     ActionRow, ActionRowComponent, Button, ButtonKind, ComponentInteraction, ComponentType,
     Context, CreateActionRow, CreateButton, CreateInteractionResponse,

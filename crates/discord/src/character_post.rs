@@ -1,6 +1,8 @@
 //! The character post: the message which shows a character's sheet and is updated on changes.
 
+use crate::PoiseContext;
 use crate::character_stats::GenericCharacterStats;
+use crate::data::Data;
 use crate::game_data_lookup::GameDataLookup;
 use crate::pokemon_types::RegularPokemonTypes;
 use crate::{emoji, error_handling};
@@ -12,7 +14,6 @@ use game_data::GameData;
 use game_data::enums::{Gender, MysteryDungeonRank};
 use game_data::parser::custom_data::PokemonSpeciesId;
 use game_data::pokemon::Pokemon;
-use pokerole_discord_bot::{Data, PoiseContext};
 use serenity::all::{
     ButtonStyle, ChannelId, Context, CreateActionRow, CreateButton, EditMessage, GuildId,
     MessageId, UserId,

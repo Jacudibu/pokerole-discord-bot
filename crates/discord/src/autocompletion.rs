@@ -1,9 +1,9 @@
 //! Suggestions for command parameters.
 
+use crate::PoiseContext;
 use crate::game_data_lookup::GameDataLookup;
 use crate::persistence;
 use crate::pokemon_types::RegularPokemonTypes;
-use pokerole_discord_bot::PoiseContext;
 use serenity::all::{AutocompleteChoice, CreateAutocompleteResponse};
 use std::cmp::Ordering;
 

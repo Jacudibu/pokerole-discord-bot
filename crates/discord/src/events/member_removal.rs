@@ -1,10 +1,11 @@
 //! Retires the characters of members who leave, and tells some servers about it.
 
+use crate::Error;
 use crate::action_log::LogActionArguments;
+use crate::data::Data;
 use crate::retirement::retire;
 use backend::character::CharacterRef;
 use backend::character::retirement::characters_of_user;
-use pokerole_discord_bot::{Data, Error};
 use serenity::all::{ChannelId, Context, CreateAllowedMentions, CreateMessage, GuildId, User};
 
 const EXPLORERS_OF_THE_SEA: u64 = 1113123066059436093;

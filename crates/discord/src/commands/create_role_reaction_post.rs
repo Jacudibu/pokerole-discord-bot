@@ -3,8 +3,8 @@
 use crate::button_building::create_button;
 use crate::interactions::toggle_role;
 use crate::role_permissions::does_role_have_dangerous_permissions;
+use crate::{Error, PoiseContext};
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::{CreateActionRow, CreateButton, CreateMessage, Role};
 
 /// Create a post that allows users to assign non-administrative roles to themselves.

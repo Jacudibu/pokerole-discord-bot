@@ -4,6 +4,7 @@ use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::autocompletion::{
     autocomplete_character_name, autocomplete_pokemon, autocomplete_pokemon_type,
 };
+use crate::cache::CharacterCacheItem;
 use crate::character_post::update_character_post_with_poise_context;
 use crate::choices::PokemonTypeChoice;
 use crate::commands::create_character::MAX_CHARACTER_NAME_LENGTH;
@@ -13,11 +14,11 @@ use crate::game_data_lookup::GameDataLookup;
 use crate::input_validation::validate_user_input;
 use crate::lookups::{ensure_user_exists, find_character, pokemon_from_autocomplete_string};
 use crate::pokemon_types::RegularPokemonTypes;
+use crate::{Error, PoiseContext};
 use backend::character::editing::{self, EditError, Stats};
 use backend::errors::CommandInvocationError;
 use game_data::parser::custom_data::PokemonSpeciesId;
 use poise::CreateReply;
-use pokerole_discord_bot::{CharacterCacheItem, Error, PoiseContext};
 use serenity::all::User;
 
 /// Update character data.

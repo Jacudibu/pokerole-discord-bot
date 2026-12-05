@@ -2,9 +2,9 @@
 
 use crate::autocompletion::autocomplete_status_effect;
 use crate::game_data_lookup::GameDataLookup;
+use crate::{Error, PoiseContext};
 use game_data::status_effect::StatusEffect;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Display status effects
 #[poise::command(slash_command)]

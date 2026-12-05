@@ -1,10 +1,10 @@
 //! Uploads a backup of the database to a channel on startup and twice a day.
 
+use crate::data::Data;
 use crate::error_log::send_error_to_log_channel;
 use backend::backup;
 use backend::schedule::next_backup;
 use chrono::Utc;
-use pokerole_discord_bot::Data;
 use serenity::all::{ChannelId, Context, CreateAttachment, CreateMessage};
 use sqlx::{Pool, Sqlite};
 use std::path::{Path, PathBuf};

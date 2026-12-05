@@ -1,5 +1,5 @@
+use crate::{Error, PoiseContext};
 use backend::rolls::hp_thresholds::hp_thresholds;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Use this to calculate your die count for reversal and other HP based moves
 #[poise::command(slash_command)]

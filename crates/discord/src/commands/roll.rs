@@ -1,9 +1,9 @@
 use crate::dice_rolls::render_roll;
 use crate::interactions::roll_again;
+use crate::{Error, PoiseContext};
 use backend::errors::ValidationError;
 use backend::rolls::dice::{self, DEFAULT_CRIT_DIE_COUNT, DiceQuery};
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::CreateActionRow;
 
 /// Roll dice using a "1d6+4" style text query.

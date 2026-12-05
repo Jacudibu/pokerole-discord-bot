@@ -1,8 +1,9 @@
 //! Gives new members the default role and keeps the cached names up to date.
 
+use crate::Error;
 use crate::action_log_message::send_to_action_log;
+use crate::data::Data;
 use backend::guild::default_member_role_id;
-use pokerole_discord_bot::{Data, Error};
 use serenity::all::{Context, Member, RoleId};
 
 pub async fn handle_addition(ctx: &Context, data: &Data, member: &Member) -> Result<(), Error> {

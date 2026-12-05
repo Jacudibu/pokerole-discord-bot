@@ -1,8 +1,8 @@
 //! The "Pin or Unpin" message context menu entry.
 
+use crate::{Error, PoiseContext};
 use backend::errors::CommandInvocationError;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::Message;
 
 /// Pin or Unpin a message

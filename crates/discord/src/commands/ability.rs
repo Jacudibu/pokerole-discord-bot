@@ -2,10 +2,10 @@
 
 use crate::autocompletion::autocomplete_ability;
 use crate::game_data_lookup::GameDataLookup;
+use crate::{Error, PoiseContext};
 use game_data::ability::Ability;
 use game_data::pokemon_abilities::PokemonAbilities;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 use std::collections::HashMap;
 
 /// Display an Ability

@@ -2,10 +2,11 @@
 //!
 //! The custom id format (`toggle-role_123`) must stay stable for old posts to keep working.
 
+use crate::Error;
 use crate::action_log_message::send_to_action_log;
+use crate::data::Data;
 use crate::role_permissions::does_role_have_dangerous_permissions;
 use backend::errors::CommandInvocationError;
-use pokerole_discord_bot::{Data, Error};
 use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, Context, CreateInteractionResponse,
     CreateInteractionResponseMessage, RoleId,

@@ -6,9 +6,9 @@ use crate::emoji::get_any_pokemon_emoji_with_space;
 use crate::game_data_lookup::GameDataLookup;
 use crate::interactions::dataset_select::dataset_selector;
 use crate::interactions::pokemon_info::{PokemonButton, custom_id};
+use crate::{Error, PoiseContext};
 use game_data::MultiSourceGameData;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::{Context, CreateActionRow, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 

@@ -2,10 +2,10 @@
 
 use crate::autocompletion::autocomplete_character_name;
 use crate::lookups::find_character;
+use crate::{Error, PoiseContext};
 use backend::character::post::post_channel_id;
 use backend::errors::CommandInvocationError;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Pulls up a link to a character sheet
 #[poise::command(slash_command, guild_only)]

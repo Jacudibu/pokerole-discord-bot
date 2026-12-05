@@ -1,8 +1,8 @@
 //! `/metronome`
 
 use crate::game_data_lookup::GameDataLookup;
+use crate::{Error, PoiseContext};
 use game_data::GameData;
-use pokerole_discord_bot::{Error, PoiseContext};
 use rand::prelude::IteratorRandom;
 
 /// Use the most randomest of moves!

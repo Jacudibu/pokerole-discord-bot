@@ -2,13 +2,15 @@
 //!
 //! The custom ids (`moves_pikachu`) must stay stable, as old messages keep their buttons.
 
+use crate::Error;
 use crate::commands::ability::render_ability_list;
 use crate::commands::learns::learns_reply;
+use crate::data::Data;
 use crate::emoji::get_any_pokemon_emoji_with_space;
 use crate::game_data_lookup::GameDataLookup;
 use crate::interactions::disable_button::disable_used_button;
+use crate::message_splitting::split_long_messages;
 use backend::errors::ParseError;
-use pokerole_discord_bot::{Data, Error, split_long_messages};
 use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, Context, CreateInteractionResponseFollowup,
 };

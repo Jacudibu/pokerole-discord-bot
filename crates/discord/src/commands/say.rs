@@ -1,6 +1,6 @@
-use pokerole_discord_bot::{
-    DISCORD_MESSAGE_LENGTH_LIMIT, Error, PoiseContext, split_long_messages_with_custom_max_length,
-};
+use crate::constants::DISCORD_MESSAGE_LENGTH_LIMIT;
+use crate::message_splitting::split_long_messages_with_custom_max_length;
+use crate::{Error, PoiseContext};
 
 /// Make the k4rpOS say something.
 #[poise::command(slash_command, default_member_permissions = "ADMINISTRATOR")]

@@ -1,6 +1,6 @@
 use crate::error_log::send_error_to_log_channel;
 use crate::events::weekly_reset;
-use pokerole_discord_bot::{Error, PoiseContext};
+use crate::{Error, PoiseContext};
 
 #[derive(PartialEq, Eq, Copy, Clone, Debug, poise::ChoiceParameter)]
 enum InterventionTask {

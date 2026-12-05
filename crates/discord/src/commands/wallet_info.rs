@@ -1,9 +1,9 @@
 use super::wallet_post::render_wallet;
 use crate::autocompletion::autocomplete_wallet_name;
 use crate::lookups::find_wallet;
+use crate::{Error, PoiseContext};
 use backend::errors::ParseError;
 use backend::money::wallet_overview::{self, WalletOverviewError};
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Have a look into a wallet.
 #[poise::command(slash_command, guild_only)]

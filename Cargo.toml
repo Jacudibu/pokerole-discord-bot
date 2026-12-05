@@ -1,7 +1,6 @@
 [workspace]
+resolver = "3"
 members = ["crates/backend", "crates/discord", "crates/game_data"]
-# So that `cargo test` covers everything and `cargo run` finds the bot.
-default-members = [".", "crates/backend", "crates/discord", "crates/game_data"]
 
 [workspace.dependencies]
 chrono = "0.4.45"
@@ -12,27 +11,3 @@ log = "0.4.35"
 env_logger = "0.11.12"
 rand = { version = "0.10.4", features = ["alloc"] }
 sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-rustls", "sqlite", "chrono"] }
-
-# The code which has not been moved into `backend` or `discord` yet.
-# See docs/adr/adr001_decoupling_from_discord.md
-[package]
-name = "pokerole-discord-bot"
-version = "0.1.0"
-edition = "2024"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
-
-[dependencies]
-backend = { path = "crates/backend" }
-game_data = { path = "crates/game_data" }
-serenity = { workspace = true }
-poise = { workspace = true }
-tokio = { workspace = true }
-serde_with = "3.25.0"
-futures = { version = "0.3.34", default-features = false }
-log = { workspace = true }
-env_logger = { workspace = true }
-rand = { workspace = true }
-chrono = { workspace = true }
-sqlx = { workspace = true }
-more-asserts = "0.3.1"

@@ -1,8 +1,8 @@
 use super::reward_currency::execute_reward;
 use crate::autocompletion::autocomplete_character_name;
 use crate::lookups::parse_variadic_args;
+use crate::{Error, PoiseContext};
 use backend::money::reward::CurrencySelection;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Reward players with the default currency of this server.
 #[allow(clippy::too_many_arguments)]

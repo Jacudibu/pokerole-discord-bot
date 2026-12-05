@@ -2,11 +2,12 @@ use crate::commands::roll_rendering::{
     append_crit_stat_if_changed, pick_random, render_inline, render_status_effects,
     reply_instant_miss,
 };
+use crate::message_splitting::split_long_messages;
+use crate::{Error, PoiseContext};
 use backend::rolls::area_attack::{self, AreaAttack};
 use backend::rolls::attack::{AttackRequest, NotEnoughAccuracyDice};
 use backend::rolls::dice::DEFAULT_CRIT_DIE_COUNT;
 use backend::rolls::targets::split_csv;
-use pokerole_discord_bot::{Error, PoiseContext, split_long_messages};
 
 /// Roll multiple dice to quickly get the results for area attacks.
 #[poise::command(slash_command)]

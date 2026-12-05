@@ -1,6 +1,7 @@
 //! Tells the status channel that the bot restarted, and whether the game data has issues.
 
-use pokerole_discord_bot::{Data, split_long_messages};
+use crate::data::Data;
+use crate::message_splitting::split_long_messages;
 use serenity::all::{ChannelId, Context, CreateMessage};
 
 /// Sends the notification in the background.

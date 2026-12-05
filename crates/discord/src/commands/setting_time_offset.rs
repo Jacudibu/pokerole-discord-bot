@@ -1,10 +1,10 @@
 //! `/setting_time_offset`. The selection is handled in `interactions::time_offset`.
 
 use crate::interactions::time_offset::select_menus;
+use crate::{Error, PoiseContext};
 use backend::time_offset::{TimeOffset, load_time_offset, local_time};
 use chrono::{DateTime, Utc};
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Open a dialogue to select your local timezone.
 #[poise::command(slash_command)]

@@ -1,7 +1,7 @@
 use super::reward_new_player_help::track_and_reward;
 use crate::autocompletion::autocomplete_character_name;
+use crate::{Error, PoiseContext};
 use backend::character::new_player_help::NewPlayerHelp;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Reward players for giving a tour to new characters.
 #[poise::command(

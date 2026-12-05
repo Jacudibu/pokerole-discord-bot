@@ -1,6 +1,6 @@
 //! The action log channel of a server.
 
-use pokerole_discord_bot::{Error, PoiseContext};
+use crate::{Error, PoiseContext};
 use serenity::all::{
     ChannelId, Context, CreateAllowedMentions, CreateMessage, GetMessages, GuildId, User,
 };

@@ -2,10 +2,10 @@
 
 use crate::autocompletion::autocomplete_potion;
 use crate::game_data_lookup::GameDataLookup;
+use crate::{Error, PoiseContext};
 use game_data::emoji::POKE_COIN;
 use game_data::potion::Potion;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// List potion effects and crafting recipes
 #[poise::command(slash_command)]

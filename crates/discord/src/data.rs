@@ -3,7 +3,7 @@ use std::sync::atomic::AtomicBool;
 
 use sqlx::{Pool, Sqlite};
 
-use crate::shared::cache::Cache;
+use crate::cache::Cache;
 use game_data::MultiSourceGameData;
 
 pub struct Data {
@@ -18,7 +18,7 @@ pub struct Data {
 
 impl Data {
     pub async fn new(database: Pool<Sqlite>, game: Arc<MultiSourceGameData>) -> Self {
-        let result = Data {
+        Data {
             database,
             game,
             cache: Arc::new(Cache::default()),
@@ -26,8 +26,6 @@ impl Data {
             is_backup_thread_running: AtomicBool::new(false),
             is_weekly_reset_thread_running: AtomicBool::new(false),
             is_monthly_reset_thread_running: AtomicBool::new(false),
-        };
-
-        result
+        }
     }
 }

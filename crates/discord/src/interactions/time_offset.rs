@@ -2,10 +2,11 @@
 //!
 //! The custom ids and values must stay stable, as old messages keep their menus.
 
+use crate::Error;
+use crate::data::Data;
 use backend::errors::ParseError;
 use backend::time_offset::{TimeOffset, local_time, store_time_offset};
 use chrono::{DateTime, Utc};
-use pokerole_discord_bot::{Data, Error};
 use serenity::all::{
     ComponentInteraction, ComponentInteractionDataKind, Context, CreateActionRow,
     CreateInteractionResponse, CreateInteractionResponseMessage, CreateSelectMenu,

@@ -1,8 +1,8 @@
 use crate::autocompletion::autocomplete_weather;
 use crate::game_data_lookup::GameDataLookup;
+use crate::{Error, PoiseContext};
 use game_data::weather::Weather;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Display the Weather
 #[poise::command(slash_command)]

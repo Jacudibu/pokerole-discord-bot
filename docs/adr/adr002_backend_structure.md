@@ -63,7 +63,7 @@ This is the target. A module or folder is added when its first use case moves.
 
 - Where new code goes follows from the feature it belongs to.
 - The direction of dependencies between domains is only a convention, the compiler does not enforce it.
-- `game_data` is one more crate, which has to be added to `members` and `default-members`.
+- `game_data` is one more crate, which has to be added to `members`.
 
 ## Migration
 

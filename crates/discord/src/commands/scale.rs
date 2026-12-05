@@ -1,6 +1,6 @@
 use crate::autocompletion::autocomplete_pokemon;
 use crate::lookups::pokemon_from_autocomplete_string;
-use pokerole_discord_bot::{Error, PoiseContext};
+use crate::{Error, PoiseContext};
 use serenity::utils::MessageBuilder;
 
 /// Scale a Pokémon's size and weight! Somewhat scientifically accurate. Probably.

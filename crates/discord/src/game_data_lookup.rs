@@ -1,7 +1,7 @@
+use crate::PoiseContext;
 use backend::errors::ParseError;
 use game_data::pokemon::Pokemon;
 use game_data::{GameData, MultiSourceGameData};
-use pokerole_discord_bot::PoiseContext;
 use serenity::all::{ComponentInteraction, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 

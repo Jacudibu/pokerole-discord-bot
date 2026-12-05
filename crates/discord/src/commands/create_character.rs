@@ -8,12 +8,12 @@ use crate::emoji_creation::create_emojis_for_pokemon;
 use crate::game_data_lookup::GameDataLookup;
 use crate::input_validation::validate_user_input;
 use crate::lookups::{ensure_guild_exists, ensure_user_exists, pokemon_from_autocomplete_string};
+use crate::{Error, PoiseContext};
 use backend::character::creation::{
     CreateCharacterError, NewCharacter, create_character as create,
 };
 use backend::errors::CommandInvocationError;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::{CreateMessage, GetMessages, User};
 
 pub(super) const MAX_CHARACTER_NAME_LENGTH: usize = 30;

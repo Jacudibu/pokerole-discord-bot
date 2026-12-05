@@ -1,12 +1,14 @@
 //! Emojis: the fixed ones, and those of Pokémon, which are created as needed.
 
+use crate::Error;
+use crate::constants::ERROR_LOG_CHANNEL;
+use crate::data::Data;
 use crate::error_handling;
 use crate::game_data_lookup::GameDataLookup;
 use game_data::enums::{Gender, PokemonType, RegionalVariant};
 use game_data::parser::custom_data::PokemonSpeciesId;
 use game_data::pokemon::Pokemon;
 use image::{DynamicImage, GenericImageView, ImageFormat};
-use pokerole_discord_bot::{Data, ERROR_LOG_CHANNEL, Error};
 use rand::RngExt;
 use serenity::all::{Context, CreateAttachment, CreateMessage, Emoji, GuildId, UserId};
 use sqlx::{Pool, Sqlite};

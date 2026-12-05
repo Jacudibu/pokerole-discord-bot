@@ -3,10 +3,10 @@ use super::wallet_post::update_wallet_post;
 use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::input_validation::validate_user_input;
 use crate::lookups::{ensure_guild_exists, send_error};
+use crate::{Error, PoiseContext};
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, CreateWalletError, CreateWalletRequest};
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::CreateMessage;
 
 /// Create a new wallet within the database.

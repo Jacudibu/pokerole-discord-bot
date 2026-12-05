@@ -1,9 +1,10 @@
 //! The "Use Metronome" button below `/move metronome`.
 
+use crate::Error;
 use crate::commands::metronome::metronome_text;
+use crate::data::Data;
 use crate::game_data_lookup::GameDataLookup;
 use crate::interactions::disable_button::disable_used_button;
-use pokerole_discord_bot::{Data, Error};
 use serenity::all::{ComponentInteraction, ComponentInteractionDataKind, Context};
 
 pub const CUSTOM_ID: &str = "metronome";

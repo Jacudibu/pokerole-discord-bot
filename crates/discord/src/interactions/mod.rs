@@ -10,9 +10,11 @@ pub mod stat_editor;
 pub mod time_offset;
 pub mod toggle_role;
 
+use crate::Error;
+use crate::data::Data;
 use crate::error_log::{send_error_to_log_channel, should_be_logged};
 use crate::events::{self, emoji_reaction, member_removal, members};
-use pokerole_discord_bot::{Data, Error, split_long_messages};
+use crate::message_splitting::split_long_messages;
 use serenity::all::{
     ComponentInteraction, Context, CreateInteractionResponse, CreateInteractionResponseFollowup,
     CreateInteractionResponseMessage, FullEvent, Interaction,

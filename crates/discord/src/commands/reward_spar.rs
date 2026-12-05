@@ -4,9 +4,9 @@ use crate::autocompletion::autocomplete_character_name;
 use crate::character_post::update_character_post_with_poise_context;
 use crate::level_up::announce_level_up;
 use crate::lookups::{parse_character_names, parse_variadic_args, send_error};
+use crate::{Error, PoiseContext};
 use backend::character::spar::{self, SparError, SparParticipant, SparringSession};
 use backend::errors::CommandInvocationError;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Reward players for sparring outside of quests.
 #[allow(clippy::too_many_arguments)]

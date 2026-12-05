@@ -1,9 +1,9 @@
 //! `/timestamp`
 
+use crate::{Error, PoiseContext};
 use backend::time_offset::{LocalTimeInput, TimeOffset, load_time_offset, unix_timestamp};
 use chrono::{DateTime, Utc};
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Create a timestamp which automagically displays local time for everyone.
 #[poise::command(slash_command)]

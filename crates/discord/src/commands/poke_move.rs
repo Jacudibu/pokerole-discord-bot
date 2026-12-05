@@ -4,9 +4,9 @@ use crate::autocompletion::autocomplete_move;
 use crate::button_building::create_button;
 use crate::game_data_lookup::GameDataLookup;
 use crate::interactions::metronome;
+use crate::{Error, PoiseContext};
 use game_data::r#move::Move;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 use serenity::all::CreateActionRow;
 
 /// Display a move

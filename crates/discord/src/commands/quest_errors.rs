@@ -1,6 +1,6 @@
+use crate::Error;
 use backend::errors::ValidationError;
 use backend::quest::QuestError;
-use pokerole_discord_bot::Error;
 
 pub fn into_command_error(error: QuestError) -> Error {
     match error {

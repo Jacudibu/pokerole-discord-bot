@@ -5,10 +5,10 @@ use crate::autocompletion::{
 };
 use crate::character_post::update_character_post_with_poise_context;
 use crate::lookups::{find_character, find_wallet, is_user_admin_or_gm};
+use crate::{Error, PoiseContext};
 use backend::actor::Actor;
 use backend::errors::ValidationError;
 use backend::money::wallet::{self, WithdrawError, WithdrawRequest, Withdrawal};
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Withdraw money from a wallet one of your character owns.
 #[poise::command(slash_command, guild_only)]

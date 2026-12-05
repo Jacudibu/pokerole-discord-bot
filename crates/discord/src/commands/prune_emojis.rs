@@ -1,8 +1,9 @@
 //! `/prune_emojis`
 
+use crate::message_splitting::split_long_messages;
+use crate::{Error, PoiseContext};
 use backend::emoji::remove_deleted_emojis;
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext, split_long_messages};
 
 /// Removes emoji which have been manually deleted from the server from the database.
 #[poise::command(

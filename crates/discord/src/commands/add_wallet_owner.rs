@@ -4,10 +4,10 @@ use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::autocompletion::{autocomplete_character_name, autocomplete_wallet_name};
 use crate::input_validation::validate_user_input;
 use crate::lookups::{ensure_guild_exists, find_character, find_wallet, send_error};
+use crate::{Error, PoiseContext};
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, AddWalletOwnerError};
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Adds an existing character as owner for an existing wallet.
 #[poise::command(

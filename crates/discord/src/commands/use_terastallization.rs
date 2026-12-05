@@ -3,11 +3,11 @@ use crate::character_post::update_character_post_with_poise_context;
 use crate::choices::PokemonTypeChoice;
 use crate::lookups::find_character;
 use crate::pokemon_types::RegularPokemonTypes;
+use crate::{Error, PoiseContext};
 use backend::character::terastallization::{
     self, TeraType, UseTerastallizationError, UseTerastallizationRequest,
 };
 use backend::errors::{CommandInvocationError, ValidationError};
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Use a Terastallization charge.
 #[poise::command(slash_command, guild_only)]

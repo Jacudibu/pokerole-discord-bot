@@ -4,10 +4,10 @@ use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::autocompletion::autocomplete_wallet_name;
 use crate::input_validation::validate_user_input;
 use crate::lookups::{find_wallet, send_error};
+use crate::{Error, PoiseContext};
 use backend::errors::ValidationError;
 use backend::money::wallet_management::{self, RenameWalletError};
 use poise::CreateReply;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Update wallet data. All arguments are optional.
 #[poise::command(

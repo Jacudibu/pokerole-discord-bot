@@ -1,9 +1,9 @@
 //! Queries for guild setup, data sources and currency names.
 
+use crate::Error;
 use backend::errors::CommandInvocationError;
 use game_data::{BASE_DATA_ID, MultiSourceGameData};
 use log::warn;
-use pokerole_discord_bot::Error;
 use sqlx::{Pool, Sqlite};
 
 pub struct UserDataSource {

@@ -4,9 +4,9 @@ use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::autocompletion::autocomplete_retired_character_name;
 use crate::character_post::update_character_post_with_poise_context;
 use crate::lookups::find_character;
+use crate::{Error, PoiseContext};
 use backend::character::retirement;
 use backend::errors::CommandInvocationError;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 /// Unretire a character.
 #[poise::command(

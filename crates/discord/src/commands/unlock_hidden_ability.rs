@@ -5,12 +5,12 @@ use crate::autocompletion::autocomplete_owned_character_name;
 use crate::character_post::update_character_post_with_poise_context;
 use crate::lookups::{ensure_guild_exists, find_character};
 use crate::purchase_flow::{ask_for_confirmation, render_purchase_error};
+use crate::{Error, PoiseContext};
 use backend::character::purchases::{
     HiddenAbilityQuote, PurchaseError, purchase_hidden_ability_unlock, quote_hidden_ability_unlock,
 };
 use backend::errors::CommandInvocationError;
 use backend::money::currency::get_guild_default_currency;
-use pokerole_discord_bot::{Error, PoiseContext};
 
 const CONFIRM: &str = "unlock_hidden_ability_proceed";
 const ABORT: &str = "unlock_hidden_ability_abort";
