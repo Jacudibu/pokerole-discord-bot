@@ -121,6 +121,41 @@ pub async fn purchase_backpack_upgrade(
     Ok(())
 }
 
+pub const HIDDEN_ABILITY_PRICE: i64 = 2000;
+
+/// Whether a character could unlock their hidden ability.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HiddenAbilityQuote {
+    pub price: i64,
+    pub owned_money: i64,
+    pub is_unlocked: bool,
+}
+
+impl HiddenAbilityQuote {
+    pub fn is_affordable(&self) -> bool {
+        self.owned_money >= self.price
+    }
+}
+
+pub async fn quote_hidden_ability_unlock(
+    database: &Pool<Sqlite>,
+    character_id: i64,
+    currency_id: i64,
+) -> Result<HiddenAbilityQuote, sqlx::Error> {
+    let record = sqlx::query!(
+        "SELECT is_hidden_ability_unlocked FROM character WHERE id = ?",
+        character_id
+    )
+    .fetch_one(database)
+    .await?;
+
+    Ok(HiddenAbilityQuote {
+        price: HIDDEN_ABILITY_PRICE,
+        owned_money: owned_money(database, character_id, currency_id).await?,
+        is_unlocked: record.is_hidden_ability_unlocked,
+    })
+}
+
 /// Unlocks a character's hidden ability.
 ///
 /// Fails if their hidden ability is already unlocked,
@@ -260,6 +295,19 @@ mod tests {
 
         assert!(matches!(result, Err(PurchaseError::BackpackChanged)));
         assert_eq!((Some(1500), 1, false), state(&db).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn hidden_ability_quote_knows_whether_it_is_unlocked(db: Pool<Sqlite>) -> TestResult {
+        setup(&db, Some(2000)).await?;
+
+        let before = quote_hidden_ability_unlock(&db, CHARACTER_ID, CURRENCY_ID).await?;
+        assert_eq!((false, true), (before.is_unlocked, before.is_affordable()));
+        purchase_hidden_ability_unlock(&db, CHARACTER_ID, CURRENCY_ID, before.price).await?;
+
+        let after = quote_hidden_ability_unlock(&db, CHARACTER_ID, CURRENCY_ID).await?;
+        assert_eq!((true, false), (after.is_unlocked, after.is_affordable()));
         Ok(())
     }
 

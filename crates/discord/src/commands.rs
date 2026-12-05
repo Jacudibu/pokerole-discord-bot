@@ -56,6 +56,7 @@ pub mod stats;
 pub mod status;
 pub mod store_gm_experience;
 pub mod successive_action_roll;
+pub mod unlock_hidden_ability;
 pub mod unretire_character;
 pub mod upgrade_backpack;
 pub mod use_gm_experience;
