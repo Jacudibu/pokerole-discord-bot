@@ -25,7 +25,6 @@ mod status;
 mod timestamp;
 
 mod character_commands;
-pub(crate) mod coc_specific;
 mod edit_guild;
 mod edit_rules;
 mod pin_or_unpin;

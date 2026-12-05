@@ -8,7 +8,7 @@ mod retirement;
 
 use commands::{
     about, add_quest_participant, add_wallet_owner, admin_intervention, area_attack_roll,
-    attack_roll, calculate_hp_damage_modifier, complete_quest, create_quest,
+    attack_roll, boon, calculate_hp_damage_modifier, complete_quest, create_quest,
     create_role_reaction_post, create_wallet, edit_wallet, efficiency, give_currency, learns,
     metronome, pay, player_info, poke_move, remove_quest_participant, retire_character,
     reward_currency, reward_experience, reward_giving_combat_tutorial, reward_giving_tour,
@@ -22,7 +22,7 @@ use log::LevelFilter;
 use poise::builtins::on_error;
 use poise::{Command, CreateReply, FrameworkError, serenity_prelude as serenity};
 use pokerole_discord_bot::DataPaths;
-use pokerole_discord_bot::{COC_SERVER_ID, Data, Error, get_coc_commands, parse_data};
+use pokerole_discord_bot::{COC_SERVER_ID, Data, Error, parse_data};
 use serenity::all::GuildId;
 use sqlx::{Pool, Sqlite};
 use std::str::FromStr;
@@ -140,6 +140,11 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     commands.push(edit_wallet::edit_wallet());
     commands.push(wallet_info::wallet_info());
     commands
+}
+
+/// Commands which are only registered on the CoC server.
+fn get_coc_commands() -> Vec<Command<Data, Error>> {
+    vec![boon::boon()]
 }
 
 fn get_all_commands() -> Vec<Command<Data, Error>> {

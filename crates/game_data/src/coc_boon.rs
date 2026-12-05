@@ -17,11 +17,4 @@ impl CocBoon {
             effect: raw.effect,
         }
     }
-
-    pub fn build_string(&self, suffix: &str) -> impl Into<String> {
-        format!(
-            "### {} {}\n{}\n*{}*",
-            self.name, suffix, self.effect, self.description
-        )
-    }
 }

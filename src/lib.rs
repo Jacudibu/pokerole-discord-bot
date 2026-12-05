@@ -10,11 +10,10 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 // Everything `discord` uses from here. This list should only shrink once code moves out.
 // GameData, GenericCharacterStats and stats_form_of_species are only here for the stat editor until the game data and character sheet move.
 pub use commands::autocompletion::{
-    autocomplete_character_name, autocomplete_currency_name, autocomplete_move,
-    autocomplete_owned_character_name, autocomplete_pokemon, autocomplete_pokemon_type,
-    autocomplete_wallet_name, autocomplete_weather,
+    autocomplete_character_name, autocomplete_coc_boon, autocomplete_currency_name,
+    autocomplete_move, autocomplete_owned_character_name, autocomplete_pokemon,
+    autocomplete_pokemon_type, autocomplete_wallet_name, autocomplete_weather,
 };
-pub use commands::coc_specific::get_coc_commands;
 pub use commands::pokemon_from_autocomplete_string;
 pub use commands::{
     announce_level_up, ensure_user_exists, parse_character_names, parse_variadic_args, send_error,
