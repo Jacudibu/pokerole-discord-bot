@@ -1,5 +1,7 @@
 //! Everything about a server as a whole.
 
+pub mod rules;
+
 use sqlx::{Pool, Sqlite};
 
 #[derive(Debug, PartialEq)]

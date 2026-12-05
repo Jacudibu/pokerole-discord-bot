@@ -16,7 +16,6 @@ pub(crate) mod autocompletion;
 
 mod create_emojis;
 mod encounter;
-mod rule;
 mod timestamp;
 
 mod character_commands;
@@ -31,7 +30,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
         edit_guild::edit_guild(),
         edit_rules::edit_rules(),
-        rule::rule(),
         timestamp::timestamp(),
         prune_emojis::prune_emojis(),
         create_emojis::create_emojis(),

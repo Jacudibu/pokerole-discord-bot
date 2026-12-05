@@ -12,7 +12,7 @@ use commands::{
     create_role_reaction_post, create_wallet, edit_wallet, efficiency, give_currency, item, learns,
     metronome, nature, pay, player_info, poke_move, potion, remove_quest_participant,
     retire_character, reward_currency, reward_experience, reward_giving_combat_tutorial,
-    reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll, say, scale,
+    reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll, rule, say, scale,
     select_random, server_stats, setting_time_offset, stats, status, store_gm_experience,
     successive_action_roll, use_gm_experience, use_terastallization, wallet_info, weather,
     withdraw,
@@ -97,6 +97,7 @@ async fn main() {
 fn get_global_commands() -> Vec<Command<Data, Error>> {
     let mut commands = pokerole_discord_bot::get_all_global_commands();
     commands.push(about::about());
+    commands.push(rule::rule());
     commands.push(status::status());
     commands.push(potion::potion());
     commands.push(nature::nature());

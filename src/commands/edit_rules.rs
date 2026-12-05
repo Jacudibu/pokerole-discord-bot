@@ -185,31 +185,3 @@ async fn clone_all_rules(ctx: &PoiseContext<'_>, from: i64, to: i64) {
         .await;
     }
 }
-
-pub struct Rule {
-    pub name: String,
-    pub flavor: Option<String>,
-    pub text: String,
-    pub example: Option<String>,
-}
-
-impl Rule {
-    pub fn build_string(&self) -> impl Into<String> + Sized {
-        let mut builder = serenity::utils::MessageBuilder::default();
-        builder.push(std::format!("**{}**\n", &self.name));
-        if let Some(flavor) = &self.flavor {
-            builder.push_italic_line(flavor);
-            builder.push('\n');
-        }
-
-        builder.push(&self.text);
-
-        if let Some(example) = &self.example {
-            builder.push('\n');
-            builder.quote_rest();
-            builder.push(std::format!("**Example**: {}", example));
-        }
-
-        builder.build()
-    }
-}

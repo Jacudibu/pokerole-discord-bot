@@ -39,6 +39,7 @@ pub mod reward_spar;
 pub mod reward_terastallization;
 pub mod roll;
 mod roll_rendering;
+pub mod rule;
 pub mod say;
 pub mod scale;
 pub mod select_random;
