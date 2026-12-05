@@ -1,19 +1,19 @@
 //! Uploading Pokémon emojis to a server.
-//! Used by `/create_emojis` and, until they move, by character creation and editing.
+//! Used by `/create_emojis` and by character creation and editing.
 
-use crate::commands::{ensure_guild_exists, send_ephemeral_reply, send_error};
-use crate::shared::emoji::EmojiData;
-use crate::shared::enums::Gender;
-use crate::shared::{PoiseContext, emoji};
+use crate::emoji::{self, EmojiData};
 use backend::emoji::{EmojiKey, emoji_exists, store_emoji};
+use game_data::enums::Gender;
 use game_data::pokemon::Pokemon;
 use log::{info, warn};
+use poise::CreateReply;
+use pokerole_discord_bot::{PoiseContext, ensure_guild_exists, send_error};
 use serenity::all::{CreateAttachment, Emoji, GuildId};
 
 async fn upload_emoji_to_guild<'a>(
     ctx: &PoiseContext<'a>,
     emoji_data: EmojiData,
-) -> Result<(GuildId, Emoji), serenity::all::Error> {
+) -> Result<(GuildId, Emoji), Box<serenity::all::Error>> {
     let guild_id = ctx.guild_id().expect("create_emoji Command is guild_only!");
     let attachment = CreateAttachment::bytes(emoji_data.data, &emoji_data.name);
     match guild_id
@@ -21,12 +21,18 @@ async fn upload_emoji_to_guild<'a>(
         .await
     {
         Ok(emoji) => {
-            let _ = send_ephemeral_reply(ctx, &format!("Created new emoji: {}", emoji)).await;
+            let _ = ctx
+                .send(
+                    CreateReply::default()
+                        .content(format!("Created new emoji: {emoji}"))
+                        .ephemeral(true),
+                )
+                .await;
             Ok((guild_id, emoji))
         }
         Err(e) => {
             // Server is probably at emoji capacity. Too bad!
-            Err(e)
+            Err(Box::new(e))
         }
     }
 }

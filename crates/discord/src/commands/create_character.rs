@@ -1,5 +1,7 @@
 //! `/create_character` and its deprecated name `/initialize_character`
 
+use crate::character_post::update_character_post_with_poise_context;
+use crate::emoji_creation::create_emojis_for_pokemon;
 use backend::character::creation::{
     CreateCharacterError, NewCharacter, create_character as create,
 };
@@ -7,9 +9,8 @@ use backend::errors::CommandInvocationError;
 use poise::CreateReply;
 use pokerole_discord_bot::{
     ActionType, Error, GameDataLookup, GenderChoice, LogActionArguments, PoiseContext,
-    autocomplete_pokemon, create_emojis_for_pokemon, ensure_guild_exists, ensure_user_exists,
-    log_action, pokemon_from_autocomplete_string, update_character_post_with_poise_context,
-    validate_user_input,
+    autocomplete_pokemon, ensure_guild_exists, ensure_user_exists, log_action,
+    pokemon_from_autocomplete_string, validate_user_input,
 };
 use serenity::all::{CreateMessage, GetMessages, User};
 

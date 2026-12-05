@@ -1,23 +1,36 @@
-use crate::commands::BuildUpdatedStatMessageStringResult;
-use crate::shared::character_stats::GenericCharacterStats;
-use crate::shared::data::Data;
-use crate::shared::enums::{Gender, MysteryDungeonRank, RegularPokemonTypes};
-use crate::shared::game_data_lookup::GameDataLookup;
-use crate::shared::utility::{error_handling, level_calculations};
-use crate::shared::{PoiseContext, SerenityContext, constants, emoji};
+//! The character post: the message which shows a character's sheet and is updated on changes.
+
+use crate::character_stats::GenericCharacterStats;
+use crate::{emoji, error_handling};
+use backend::character::evolution::get_usual_evolution_stage_for_level;
+use backend::character::level::{calculate_current_experience, calculate_level_from_experience};
+use backend::character::purchases::DEFAULT_BACKPACK_SLOTS;
+use backend::character::stats::available_combat_points;
 use game_data::GameData;
+use game_data::enums::{Gender, MysteryDungeonRank};
 use game_data::parser::custom_data::PokemonSpeciesId;
+use game_data::pokemon::Pokemon;
+use pokerole_discord_bot::{Data, GameDataLookup, PoiseContext, RegularPokemonTypes};
 use serenity::all::{
-    ButtonStyle, ChannelId, CreateActionRow, CreateButton, EditMessage, GuildId, MessageId, UserId,
+    ButtonStyle, ChannelId, Context, CreateActionRow, CreateButton, EditMessage, GuildId,
+    MessageId, UserId,
 };
 use sqlx::{Pool, Sqlite};
 
-pub async fn build_character_sheet_message(
-    context: &serenity::all::Context,
+struct CharacterSheet {
+    message: String,
+    components: Vec<CreateActionRow>,
+    name: String,
+    stat_channel_id: i64,
+    stat_message_id: i64,
+}
+
+async fn build_character_sheet_message(
+    context: &Context,
     database: &Pool<Sqlite>,
     game_data: &GameData,
     character_id: i64,
-) -> Option<BuildUpdatedStatMessageStringResult> {
+) -> Option<CharacterSheet> {
     let entry = sqlx::query!(
         "SELECT * FROM character WHERE id = ? \
                 ORDER BY rowid \
@@ -30,8 +43,8 @@ pub async fn build_character_sheet_message(
     let completed_quest_count = count_completed_quests(database, character_id).await;
     match entry {
         Ok(record) => {
-            let level = level_calculations::calculate_level_from_experience(record.experience);
-            let experience = level_calculations::calculate_current_experience(record.experience);
+            let level = calculate_level_from_experience(record.experience);
+            let experience = calculate_current_experience(record.experience);
             let rank = MysteryDungeonRank::from_level(level as u8);
             let pokemon = game_data
                 .pokemon_by_database_id
@@ -77,13 +90,12 @@ pub async fn build_character_sheet_message(
                 emoji::type_to_emoji(&pokemon.types.type1).to_string()
             };
 
-            let pokemon_evolution_form_for_stats =
-                level_calculations::get_usual_evolution_stage_for_level(
-                    level,
-                    pokemon,
-                    game_data,
-                    record.species_override_for_stats,
-                );
+            let pokemon_evolution_form_for_stats = get_usual_evolution_stage_for_level(
+                level,
+                pokemon,
+                game_data,
+                record.species_override_for_stats,
+            );
             let combat_stats = GenericCharacterStats::from_combat(
                 pokemon_evolution_form_for_stats,
                 record.stat_strength,
@@ -181,7 +193,7 @@ ORDER BY currency.id",
                 ability_list,
                 tera_charges,
                 emoji::BACKPACK,
-                record.backpack_upgrade_count + constants::DEFAULT_BACKPACK_SLOTS,
+                record.backpack_upgrade_count + DEFAULT_BACKPACK_SLOTS,
             );
 
             if completed_quest_count > 0 {
@@ -217,8 +229,7 @@ ORDER BY currency.id",
             }
 
             let remaining_combat_points =
-                level_calculations::calculate_available_combat_points(level)
-                    - combat_stats.calculate_invested_stat_points();
+                available_combat_points(level) - combat_stats.calculate_invested_stat_points();
             let remaining_social_points =
                 rank.social_stat_points() as i64 - social_stats.calculate_invested_stat_points();
 
@@ -255,7 +266,7 @@ ORDER BY currency.id",
                 components.push(CreateActionRow::Buttons(quest_history_button_row));
             }
 
-            Some(BuildUpdatedStatMessageStringResult {
+            Some(CharacterSheet {
                 message,
                 components,
                 name: record.name,
@@ -267,7 +278,7 @@ ORDER BY currency.id",
     }
 }
 
-async fn count_completed_quests<'a>(database: &Pool<Sqlite>, character_id: i64) -> i64 {
+async fn count_completed_quests(database: &Pool<Sqlite>, character_id: i64) -> i64 {
     let result = sqlx::query!(
         "SELECT COUNT(*) as count FROM quest_completion WHERE character_id = ?",
         character_id
@@ -299,92 +310,68 @@ fn append_tera_charges(
 }
 
 pub async fn update_character_post_with_serenity_context(
-    context: &SerenityContext,
+    context: &Context,
     guild_id: Option<GuildId>,
     channel_id: Option<ChannelId>,
     owner_id: UserId,
     data: &Data,
     character_id: i64,
 ) {
-    if let Some(result) = build_character_sheet_message(
-        context,
-        &data.database,
-        data.game.get(guild_id, owner_id, &data.database).await,
-        character_id,
-    )
-    .await
+    let game_data = data.game.get(guild_id, owner_id, &data.database).await;
+    if let Some(sheet) =
+        build_character_sheet_message(context, &data.database, game_data, character_id).await
     {
-        let message = context
-            .http
-            .get_message(
-                ChannelId::from(result.stat_channel_id as u64),
-                MessageId::from(result.stat_message_id as u64),
-            )
-            .await;
-        if let Ok(mut message) = message {
-            if let Err(e) = message
-                .edit(
-                    context,
-                    EditMessage::new()
-                        .content(&result.message)
-                        .components(result.components.clone()),
-                )
-                .await
-            {
-                error_handling::handle_error_during_message_edit(
-                    context,
-                    e,
-                    message,
-                    result.message,
-                    Some(result.components),
-                    result.name,
-                    channel_id,
-                )
-                .await;
-            }
-        }
+        edit_character_post(context, sheet, channel_id).await;
     }
 }
 
 /// Updates the character's post using the given game data, without knowing who triggered it.
 pub async fn update_character_post_with_game_data(
-    context: &SerenityContext,
+    context: &Context,
     database: &Pool<Sqlite>,
     game_data: &GameData,
     character_id: i64,
 ) {
-    if let Some(result) =
+    if let Some(sheet) =
         build_character_sheet_message(context, database, game_data, character_id).await
     {
-        let message = context
-            .http
-            .get_message(
-                ChannelId::from(result.stat_channel_id as u64),
-                MessageId::from(result.stat_message_id as u64),
+        edit_character_post(context, sheet, None).await;
+    }
+}
+
+/// `reply_channel_id` is where to tell the user that the post could not be updated.
+async fn edit_character_post(
+    context: &Context,
+    sheet: CharacterSheet,
+    reply_channel_id: Option<ChannelId>,
+) {
+    let message = context
+        .http
+        .get_message(
+            ChannelId::from(sheet.stat_channel_id as u64),
+            MessageId::from(sheet.stat_message_id as u64),
+        )
+        .await;
+    if let Ok(mut message) = message
+        && let Err(e) = message
+            .edit(
+                context,
+                EditMessage::new()
+                    .content(&sheet.message)
+                    .components(sheet.components.clone()),
             )
-            .await;
-        if let Ok(mut message) = message {
-            if let Err(e) = message
-                .edit(
-                    context,
-                    EditMessage::new()
-                        .content(&result.message)
-                        .components(result.components.clone()),
-                )
-                .await
-            {
-                error_handling::handle_error_during_message_edit(
-                    context,
-                    e,
-                    message,
-                    result.message,
-                    Some(result.components),
-                    result.name,
-                    None,
-                )
-                .await;
-            }
-        }
+            .await
+    {
+        error_handling::handle_error_during_message_edit(
+            context,
+            e,
+            message,
+            sheet.message,
+            Some(sheet.components),
+            sheet.name,
+            reply_channel_id,
+        )
+        .await;
     }
 }
 
@@ -398,4 +385,41 @@ pub async fn update_character_post_with_poise_context<'a>(ctx: &PoiseContext<'a>
         id,
     )
     .await;
+}
+
+/// The form of a species which the stats of a character of the given level are based on.
+pub fn stats_form_of_species(
+    game_data: &GameData,
+    species_api_id: i64,
+    level: i64,
+    stat_override: Option<i64>,
+) -> &Pokemon {
+    let pokemon = game_data
+        .pokemon_by_database_id
+        .get(&PokemonSpeciesId(
+            species_api_id
+                .try_into()
+                .expect("Should always be in valid range."),
+        ))
+        .expect("All Pokèmon inside the Database should have a valid API ID assigned.");
+
+    get_usual_evolution_stage_for_level(level, pokemon, game_data, stat_override)
+}
+
+#[cfg(test)]
+mod tests {
+    use backend::character::stats::available_social_points;
+    use game_data::enums::MysteryDungeonRank;
+
+    /// The backend works out the social points without knowing about ranks.
+    #[test]
+    fn social_points_match_the_ranks() {
+        for level in 1..=60_i64 {
+            assert_eq!(
+                MysteryDungeonRank::from_level(level as u8).social_stat_points() as i64,
+                available_social_points(level),
+                "level {level}"
+            );
+        }
+    }
 }

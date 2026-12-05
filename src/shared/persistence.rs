@@ -1,5 +1,4 @@
 use crate::Error;
-use crate::shared::emoji;
 use crate::shared::errors::CommandInvocationError;
 use game_data::{BASE_DATA_ID, MultiSourceGameData};
 use log::warn;
@@ -98,7 +97,7 @@ pub async fn create_guild(database: &Pool<Sqlite>, guild_id: i64) -> Result<(), 
         Option::<i64>::None, // id is auto-generated
         guild_id,
         "Poke",
-        emoji::POKE_COIN
+        game_data::emoji::POKE_COIN
     )
     .fetch_one(database)
     .await

@@ -1,12 +1,10 @@
 //! Retires a character and brings Discord up to date. Used by `/retire_character` and when a member leaves.
 
+use crate::character_post::update_character_post_with_serenity_context;
 use backend::character::CharacterRef;
 use backend::character::retirement::retire_character;
 use backend::errors::CommandInvocationError;
-use pokerole_discord_bot::{
-    ActionType, Data, Error, LogActionArguments, log_action,
-    update_character_post_with_serenity_context,
-};
+use pokerole_discord_bot::{ActionType, Data, Error, LogActionArguments, log_action};
 use serenity::all::{ChannelId, Context, EditThread, UserId};
 use tokio::join;
 

@@ -8,7 +8,6 @@ use crate::shared::errors::ParseError;
 use crate::shared::{PoiseContext, persistence};
 use game_data::pokemon::Pokemon;
 use poise::{Command, CreateReply, ReplyHandle};
-use serenity::all::CreateActionRow;
 use serenity::model::guild::Member;
 use serenity::model::id::{GuildId, UserId};
 
@@ -16,11 +15,8 @@ pub(crate) mod autocompletion;
 
 mod timestamp;
 
-mod character_commands;
 mod pin_or_unpin;
 mod prune_emojis;
-
-pub use character_commands::announce_level_up;
 
 pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     vec![
@@ -253,14 +249,6 @@ pub async fn ensure_user_exists<'a>(ctx: &PoiseContext<'a>, user_id: i64, guild_
             Err(_) => todo!(),
         };
     }
-}
-
-pub struct BuildUpdatedStatMessageStringResult {
-    pub message: String,
-    pub components: Vec<CreateActionRow>,
-    pub name: String,
-    pub stat_channel_id: i64,
-    pub stat_message_id: i64,
 }
 
 // TODO: This is heavily outdated - these role IDs only work on EotS, not on CoC and all the other servers!

@@ -1,7 +1,8 @@
 //! How a wallet is displayed, and keeping its post up to date.
 
+use crate::error_handling::handle_error_during_message_edit;
 use backend::money::wallet_overview::{self, WalletOverview};
-use pokerole_discord_bot::{PoiseContext, handle_error_during_message_edit};
+use pokerole_discord_bot::PoiseContext;
 use serenity::all::{ChannelId, EditMessage, MessageId};
 
 pub fn render_wallet(overview: &WalletOverview) -> String {

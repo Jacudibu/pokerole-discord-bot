@@ -1,5 +1,6 @@
 //! `/unlock_hidden_ability`
 
+use crate::character_post::update_character_post_with_poise_context;
 use crate::purchase_flow::{ask_for_confirmation, render_purchase_error};
 use backend::character::purchases::{
     HiddenAbilityQuote, PurchaseError, purchase_hidden_ability_unlock, quote_hidden_ability_unlock,
@@ -8,7 +9,7 @@ use backend::errors::CommandInvocationError;
 use backend::money::currency::get_guild_default_currency;
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, autocomplete_owned_character_name,
-    ensure_guild_exists, find_character, log_action, update_character_post_with_poise_context,
+    ensure_guild_exists, find_character, log_action,
 };
 
 const CONFIRM: &str = "unlock_hidden_ability_proceed";

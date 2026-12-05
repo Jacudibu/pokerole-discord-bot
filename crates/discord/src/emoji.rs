@@ -1,20 +1,19 @@
-use crate::Error;
-use crate::shared::data::Data;
-use crate::shared::enums::{Gender, PokemonType, RegionalVariant};
-use crate::shared::game_data_lookup::GameDataLookup;
-use crate::shared::utility::error_handling;
-use crate::shared::{SerenityContext, constants};
+//! Emojis: the fixed ones, and those of Pokémon, which are created as needed.
+
+use crate::error_handling;
+use game_data::enums::{Gender, PokemonType, RegionalVariant};
 use game_data::parser::custom_data::PokemonSpeciesId;
 use game_data::pokemon::Pokemon;
 use image::{DynamicImage, GenericImageView, ImageFormat};
+use pokerole_discord_bot::{Data, ERROR_LOG_CHANNEL, Error, GameDataLookup};
 use rand::RngExt;
-use serenity::all::{CreateAttachment, CreateMessage, Emoji, GuildId, UserId};
+use serenity::all::{Context, CreateAttachment, CreateMessage, Emoji, GuildId, UserId};
 use sqlx::{Pool, Sqlite};
 use std::fs::File;
 use std::io::{BufReader, Cursor, Read, Seek};
 
 // Used by the game data, so they live there.
-pub use game_data::emoji::{DOT_EMPTY, DOT_FILLED, POKE_COIN};
+pub use game_data::emoji::{DOT_EMPTY, DOT_FILLED};
 
 pub const TROPHY: &str = "🏆";
 pub const BACKPACK: &str = "🎒";
@@ -27,7 +26,7 @@ pub const PARTYING_FACE: &str = "🥳";
 pub const DOT_OVERCHARGED: char = '⧳';
 
 pub async fn get_character_emoji(
-    context: &SerenityContext,
+    context: &Context,
     data: &Data,
     character_id: i64,
 ) -> Option<String> {
@@ -71,7 +70,7 @@ pub async fn get_character_emoji(
 }
 
 pub async fn get_pokemon_emoji(
-    context: &serenity::all::Context,
+    context: &Context,
     database: &Pool<Sqlite>,
     guild_id: i64,
     pokemon: &Pokemon,
@@ -102,7 +101,7 @@ pub async fn get_pokemon_emoji(
 }
 
 pub async fn get_application_emoji(
-    context: &serenity::all::Context,
+    context: &Context,
     database: &Pool<Sqlite>,
     pokemon: &Pokemon,
 ) -> Option<String> {
@@ -128,7 +127,7 @@ pub async fn get_application_emoji(
 }
 
 pub async fn get_any_pokemon_emoji_with_space(
-    context: &serenity::all::Context,
+    context: &Context,
     database: &Pool<Sqlite>,
     pokemon: &Pokemon,
 ) -> String {
@@ -373,9 +372,9 @@ pub fn get_emoji_data(
 }
 
 pub async fn upload_emoji_to_application(
-    ctx: &serenity::all::Context,
+    ctx: &Context,
     emoji_data: EmojiData,
-) -> Result<Emoji, serenity::all::Error> {
+) -> Result<Emoji, Box<serenity::all::Error>> {
     let attachment = CreateAttachment::bytes(emoji_data.data, &emoji_data.name);
     match ctx
         .create_application_emoji(&emoji_data.name, &attachment.to_base64())
@@ -383,7 +382,7 @@ pub async fn upload_emoji_to_application(
     {
         Ok(emoji) => Ok(emoji),
         Err(e) => {
-            let _ = constants::ERROR_LOG_CHANNEL
+            let _ = ERROR_LOG_CHANNEL
                 .send_message(
                     &ctx,
                     CreateMessage::new().content(format!(
@@ -393,13 +392,13 @@ pub async fn upload_emoji_to_application(
                 )
                 .await;
 
-            Err(e)
+            Err(Box::new(e))
         }
     }
 }
 
-pub async fn create_application_emoji<'a>(
-    ctx: &serenity::all::Context,
+pub async fn create_application_emoji(
+    ctx: &Context,
     database: &Pool<Sqlite>,
     pokemon: &Pokemon,
 ) -> Result<Emoji, String> {

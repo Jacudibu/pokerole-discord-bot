@@ -1,11 +1,11 @@
 use super::reward_followup::join_names;
+use crate::character_post::update_character_post_with_poise_context;
 use backend::character::CharacterRef;
 use backend::errors::CommandInvocationError;
 use backend::money::reward::{self, CurrencyReward, CurrencySelection, RewardCurrencyError};
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, autocomplete_character_name,
     autocomplete_currency_name, log_action, parse_character_names, parse_variadic_args, send_error,
-    update_character_post_with_poise_context,
 };
 
 /// Reward players with a currency of your choosing.

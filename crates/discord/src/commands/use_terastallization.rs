@@ -1,10 +1,11 @@
+use crate::character_post::update_character_post_with_poise_context;
 use backend::character::terastallization::{
     self, TeraType, UseTerastallizationError, UseTerastallizationRequest,
 };
 use backend::errors::{CommandInvocationError, ValidationError};
 use pokerole_discord_bot::{
     Error, PoiseContext, PokemonTypeChoice, RegularPokemonTypes, autocomplete_owned_character_name,
-    autocomplete_pokemon_type, find_character, update_character_post_with_poise_context,
+    autocomplete_pokemon_type, find_character,
 };
 
 /// Use a Terastallization charge.

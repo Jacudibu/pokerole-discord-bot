@@ -1,4 +1,4 @@
-use crate::shared::emoji;
+use crate::emoji;
 use game_data::pokemon::{Pokemon, PokemonStat};
 use std::cmp::Ordering;
 

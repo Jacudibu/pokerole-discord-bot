@@ -1,8 +1,14 @@
 mod action_log_message;
+mod character_post;
+mod character_stats;
 mod commands;
+mod emoji;
+mod emoji_creation;
+mod error_handling;
 mod error_log;
 mod events;
 mod interactions;
+mod level_up;
 mod purchase_flow;
 mod quest_post;
 mod retirement;

@@ -1,9 +1,10 @@
 //! The post of a quest: its signup list and buttons.
 
+use crate::emoji::get_character_emoji;
 use crate::interactions::quest::signup_buttons;
 use backend::quest::participants::{self, Signup};
 use backend::quest::{self, SelectionMechanism};
-use pokerole_discord_bot::{Data, Error, get_character_emoji};
+use pokerole_discord_bot::{Data, Error};
 use serenity::all::{ChannelId, Context, CreateActionRow, EditMessage, MessageId};
 
 /// Discord rejects longer messages.

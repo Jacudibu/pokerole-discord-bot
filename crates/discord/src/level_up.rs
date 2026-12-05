@@ -1,6 +1,9 @@
-use crate::shared::enums::MysteryDungeonRank;
-use crate::shared::utility::level_calculations;
-use crate::shared::{PoiseContext, emoji};
+//! Celebrating level ups.
+
+use crate::emoji;
+use backend::character::level::calculate_level_from_experience;
+use game_data::enums::MysteryDungeonRank;
+use pokerole_discord_bot::PoiseContext;
 
 /// Sends a message if the gained experience was enough to reach a new level.
 pub async fn announce_level_up<'a>(
@@ -9,8 +12,8 @@ pub async fn announce_level_up<'a>(
     old_experience: i64,
     new_experience: i64,
 ) {
-    let old_level = level_calculations::calculate_level_from_experience(old_experience);
-    let new_level = level_calculations::calculate_level_from_experience(new_experience);
+    let old_level = calculate_level_from_experience(old_experience);
+    let new_level = calculate_level_from_experience(new_experience);
     if new_level <= old_level {
         return;
     }

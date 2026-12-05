@@ -1,12 +1,13 @@
 use super::reward_followup::join_names;
 use super::use_terastallization::into_tera_type;
+use crate::character_post::update_character_post_with_poise_context;
 use backend::character::CharacterRef;
 use backend::character::terastallization::{self, UnlockTerastallizationError};
 use backend::errors::CommandInvocationError;
 use pokerole_discord_bot::{
     ActionType, Error, LogActionArguments, PoiseContext, PokemonTypeChoice, RegularPokemonTypes,
     autocomplete_character_name, autocomplete_pokemon_type, log_action, parse_character_names,
-    parse_variadic_args, send_error, update_character_post_with_poise_context,
+    parse_variadic_args, send_error,
 };
 
 /// Reward players with a Terastallization charge.

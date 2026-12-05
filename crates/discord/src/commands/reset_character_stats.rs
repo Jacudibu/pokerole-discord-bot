@@ -1,11 +1,11 @@
 //! `/reset_character_stats`
 
+use crate::character_post::update_character_post_with_poise_context;
 use backend::character::stat_reset::reset_stats;
 use backend::errors::CommandInvocationError;
 use pokerole_discord_bot::{
     ActionType, Error, GameDataLookup, LogActionArguments, PoiseContext,
     autocomplete_character_name, find_character, log_action,
-    update_character_post_with_poise_context,
 };
 
 /// Resets a characters stats to its default values.

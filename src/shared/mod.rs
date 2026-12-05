@@ -3,15 +3,10 @@ use crate::shared::data::Data;
 
 pub mod action_log;
 pub mod cache;
-pub mod character;
-pub mod character_stats;
 pub mod choices;
 pub mod constants;
 pub mod data;
 pub mod dice_rolls;
-pub mod discord_error_codes;
-pub mod emoji;
-pub mod emoji_creation;
 pub mod enums;
 pub mod errors;
 pub mod game_data_lookup;
