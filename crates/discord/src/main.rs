@@ -29,13 +29,13 @@ use commands::{
     attack_roll, boon, calculate_hp_damage_modifier, character_sheet, complete_quest,
     create_character, create_character_post, create_emojis, create_quest,
     create_role_reaction_post, create_wallet, edit_character, edit_guild, edit_rules, edit_wallet,
-    efficiency, encounter, give_currency, item, learns, metronome, nature, pay, player_info,
-    poke_move, potion, remove_quest_participant, reset_character_stats, retire_character,
-    reward_currency, reward_experience, reward_giving_combat_tutorial, reward_giving_tour,
-    reward_money, reward_spar, reward_terastallization, roll, rule, say, scale, select_random,
-    server_stats, setting_time_offset, stats, status, store_gm_experience, successive_action_roll,
-    timestamp, unlock_hidden_ability, unretire_character, upgrade_backpack, use_gm_experience,
-    use_terastallization, wallet_info, weather, withdraw,
+    efficiency, encounter, give_currency, item, learns, metronome, nature, pay, pin_or_unpin,
+    player_info, poke_move, potion, remove_quest_participant, reset_character_stats,
+    retire_character, reward_currency, reward_experience, reward_giving_combat_tutorial,
+    reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll, rule, say, scale,
+    select_random, server_stats, setting_time_offset, stats, status, store_gm_experience,
+    successive_action_roll, timestamp, unlock_hidden_ability, unretire_character, upgrade_backpack,
+    use_gm_experience, use_terastallization, wallet_info, weather, withdraw,
 };
 use env_logger::Builder;
 use error_log::should_be_logged;
@@ -155,6 +155,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     commands.push(stats::stats());
     commands.push(stats::pokemon());
     commands.push(pay::pay());
+    commands.push(pin_or_unpin::pin_or_unpin());
     commands.push(player_info::player_info());
     commands.push(reward_currency::reward_currency());
     commands.push(reward_experience::reward_experience());

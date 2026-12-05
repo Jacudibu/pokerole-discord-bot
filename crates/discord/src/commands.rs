@@ -30,6 +30,7 @@ pub mod learns;
 pub mod metronome;
 pub mod nature;
 pub mod pay;
+pub mod pin_or_unpin;
 pub mod player_info;
 pub mod poke_move;
 pub mod potion;
