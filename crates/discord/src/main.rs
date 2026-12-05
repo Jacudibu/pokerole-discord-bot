@@ -30,7 +30,7 @@ use commands::{
     create_character, create_character_post, create_emojis, create_quest,
     create_role_reaction_post, create_wallet, edit_character, edit_guild, edit_rules, edit_wallet,
     efficiency, encounter, give_currency, item, learns, metronome, nature, pay, pin_or_unpin,
-    player_info, poke_move, potion, remove_quest_participant, reset_character_stats,
+    player_info, poke_move, potion, prune_emojis, remove_quest_participant, reset_character_stats,
     retire_character, reward_currency, reward_experience, reward_giving_combat_tutorial,
     reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll, rule, say, scale,
     select_random, server_stats, setting_time_offset, stats, status, store_gm_experience,
@@ -114,75 +114,75 @@ async fn main() {
         .unwrap();
 }
 
-/// Commands of the old code, plus the ones which have been moved into this crate.
 fn get_global_commands() -> Vec<Command<Data, Error>> {
-    let mut commands = pokerole_discord_bot::get_all_global_commands();
-    commands.push(about::about());
-    commands.push(edit_character::edit_character());
-    commands.push(create_character::create_character());
-    commands.push(create_character::initialize_character());
-    commands.push(unlock_hidden_ability::unlock_hidden_ability());
-    commands.push(upgrade_backpack::upgrade_backpack());
-    commands.push(reset_character_stats::reset_character_stats());
-    commands.push(unretire_character::unretire_character());
-    commands.push(character_sheet::character_sheet());
-    commands.push(create_character_post::create_character_post());
-    commands.push(create_emojis::create_emojis());
-    commands.push(edit_guild::edit_guild());
-    commands.push(edit_rules::edit_rules());
-    commands.push(encounter::encounter());
-    commands.push(rule::rule());
-    commands.push(status::status());
-    commands.push(potion::potion());
-    commands.push(nature::nature());
-    commands.push(item::item());
-    commands.push(ability::ability());
-    commands.push(admin_intervention::admin_intervention());
-    commands.push(area_attack_roll::area_attack_roll());
-    commands.push(add_quest_participant::add_quest_participant());
-    commands.push(complete_quest::complete_quest());
-    commands.push(create_quest::create_quest());
-    commands.push(create_role_reaction_post::create_role_reaction_post());
-    commands.push(remove_quest_participant::remove_quest_participant());
-    commands.push(retire_character::retire_character());
-    commands.push(attack_roll::attack_roll());
-    commands.push(calculate_hp_damage_modifier::calculate_hp_damage_modifier());
-    commands.push(efficiency::efficiency());
-    commands.push(give_currency::give_currency());
-    commands.push(learns::learns());
-    commands.push(metronome::metronome());
-    commands.push(poke_move::poke_move());
-    commands.push(stats::stats());
-    commands.push(stats::pokemon());
-    commands.push(pay::pay());
-    commands.push(pin_or_unpin::pin_or_unpin());
-    commands.push(player_info::player_info());
-    commands.push(reward_currency::reward_currency());
-    commands.push(reward_experience::reward_experience());
-    commands.push(reward_giving_combat_tutorial::reward_giving_combat_tutorial());
-    commands.push(reward_giving_tour::reward_giving_tour());
-    commands.push(reward_money::reward_money());
-    commands.push(reward_spar::reward_spar());
-    commands.push(reward_terastallization::reward_terastallization());
-    commands.push(roll::r());
-    commands.push(roll::roll());
-    commands.push(say::say());
-    commands.push(scale::scale());
-    commands.push(select_random::select_random());
-    commands.push(server_stats::server_stats());
-    commands.push(setting_time_offset::setting_time_offset());
-    commands.push(timestamp::timestamp());
-    commands.push(successive_action_roll::successive_action_roll());
-    commands.push(store_gm_experience::store_gm_experience());
-    commands.push(use_gm_experience::use_gm_experience());
-    commands.push(use_terastallization::use_terastallization());
-    commands.push(weather::weather());
-    commands.push(withdraw::withdraw());
-    commands.push(create_wallet::create_wallet());
-    commands.push(add_wallet_owner::add_wallet_owner());
-    commands.push(edit_wallet::edit_wallet());
-    commands.push(wallet_info::wallet_info());
-    commands
+    vec![
+        about::about(),
+        edit_character::edit_character(),
+        create_character::create_character(),
+        create_character::initialize_character(),
+        unlock_hidden_ability::unlock_hidden_ability(),
+        upgrade_backpack::upgrade_backpack(),
+        reset_character_stats::reset_character_stats(),
+        unretire_character::unretire_character(),
+        character_sheet::character_sheet(),
+        create_character_post::create_character_post(),
+        create_emojis::create_emojis(),
+        edit_guild::edit_guild(),
+        edit_rules::edit_rules(),
+        encounter::encounter(),
+        rule::rule(),
+        status::status(),
+        potion::potion(),
+        prune_emojis::prune_emojis(),
+        nature::nature(),
+        item::item(),
+        ability::ability(),
+        admin_intervention::admin_intervention(),
+        area_attack_roll::area_attack_roll(),
+        add_quest_participant::add_quest_participant(),
+        complete_quest::complete_quest(),
+        create_quest::create_quest(),
+        create_role_reaction_post::create_role_reaction_post(),
+        remove_quest_participant::remove_quest_participant(),
+        retire_character::retire_character(),
+        attack_roll::attack_roll(),
+        calculate_hp_damage_modifier::calculate_hp_damage_modifier(),
+        efficiency::efficiency(),
+        give_currency::give_currency(),
+        learns::learns(),
+        metronome::metronome(),
+        poke_move::poke_move(),
+        stats::stats(),
+        stats::pokemon(),
+        pay::pay(),
+        pin_or_unpin::pin_or_unpin(),
+        player_info::player_info(),
+        reward_currency::reward_currency(),
+        reward_experience::reward_experience(),
+        reward_giving_combat_tutorial::reward_giving_combat_tutorial(),
+        reward_giving_tour::reward_giving_tour(),
+        reward_money::reward_money(),
+        reward_spar::reward_spar(),
+        reward_terastallization::reward_terastallization(),
+        roll::r(),
+        roll::roll(),
+        say::say(),
+        scale::scale(),
+        select_random::select_random(),
+        server_stats::server_stats(),
+        setting_time_offset::setting_time_offset(),
+        timestamp::timestamp(),
+        successive_action_roll::successive_action_roll(),
+        store_gm_experience::store_gm_experience(),
+        use_gm_experience::use_gm_experience(),
+        use_terastallization::use_terastallization(),
+        weather::weather(),
+        withdraw::withdraw(),
+        create_wallet::create_wallet(),
+        add_wallet_owner::add_wallet_owner(),
+        edit_wallet::edit_wallet(),
+        wallet_info::wallet_info(),
+    ]
 }
 
 /// Commands which are only registered on the CoC server.

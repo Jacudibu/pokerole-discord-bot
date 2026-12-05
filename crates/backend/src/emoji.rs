@@ -66,6 +66,37 @@ pub async fn store_emoji(
     Ok(())
 }
 
+/// Forgets the server's emojis which are not in `existing`, and returns them.
+pub async fn remove_deleted_emojis(
+    database: &Pool<Sqlite>,
+    guild_id: i64,
+    existing: &[String],
+) -> Result<Vec<String>, sqlx::Error> {
+    let mut transaction = database.begin().await?;
+    let records = sqlx::query!(
+        "SELECT discord_string FROM emoji WHERE guild_id = ?",
+        guild_id
+    )
+    .fetch_all(&mut *transaction)
+    .await?;
+
+    let mut removed = Vec::new();
+    for record in records {
+        if !existing.contains(&record.discord_string) {
+            sqlx::query!(
+                "DELETE FROM emoji WHERE discord_string = ?",
+                record.discord_string
+            )
+            .execute(&mut *transaction)
+            .await?;
+            removed.push(record.discord_string);
+        }
+    }
+
+    transaction.commit().await?;
+    Ok(removed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -91,6 +122,39 @@ mod tests {
             ..key
         };
         assert!(!emoji_exists(&db, shiny).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn only_deleted_emojis_of_the_server_are_removed(
+        db: Pool<Sqlite>,
+    ) -> Result<(), sqlx::Error> {
+        sqlx::query!("INSERT INTO guild (id) VALUES (1), (2)")
+            .execute(&db)
+            .await?;
+        let key = EmojiKey {
+            guild_id: 1,
+            species_api_id: 25,
+            is_female: false,
+            is_shiny: false,
+            is_animated: false,
+        };
+        let shiny = EmojiKey {
+            is_shiny: true,
+            ..key
+        };
+        let other_guild = EmojiKey { guild_id: 2, ..key };
+        store_emoji(&db, key, "<:kept:1>").await?;
+        store_emoji(&db, shiny, "<:deleted:2>").await?;
+        store_emoji(&db, other_guild, "<:elsewhere:3>").await?;
+
+        let existing = ["<:kept:1>".to_string()];
+        let removed = remove_deleted_emojis(&db, 1, &existing).await?;
+
+        assert_eq!(vec!["<:deleted:2>".to_string()], removed);
+        assert!(emoji_exists(&db, key).await?);
+        assert!(!emoji_exists(&db, shiny).await?);
+        assert!(emoji_exists(&db, other_guild).await?);
         Ok(())
     }
 }

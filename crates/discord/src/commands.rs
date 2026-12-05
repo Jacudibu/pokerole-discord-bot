@@ -34,6 +34,7 @@ pub mod pin_or_unpin;
 pub mod player_info;
 pub mod poke_move;
 pub mod potion;
+pub mod prune_emojis;
 mod quest_errors;
 pub mod remove_quest_participant;
 pub mod reset_character_stats;
