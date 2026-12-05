@@ -10,6 +10,7 @@ pub mod attack_roll;
 pub mod calculate_hp_damage_modifier;
 pub mod complete_quest;
 pub mod create_quest;
+pub mod create_role_reaction_post;
 pub mod create_wallet;
 pub mod edit_wallet;
 pub mod efficiency;

@@ -1,12 +1,6 @@
 use crate::Error;
 use crate::shared::data::Data;
-use serenity::all::{
-    ComponentInteraction, ComponentInteractionDataKind, CreateInteractionResponse,
-    CreateInteractionResponseMessage, CreateMessage, FullEvent, GuildId, Interaction,
-};
-use serenity::client::Context;
-use serenity::model::id::ChannelId;
-use sqlx::{Pool, Sqlite};
+use serenity::all::{ComponentInteraction, ComponentInteractionDataKind, FullEvent, Interaction};
 
 mod button_interaction;
 mod guild_member_removal;
@@ -77,49 +71,4 @@ fn parse_interaction_command(custom_id: &str) -> (&str, Vec<&str>) {
         command.expect("Commands should never be empty at this point!"),
         args,
     )
-}
-
-async fn send_ephemeral_reply(
-    interaction: &&ComponentInteraction,
-    context: &Context,
-    content: &str,
-) -> Result<(), Error> {
-    interaction
-        .create_response(
-            context,
-            CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .ephemeral(true)
-                    .content(content),
-            ),
-        )
-        .await?;
-    Ok(())
-}
-
-async fn try_send_error_to_server(
-    ctx: &Context,
-    guild: GuildId,
-    database: &Pool<Sqlite>,
-    message: impl Into<String>,
-) {
-    let guild_id_value = guild.get() as i64;
-    let record = sqlx::query!(
-        "SELECT action_log_channel_id FROM guild WHERE id = ?",
-        guild_id_value
-    )
-    .fetch_one(database)
-    .await;
-
-    let Ok(record) = record else {
-        return;
-    };
-
-    let Some(action_log_channel_id) = record.action_log_channel_id else {
-        return;
-    };
-
-    let _ = ChannelId::new(action_log_channel_id as u64)
-        .send_message(ctx, CreateMessage::new().content(message))
-        .await;
 }

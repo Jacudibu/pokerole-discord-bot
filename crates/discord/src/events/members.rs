@@ -1,9 +1,9 @@
 //! Gives new members the default role and keeps the cached names up to date.
 
-use backend::guild::{action_log_channel_id, default_member_role_id};
+use crate::action_log_message::send_to_action_log;
+use backend::guild::default_member_role_id;
 use pokerole_discord_bot::{Data, Error};
-use serenity::all::{ChannelId, Context, CreateMessage, GuildId, Member, RoleId};
-use sqlx::{Pool, Sqlite};
+use serenity::all::{Context, Member, RoleId};
 
 pub async fn handle_addition(ctx: &Context, data: &Data, member: &Member) -> Result<(), Error> {
     let guild_id = member.guild_id.get() as i64;
@@ -32,20 +32,5 @@ pub async fn update_name(data: &Data, member: &Member) {
     let name = member.nick.as_ref().unwrap_or(&member.user.name).clone();
     data.cache
         .update_or_add_user_name(&member.guild_id, &member.user.id, name, &data.database)
-        .await;
-}
-
-/// Failures are ignored, as there is nowhere else to report them.
-async fn send_to_action_log(
-    ctx: &Context,
-    database: &Pool<Sqlite>,
-    guild_id: GuildId,
-    message: String,
-) {
-    let Ok(Some(channel_id)) = action_log_channel_id(database, guild_id.get() as i64).await else {
-        return;
-    };
-    let _ = ChannelId::new(channel_id as u64)
-        .send_message(ctx, CreateMessage::new().content(message))
         .await;
 }

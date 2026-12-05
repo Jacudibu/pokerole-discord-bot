@@ -41,7 +41,9 @@ pub use shared::data::Data;
 pub use shared::dice_rolls::render_roll;
 pub use shared::emoji::{get_any_pokemon_emoji_with_space, get_character_emoji};
 pub use shared::enums::RegularPokemonTypes;
+// Only until `/edit_guild` moves.
 pub use shared::game_data_lookup::GameDataLookup;
+pub use shared::permissions::does_role_have_dangerous_permissions;
 pub use shared::utility::button_building::create_button;
 pub use shared::utility::error_handling::handle_error_during_message_edit;
 pub use shared::utility::error_handling::log_error;

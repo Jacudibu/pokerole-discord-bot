@@ -16,7 +16,6 @@ pub(crate) mod autocompletion;
 
 mod ability;
 mod create_emojis;
-mod create_role_reaction_post;
 mod encounter;
 mod item;
 mod learns;
@@ -57,7 +56,6 @@ pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
         create_emojis::create_emojis(),
         encounter::encounter(),
         potion::potion(),
-        create_role_reaction_post::create_role_reaction_post(),
         //prune_emojis::prune_emojis(),
         pin_or_unpin::pin_or_unpin(),
     ];

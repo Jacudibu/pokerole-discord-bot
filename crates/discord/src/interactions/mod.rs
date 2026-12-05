@@ -6,6 +6,7 @@ pub mod quest;
 pub mod roll_again;
 pub mod stat_editor;
 pub mod time_offset;
+pub mod toggle_role;
 
 use crate::error_log::send_error_to_log_channel;
 use crate::events::{self, emoji_reaction, members};
@@ -27,6 +28,10 @@ pub async fn handle_events(
         }
         if time_offset::is_time_offset(component) {
             return time_offset::handle(framework.serenity_context, component, framework.user_data)
+                .await;
+        }
+        if toggle_role::is_toggle_role(component) {
+            return toggle_role::handle(framework.serenity_context, component, framework.user_data)
                 .await;
         }
         if stat_editor::is_stat_editor(component) {

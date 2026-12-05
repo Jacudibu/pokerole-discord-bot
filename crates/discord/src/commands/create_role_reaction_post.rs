@@ -1,10 +1,11 @@
-use crate::commands::create_role_reaction_post::CreateRoleError::RoleWasNone;
-use crate::commands::{Error, send_ephemeral_reply};
-use crate::shared::utility::button_building::create_button;
-use crate::shared::{PoiseContext, permissions};
-use serenity::all::{CreateActionRow, CreateMessage};
-use serenity::builder::CreateButton;
-use serenity::model::guild::Role;
+//! `/create_role_reaction_post`. The buttons are handled in `interactions::toggle_role`.
+
+use crate::interactions::toggle_role;
+use poise::CreateReply;
+use pokerole_discord_bot::{
+    Error, PoiseContext, create_button, does_role_have_dangerous_permissions,
+};
+use serenity::all::{CreateActionRow, CreateButton, CreateMessage, Role};
 
 /// Create a post that allows users to assign non-administrative roles to themselves.
 #[poise::command(
@@ -50,7 +51,7 @@ pub async fn create_role_reaction_post(
     .flat_map(|x| match x {
         Ok(x) => Some(x),
         Err(e) => match e {
-            RoleWasNone => None,
+            CreateRoleError::RoleWasNone => None,
             CreateRoleError::EvilPermission(role) => {
                 issues.push_str(&format!(
                     "Role with dangerous permissions detected which should not be self-assignable by everyone: @{role}. I'll skip that one.\n"
@@ -64,7 +65,10 @@ pub async fn create_role_reaction_post(
     .map(|chunk| CreateActionRow::Buttons(chunk.to_vec()))
     .collect::<Vec<CreateActionRow>>();
 
-    let _ = send_ephemeral_reply(&ctx, if issues.is_empty() { "ok" } else { &issues }).await;
+    let reply = if issues.is_empty() { "ok" } else { &issues };
+    let _ = ctx
+        .send(CreateReply::default().ephemeral(true).content(reply))
+        .await;
     let _ = channel
         .send_message(
             ctx,
@@ -86,10 +90,10 @@ enum CreateRoleError {
 
 fn add_button(emoji: Option<String>, role: Option<Role>) -> Result<CreateButton, CreateRoleError> {
     let Some(role) = role else {
-        return Err(RoleWasNone);
+        return Err(CreateRoleError::RoleWasNone);
     };
 
-    if permissions::does_role_have_dangerous_permissions(&role) {
+    if does_role_have_dangerous_permissions(&role) {
         return Err(CreateRoleError::EvilPermission(role.name));
     }
 
@@ -97,7 +101,7 @@ fn add_button(emoji: Option<String>, role: Option<Role>) -> Result<CreateButton,
 
     Ok(create_button(
         format!("{emoji} @{}", role.name).trim(),
-        &format!("toggle-role_{}", role.id),
+        &toggle_role::custom_id(role.id),
         false,
     ))
 }

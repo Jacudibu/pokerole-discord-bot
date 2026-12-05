@@ -1,3 +1,4 @@
+mod action_log_message;
 mod commands;
 mod error_log;
 mod events;
@@ -7,12 +8,13 @@ mod quest_post;
 use backend::errors::CommandInvocationError;
 use commands::{
     about, add_quest_participant, add_wallet_owner, admin_intervention, area_attack_roll,
-    attack_roll, calculate_hp_damage_modifier, complete_quest, create_quest, create_wallet,
-    edit_wallet, efficiency, give_currency, pay, player_info, remove_quest_participant,
-    reward_currency, reward_experience, reward_giving_combat_tutorial, reward_giving_tour,
-    reward_money, reward_spar, reward_terastallization, roll, say, scale, select_random,
-    server_stats, setting_time_offset, store_gm_experience, successive_action_roll,
-    use_gm_experience, use_terastallization, wallet_info, weather, withdraw,
+    attack_roll, calculate_hp_damage_modifier, complete_quest, create_quest,
+    create_role_reaction_post, create_wallet, edit_wallet, efficiency, give_currency, pay,
+    player_info, remove_quest_participant, reward_currency, reward_experience,
+    reward_giving_combat_tutorial, reward_giving_tour, reward_money, reward_spar,
+    reward_terastallization, roll, say, scale, select_random, server_stats, setting_time_offset,
+    store_gm_experience, successive_action_roll, use_gm_experience, use_terastallization,
+    wallet_info, weather, withdraw,
 };
 use env_logger::Builder;
 use log::LevelFilter;
@@ -98,6 +100,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
     commands.push(add_quest_participant::add_quest_participant());
     commands.push(complete_quest::complete_quest());
     commands.push(create_quest::create_quest());
+    commands.push(create_role_reaction_post::create_role_reaction_post());
     commands.push(remove_quest_participant::remove_quest_participant());
     commands.push(attack_roll::attack_roll());
     commands.push(calculate_hp_damage_modifier::calculate_hp_damage_modifier());

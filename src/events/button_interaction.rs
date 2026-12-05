@@ -1,20 +1,16 @@
 use crate::shared::game_data_lookup::GameDataLookup;
-use std::str::FromStr;
 
 use serenity::all::{
     ActionRow, ActionRowComponent, Button, ButtonKind, ComponentInteraction, ComponentType,
     CreateInteractionResponse, CreateInteractionResponseFollowup, CreateInteractionResponseMessage,
-    CreateSelectMenuKind, CreateSelectMenuOption, RoleId,
+    CreateSelectMenuKind, CreateSelectMenuOption,
 };
 use serenity::builder::{CreateActionRow, CreateButton, CreateSelectMenu};
 use serenity::client::Context;
 
-use crate::events::{
-    FrameworkContext, parse_interaction_command, send_ephemeral_reply, try_send_error_to_server,
-};
-use crate::shared::errors::CommandInvocationError;
+use crate::events::{FrameworkContext, parse_interaction_command};
 use crate::shared::utility::message_splitting;
-use crate::shared::{clunky_stuff, emoji, permissions};
+use crate::shared::{clunky_stuff, emoji};
 use crate::{Error, shared};
 use game_data::GameData;
 
@@ -144,62 +140,7 @@ pub async fn handle_button_interaction(
                 )
                 .await?;
         }
-        "toggle-role" => {
-            toggle_role(framework.serenity_context, &framework, interaction, args).await?
-        }
         &_ => {}
-    }
-
-    Ok(())
-}
-
-async fn toggle_role(
-    context: &Context,
-    framework: &FrameworkContext<'_>,
-    interaction: &&ComponentInteraction,
-    args: Vec<&str>,
-) -> Result<(), Error> {
-    let guild_id = interaction.guild_id.unwrap();
-    let Ok(role_id) = u64::from_str(args[0]) else {
-        return Err(Box::new(
-            CommandInvocationError::new(format!("Invalid role ID in request: {}", args[0]))
-                .should_be_logged(),
-        ));
-    };
-    let role_id = RoleId::new(role_id);
-    let role = context.http.get_guild_role(guild_id, role_id).await?;
-
-    if permissions::does_role_have_dangerous_permissions(&role) {
-        return Err(Box::new(
-            CommandInvocationError::new(format!(
-                "Someone tried assigning themselves a role with dangerous permissions: {}",
-                args[0]
-            ))
-            .should_be_logged(),
-        ));
-    }
-
-    let member = interaction.member.clone().unwrap();
-    let response: Result<String, String> = if member.roles.contains(&role_id) {
-        if let Err(e) = member.remove_role(context, &role).await {
-            Err(format!("Failed to remove the role {role}: {e}"))
-        } else {
-            Ok(format!("Removed the role {role}."))
-        }
-    } else if let Err(e) = member.add_role(context, &role).await {
-        Err(format!("Failed to add the role {role}: {e}"))
-    } else {
-        Ok(format!("Assigned the role {role}."))
-    };
-
-    match response {
-        Ok(response) => {
-            let _ = send_ephemeral_reply(interaction, context, &response).await;
-        }
-        Err(error) => {
-            let _ = send_ephemeral_reply(interaction, context, &error).await;
-            try_send_error_to_server(context, guild_id, &framework.user_data.database, error).await;
-        }
     }
 
     Ok(())
