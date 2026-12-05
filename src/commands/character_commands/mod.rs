@@ -5,7 +5,6 @@ use crate::shared::utility::{input_validation, level_calculations};
 use crate::shared::{PoiseContext, emoji};
 use poise::Command;
 
-mod character_sheet;
 mod create_character;
 mod create_character_post;
 mod edit_character;
@@ -17,7 +16,6 @@ mod upgrade_backpack;
 
 pub fn get_all_commands() -> Vec<Command<Data, Error>> {
     vec![
-        character_sheet::character_sheet(),
         edit_character::edit_character(),
         create_character::create_character(),
         create_character::initialize_character(),
