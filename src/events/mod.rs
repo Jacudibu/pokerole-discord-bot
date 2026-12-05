@@ -97,14 +97,6 @@ async fn send_ephemeral_reply(
     Ok(())
 }
 
-async fn send_error(
-    interaction: &&ComponentInteraction,
-    context: &Context,
-    content: &str,
-) -> Result<(), Error> {
-    send_ephemeral_reply(interaction, context, content).await
-}
-
 async fn try_send_error_to_server(
     ctx: &Context,
     guild: GuildId,

@@ -19,7 +19,6 @@ pub async fn handle_select_menu_interaction(
     let (command, _) = events::parse_interaction_command(interaction.data.custom_id.as_str());
     match command {
         DATASET_SELECT_ID => dataset_select(framework, interaction).await,
-        "timestamp-offset" => timestamp_offset(framework, interaction).await,
         _ => Ok(()),
     }
 }
@@ -90,80 +89,4 @@ async fn dataset_select(
         .await?;
 
     Ok(())
-}
-
-async fn timestamp_offset(
-    framework: FrameworkContext<'_>,
-    interaction: &&ComponentInteraction,
-) -> Result<(), Error> {
-    let args = extract_interaction_args(&interaction.data.kind)?;
-
-    if args.len() != 2 {
-        return Err(ParseError::new(format!("Unexpected arguments: {args:?}")).into());
-    }
-
-    let hours = args[0].parse::<i32>()?;
-    let minutes = args[1].parse::<i32>()?;
-
-    let user_id = interaction.user.id.get() as i64;
-    let user = sqlx::query!(
-        "SELECT setting_time_offset_hours, setting_time_offset_minutes FROM user WHERE id = ?",
-        user_id
-    )
-    .fetch_one(&framework.user_data.database)
-    .await;
-
-    match user {
-        Ok(_) => {
-            let result = sqlx::query!(
-                "UPDATE user SET setting_time_offset_hours = ?, setting_time_offset_minutes = ? WHERE id = ?",
-                hours,
-                minutes,
-                user_id
-                ).execute(&framework.user_data.database).await;
-            if result.is_ok() && result?.rows_affected() == 1 {
-                events::send_ephemeral_reply(
-                    interaction,
-                    framework.serenity_context,
-                    "Successfully set your local time!",
-                )
-                .await?;
-                Ok(())
-            } else {
-                events::send_error(
-                    interaction,
-                    framework.serenity_context,
-                    "Unable to update your time offsets. Mh! Weird.",
-                )
-                .await?;
-                Ok(())
-            }
-        }
-        Err(_) => {
-            let result = sqlx::query!(
-                "INSERT INTO user (id, setting_time_offset_hours, setting_time_offset_minutes) VALUES (?, ?, ?) RETURNING id",
-                user_id,
-                hours,
-                minutes,
-                ).fetch_one(&framework.user_data.database).await;
-
-            if result.is_ok() {
-                events::send_ephemeral_reply(
-                    interaction,
-                    framework.serenity_context,
-                    "Successfully set your local time!",
-                )
-                .await?;
-                Ok(())
-            } else {
-                events::send_error(
-                    interaction,
-                    framework.serenity_context,
-                    "Unable to create a user entry for you. Mh! Weird.",
-                )
-                .await?;
-                Ok(())
-            }
-        }
-    }
 }

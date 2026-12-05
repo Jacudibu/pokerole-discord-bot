@@ -6,6 +6,7 @@ pub mod ignore;
 pub mod quest;
 pub mod roll_again;
 pub mod stat_editor;
+pub mod time_offset;
 
 use crate::error_log::send_error_to_log_channel;
 use crate::events::{self, emoji_reaction, members};
@@ -27,6 +28,10 @@ pub async fn handle_events(
         }
         if ignore::is_ignore(component) {
             return ignore::handle(framework.serenity_context, component).await;
+        }
+        if time_offset::is_time_offset(component) {
+            return time_offset::handle(framework.serenity_context, component, framework.user_data)
+                .await;
         }
         if stat_editor::is_stat_editor(component) {
             return stat_editor::handle(framework, component).await;
