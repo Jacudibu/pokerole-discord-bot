@@ -8,15 +8,6 @@ pub struct Nature {
 }
 
 impl Nature {
-    pub fn build_string(&self) -> impl Into<String> {
-        format!(
-            "### {}\n**Keywords**: {}\n*{}*",
-            self.name, self.keywords, self.description
-        )
-    }
-}
-
-impl Nature {
     pub fn from_pokerole(raw: &RawPokeroleNature) -> Self {
         Nature {
             name: raw.name.clone(),

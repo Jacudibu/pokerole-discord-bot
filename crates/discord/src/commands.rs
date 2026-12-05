@@ -20,6 +20,7 @@ pub mod give_currency;
 pub mod item;
 pub mod learns;
 pub mod metronome;
+pub mod nature;
 pub mod pay;
 pub mod player_info;
 pub mod poke_move;
