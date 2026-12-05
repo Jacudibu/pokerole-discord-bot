@@ -1,4 +1,3 @@
-use crate::commands::get_servers_this_user_is_active_in;
 use crate::shared;
 use crate::shared::PoiseContext;
 use crate::shared::enums::RegularPokemonTypes;
@@ -130,10 +129,11 @@ pub async fn autocomplete_server_name<'a>(
     ctx: PoiseContext<'a>,
     partial: &'a str,
 ) -> CreateAutocompleteResponse {
-    let known_servers = get_servers_this_user_is_active_in(&ctx).await;
+    let user_id = ctx.author().id.get() as i64;
+    let known_servers = backend::guild::named_servers_of_user(&ctx.data().database, user_id).await;
 
     if let Ok(entries) = known_servers {
-        filter_and_sort(partial, entries.iter().map(|x| x.name.as_ref().unwrap()), 0)
+        filter_and_sort(partial, entries.iter().map(|x| &x.name), 0)
     } else {
         CreateAutocompleteResponse::new()
     }

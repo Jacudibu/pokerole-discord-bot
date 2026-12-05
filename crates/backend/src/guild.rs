@@ -17,6 +17,36 @@ pub struct SpeciesCount {
     pub count: i64,
 }
 
+#[derive(Debug, PartialEq)]
+pub struct NamedServer {
+    pub id: i64,
+    pub name: String,
+}
+
+/// The servers a user is on, as far as they have been given a name.
+pub async fn named_servers_of_user(
+    database: &Pool<Sqlite>,
+    user_id: i64,
+) -> Result<Vec<NamedServer>, sqlx::Error> {
+    let records = sqlx::query!(
+        "SELECT guild.id as id, guild.name as name FROM guild \
+         JOIN user_in_guild ON guild.id = user_in_guild.guild_id \
+         WHERE user_in_guild.user_id = ? and guild.name IS NOT NULL",
+        user_id
+    )
+    .fetch_all(database)
+    .await?;
+    Ok(records
+        .into_iter()
+        .filter_map(|record| {
+            record.name.map(|name| NamedServer {
+                id: record.id,
+                name,
+            })
+        })
+        .collect())
+}
+
 /// The action log channels of all servers which have one.
 pub async fn action_log_channel_ids(database: &Pool<Sqlite>) -> Result<Vec<i64>, sqlx::Error> {
     let records = sqlx::query!("SELECT action_log_channel_id FROM guild")

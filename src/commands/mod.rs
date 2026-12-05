@@ -19,7 +19,6 @@ mod timestamp;
 
 mod character_commands;
 mod edit_guild;
-mod edit_rules;
 mod pin_or_unpin;
 mod prune_emojis;
 
@@ -28,7 +27,6 @@ pub use character_commands::announce_level_up;
 pub fn get_all_global_commands() -> Vec<Command<Data, Error>> {
     let mut result = vec![
         edit_guild::edit_guild(),
-        edit_rules::edit_rules(),
         timestamp::timestamp(),
         prune_emojis::prune_emojis(),
         create_emojis::create_emojis(),
@@ -340,28 +338,4 @@ pub async fn pokemon_from_autocomplete_string<'a>(
             name,
         )
         .await
-}
-
-pub struct ServerData {
-    id: i64,
-    name: Option<String>,
-}
-
-async fn get_servers_this_user_is_active_in(
-    ctx: &PoiseContext<'_>,
-) -> Result<Vec<ServerData>, sqlx::Error> {
-    let user_id = ctx.author().id.get() as i64;
-
-    sqlx::query_as!(
-        ServerData,
-        "
-SELECT guild.id as id, guild.name as name
-FROM guild
-JOIN user_in_guild
-    ON guild.id = user_in_guild.guild_id
-WHERE user_in_guild.user_id = ? and guild.name IS NOT NULL",
-        user_id
-    )
-    .fetch_all(&ctx.data().database)
-    .await
 }
