@@ -5,7 +5,7 @@ use crate::autocompletion::{autocomplete_rule, autocomplete_server_name};
 use crate::{Error, PoiseContext};
 use backend::errors::CommandInvocationError;
 use backend::guild::rules::{
-    CloneRulesError, Rule, clone_rules, delete_rule, save_rule, validate_rule,
+    CloneRulesError, DeleteRuleError, Rule, clone_rules, delete_rule, save_rule, validate_rule,
 };
 use poise::CreateReply;
 
@@ -64,12 +64,7 @@ async fn delete(
 ) -> Result<(), Error> {
     delete_rule(&ctx.data().database, guild_id(&ctx), &name)
         .await
-        .map_err(|e| {
-            CommandInvocationError::new(format!(
-                "Was unable to delete a rule with name {name}: {e}"
-            ))
-            .should_be_logged()
-        })?;
+        .map_err(delete_error)?;
 
     reply(&ctx, "Rule was deleted!").await?;
     log_action(
@@ -106,6 +101,14 @@ async fn clone(
     )
     .await;
     Ok(())
+}
+
+/// Only database failures are logged, an unknown rule is the user's mistake.
+fn delete_error(error: DeleteRuleError) -> Error {
+    match error {
+        DeleteRuleError::Database(_) => error.into(),
+        DeleteRuleError::NotFound { .. } => CommandInvocationError::new(error.to_string()).into(),
+    }
 }
 
 /// Only database failures are logged, the rest are the user's mistakes.

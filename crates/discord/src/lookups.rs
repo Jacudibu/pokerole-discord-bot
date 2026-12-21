@@ -222,7 +222,7 @@ pub async fn ensure_user_exists<'a>(ctx: &PoiseContext<'a>, user_id: i64, guild_
                         .await;
                 }
             }
-            Err(_) => todo!(),
+            Err(e) => log::warn!("Failed to add user {user_id} to guild {guild_id}: {e}"),
         };
     }
 }

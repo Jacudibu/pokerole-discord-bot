@@ -97,19 +97,49 @@ pub async fn save_rule(
     Ok(())
 }
 
-/// Succeeds even if there is no rule with that name.
+#[derive(Debug)]
+pub enum DeleteRuleError {
+    NotFound { name: String },
+    Database(sqlx::Error),
+}
+
+impl fmt::Display for DeleteRuleError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotFound { name } => write!(
+                f,
+                "Unable to find a rule named **{name}** on this server, sorry!"
+            ),
+            Self::Database(error) => write!(f, "Unable to delete the rule: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for DeleteRuleError {}
+
+impl From<sqlx::Error> for DeleteRuleError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Database(error)
+    }
+}
+
 pub async fn delete_rule(
     database: &Pool<Sqlite>,
     guild_id: i64,
     name: &str,
-) -> Result<(), sqlx::Error> {
-    sqlx::query!(
+) -> Result<(), DeleteRuleError> {
+    let result = sqlx::query!(
         "DELETE FROM guild_rules WHERE guild_id = ? AND name = ?",
         guild_id,
         name
     )
     .execute(database)
     .await?;
+    if result.rows_affected() == 0 {
+        return Err(DeleteRuleError::NotFound {
+            name: name.to_string(),
+        });
+    }
     Ok(())
 }
 
@@ -255,6 +285,10 @@ mod tests {
 
         delete_rule(&db, 1, "Naps").await?;
         assert!(find_rule(&db, 1, "Naps").await.is_err());
+        assert!(matches!(
+            delete_rule(&db, 1, "Naps").await,
+            Err(DeleteRuleError::NotFound { .. })
+        ));
         Ok(())
     }
 

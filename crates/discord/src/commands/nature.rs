@@ -6,7 +6,7 @@ use crate::{Error, PoiseContext};
 use game_data::nature::Nature;
 use poise::CreateReply;
 
-/// Display an Ability
+/// Display a Nature
 #[poise::command(slash_command)]
 pub async fn nature(
     ctx: PoiseContext<'_>,

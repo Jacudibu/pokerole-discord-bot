@@ -76,8 +76,12 @@ fn get_user_name(
 
 impl Cache {
     pub async fn rebuild_everything(&self, context: &serenity::all::Context, db: &Pool<Sqlite>) {
-        let Ok(guilds) = context.http.get_guilds(None, None).await else {
-            todo!()
+        let guilds = match context.http.get_guilds(None, None).await {
+            Ok(guilds) => guilds,
+            Err(e) => {
+                log::warn!("Failed to load the guilds, keeping the cached names: {e}");
+                return;
+            }
         };
 
         let mut guild_cache = self.guild_cache.lock().await;
@@ -122,11 +126,13 @@ impl Cache {
         context: &serenity::all::Context,
         guilds: Vec<GuildInfo>,
     ) {
-        guild_cache.clear();
-
         for x in guilds {
-            let Ok(members) = context.http.get_guild_members(x.id, None, None).await else {
-                todo!()
+            let members = match context.http.get_guild_members(x.id, None, None).await {
+                Ok(members) => members,
+                Err(e) => {
+                    log::warn!("Failed to load the members of guild {}: {e}", x.id);
+                    continue;
+                }
             };
 
             let mut member_names = HashMap::new();
@@ -147,15 +153,19 @@ impl Cache {
         db: &Pool<Sqlite>,
         guild_cache: &HashMap<GuildId, GuildCacheItem>,
     ) {
-        character_cache.clear();
-
-        let Ok(entries) =
-            sqlx::query!("SELECT id, name, user_id, guild_id, is_retired FROM character")
+        let entries =
+            match sqlx::query!("SELECT id, name, user_id, guild_id, is_retired FROM character")
                 .fetch_all(db)
                 .await
-        else {
-            todo!()
-        };
+            {
+                Ok(entries) => entries,
+                Err(e) => {
+                    log::warn!("Failed to load the characters, keeping the cached ones: {e}");
+                    return;
+                }
+            };
+
+        character_cache.clear();
 
         for record in entries {
             let guild_id = GuildId::from(record.guild_id as u64);
@@ -182,6 +192,26 @@ mod tests {
     use crate::{Error, database_mocks};
     use serenity::all::{GuildId, UserId};
     use sqlx::{Pool, Sqlite};
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn characters_stay_cached_if_reloading_fails(db: Pool<Sqlite>) -> Result<(), Error> {
+        let data = database_mocks::data(db).await;
+        let (guild_id, user_id, character_id) = (100, 200, 300);
+        database_mocks::guild(&data.database, guild_id).await;
+        database_mocks::user(&data.database, user_id).await;
+        database_mocks::character(&data, guild_id, user_id, character_id, "Test Character").await;
+
+        data.database.close().await;
+        data.cache.update_character_names(&data.database).await;
+
+        assert!(
+            data.cache
+                .get_characters()
+                .await
+                .contains_key(&character_id)
+        );
+        Ok(())
+    }
 
     #[sqlx::test(migrations = "../../migrations")]
     async fn user_name_can_be_added_for_an_uncached_guild(db: Pool<Sqlite>) -> Result<(), Error> {
