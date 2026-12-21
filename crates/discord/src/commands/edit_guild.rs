@@ -175,7 +175,7 @@ const MAX_CURRENCY_NAME_LENGTH: usize = 32;
 /// Create a new currency for this server.
 #[poise::command(slash_command)]
 pub async fn create(ctx: PoiseContext<'_>, name: String, emoji: Emoji) -> Result<(), Error> {
-    validate_user_input(&name, MAX_CURRENCY_NAME_LENGTH)?;
+    validate_user_input(&name, MAX_CURRENCY_NAME_LENGTH).map_err(CommandInvocationError::new)?;
 
     let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
     ensure_guild_exists(&ctx, guild_id).await?;
@@ -202,7 +202,8 @@ pub async fn edit(
     new_name: String,
     new_emoji: Emoji,
 ) -> Result<(), Error> {
-    validate_user_input(&new_name, MAX_CURRENCY_NAME_LENGTH)?;
+    validate_user_input(&new_name, MAX_CURRENCY_NAME_LENGTH)
+        .map_err(CommandInvocationError::new)?;
 
     let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
     let existing = currency::get_currency(&ctx.data().database, guild_id, &currency).await?;

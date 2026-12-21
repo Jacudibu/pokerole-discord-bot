@@ -4,7 +4,7 @@ use crate::cache::{CharacterCacheItem, WalletCacheItem};
 use crate::data::Data;
 use crate::game_data_lookup::GameDataLookup;
 use crate::{Error, PoiseContext};
-use backend::errors::{DatabaseError, ParseError};
+use backend::errors::{DatabaseError, ParseError, ValidationError};
 use game_data::pokemon::Pokemon;
 use poise::CreateReply;
 use serenity::model::guild::Member;
@@ -94,24 +94,26 @@ pub async fn parse_character_names<'a>(
     ctx: &PoiseContext<'a>,
     guild_id: u64,
     names: &[String],
-) -> Result<Vec<CharacterCacheItem>, String> {
+) -> Result<Vec<CharacterCacheItem>, ValidationError> {
     let mut result: Vec<CharacterCacheItem> = Vec::new();
 
     for x in names {
         if let Some(character) = parse_user_input_to_character(ctx.data(), guild_id, x).await {
             result.push(character);
         } else {
-            return Err(format!("Unable to find a character named {}", x));
+            return Err(ValidationError::new(format!(
+                "Unable to find a character named {x}"
+            )));
         }
     }
 
     let mut ids = Vec::new();
     for x in &result {
         if ids.contains(&x.id) {
-            return Err(format!(
+            return Err(ValidationError::new(format!(
                 "Duplicate character: {}",
                 x.get_autocomplete_name()
-            ));
+            )));
         }
 
         ids.push(x.id);

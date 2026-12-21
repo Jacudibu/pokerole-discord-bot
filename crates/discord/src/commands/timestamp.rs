@@ -1,6 +1,7 @@
 //! `/timestamp`
 
 use crate::{Error, PoiseContext};
+use backend::errors::CommandInvocationError;
 use backend::time_offset::{LocalTimeInput, TimeOffset, load_time_offset, unix_timestamp};
 use chrono::{DateTime, Utc};
 use poise::CreateReply;
@@ -25,7 +26,8 @@ pub async fn timestamp(
         month,
         year,
     };
-    let timestamp = unix_timestamp(input, offset.unwrap_or(TimeOffset::UTC), now)?;
+    let timestamp = unix_timestamp(input, offset.unwrap_or(TimeOffset::UTC), now)
+        .map_err(|e| CommandInvocationError::new(e.to_string()))?;
 
     if offset.is_none() {
         ctx.send(

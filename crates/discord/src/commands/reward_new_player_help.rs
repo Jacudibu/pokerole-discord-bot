@@ -14,7 +14,7 @@ pub async fn track_and_reward(
     let guild_id = ctx.guild_id().expect("Command is guild_only").get();
     let characters = match parse_character_names(ctx, guild_id, &[character_name]).await {
         Ok(characters) => characters,
-        Err(error) => return send_error(ctx, &error).await,
+        Err(error) => return send_error(ctx, &error.to_string()).await,
     };
     let Some(character) = characters.into_iter().next() else {
         return send_error(ctx, "Unable to find a character with that name.").await;

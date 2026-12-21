@@ -43,7 +43,7 @@ pub async fn reward_terastallization(
     let guild_id = ctx.guild_id().expect("Command is guild_only").get();
     let characters = match parse_character_names(&ctx, guild_id, &names).await {
         Ok(characters) => characters,
-        Err(error) => return send_error(&ctx, &error).await,
+        Err(error) => return send_error(&ctx, &error.to_string()).await,
     };
     let targets = characters
         .iter()
