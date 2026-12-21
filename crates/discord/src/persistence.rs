@@ -1,7 +1,5 @@
-//! Queries for guild setup, data sources and currency names.
+//! Queries for data sources and currency names.
 
-use crate::Error;
-use backend::errors::CommandInvocationError;
 use game_data::{BASE_DATA_ID, MultiSourceGameData};
 use log::warn;
 use sqlx::{Pool, Sqlite};
@@ -77,47 +75,6 @@ pub async fn get_user_active_data_source_id(database: &Pool<Sqlite>, user_id: i6
             BASE_DATA_ID
         }
     }
-}
-
-pub async fn create_guild(database: &Pool<Sqlite>, guild_id: i64) -> Result<(), Error> {
-    if let Err(e) = sqlx::query!("INSERT INTO guild (id) VALUES (?)", guild_id,)
-        .execute(database)
-        .await
-    {
-        return Err(Box::new(CommandInvocationError::new(format!(
-            "Something went wrong whilst creating a new guild! {}",
-            e
-        ))));
-    }
-
-    match sqlx::query!(
-        "INSERT INTO currency (id, guild_id, name, emoji) VALUES (?, ?, ?, ?) RETURNING *",
-        Option::<i64>::None, // id is auto-generated
-        guild_id,
-        "Poke",
-        game_data::emoji::POKE_COIN
-    )
-    .fetch_one(database)
-    .await
-    {
-        Ok(default_currency_id) => {
-            sqlx::query!(
-                "UPDATE guild SET default_currency_id = ? WHERE id = ?",
-                default_currency_id.id,
-                guild_id
-            )
-            .execute(database)
-            .await?;
-        }
-        Err(e) => {
-            return Err(Box::new(CommandInvocationError::new(format!(
-                "Something went wrong whilst creating default currency for new guild! {}",
-                e
-            ))));
-        }
-    }
-
-    Ok(())
 }
 
 /// Returns a vec of all currency names within the provided guild.

@@ -3,7 +3,69 @@
 pub mod rules;
 pub mod settings;
 
+use game_data::emoji::POKE_COIN;
 use sqlx::{Pool, Sqlite};
+
+/// The currency every server starts out with.
+const DEFAULT_CURRENCY_NAME: &str = "Poké";
+
+/// Registers the server if necessary and makes sure it has a default currency.
+/// A server which lacks one, for example because an earlier setup failed halfway, gets it now.
+/// Concurrent calls for the same server are fine.
+pub async fn ensure_guild_is_set_up(
+    database: &Pool<Sqlite>,
+    guild_id: i64,
+) -> Result<(), sqlx::Error> {
+    // Nearly every call finds a server which is already set up, so check that without a write lock.
+    let record = sqlx::query!(
+        "SELECT default_currency_id FROM guild WHERE id = ?",
+        guild_id
+    )
+    .fetch_optional(database)
+    .await?;
+    if record.is_some_and(|record| record.default_currency_id.is_some()) {
+        return Ok(());
+    }
+
+    let mut transaction = database.begin().await?;
+    // Writing first, so concurrent setups wait for each other instead of failing.
+    sqlx::query!(
+        "INSERT INTO guild (id) VALUES (?) ON CONFLICT (id) DO NOTHING",
+        guild_id
+    )
+    .execute(&mut *transaction)
+    .await?;
+    let record = sqlx::query!(
+        "SELECT default_currency_id FROM guild WHERE id = ?",
+        guild_id
+    )
+    .fetch_one(&mut *transaction)
+    .await?;
+    if record.default_currency_id.is_none() {
+        // A server being repaired may already have the currency, just not as its default.
+        sqlx::query!(
+            "INSERT INTO currency (guild_id, name, emoji) VALUES (?, ?, ?) \
+             ON CONFLICT (guild_id, name) DO NOTHING",
+            guild_id,
+            DEFAULT_CURRENCY_NAME,
+            POKE_COIN
+        )
+        .execute(&mut *transaction)
+        .await?;
+        sqlx::query!(
+            "UPDATE guild SET default_currency_id = \
+             (SELECT id FROM currency WHERE guild_id = ? AND name = ?) \
+             WHERE id = ?",
+            guild_id,
+            DEFAULT_CURRENCY_NAME,
+            guild_id
+        )
+        .execute(&mut *transaction)
+        .await?;
+    }
+    transaction.commit().await?;
+    Ok(())
+}
 
 #[derive(Debug, PartialEq)]
 pub struct ServerStats {
@@ -277,6 +339,136 @@ mod tests {
                 ],
             },
             result
+        );
+        Ok(())
+    }
+
+    /// The name of the server's default currency, if it has one.
+    async fn default_currency_name(
+        db: &Pool<Sqlite>,
+        guild_id: i64,
+    ) -> sqlx::Result<Option<String>> {
+        let record = sqlx::query!(
+            "SELECT currency.name as name FROM guild \
+             JOIN currency ON currency.id = guild.default_currency_id \
+             WHERE guild.id = ?",
+            guild_id
+        )
+        .fetch_optional(db)
+        .await?;
+        Ok(record.map(|record| record.name))
+    }
+
+    async fn currency_count(db: &Pool<Sqlite>, guild_id: i64) -> sqlx::Result<i64> {
+        let record = sqlx::query!(
+            "SELECT COUNT(*) as count FROM currency WHERE guild_id = ?",
+            guild_id
+        )
+        .fetch_one(db)
+        .await?;
+        Ok(record.count)
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn sets_up_a_new_server_with_a_default_currency(db: Pool<Sqlite>) -> TestResult {
+        ensure_guild_is_set_up(&db, GUILD_ID).await?;
+
+        assert_eq!(1, guild_count(&db).await?);
+        assert_eq!(
+            Some(DEFAULT_CURRENCY_NAME.to_string()),
+            default_currency_name(&db, GUILD_ID).await?
+        );
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn setting_up_twice_changes_nothing(db: Pool<Sqlite>) -> TestResult {
+        ensure_guild_is_set_up(&db, GUILD_ID).await?;
+        ensure_guild_is_set_up(&db, GUILD_ID).await?;
+
+        assert_eq!(1, guild_count(&db).await?);
+        assert_eq!(1, currency_count(&db, GUILD_ID).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn concurrent_setups_both_succeed(db: Pool<Sqlite>) -> TestResult {
+        let (first, second) = tokio::join!(
+            ensure_guild_is_set_up(&db, GUILD_ID),
+            ensure_guild_is_set_up(&db, GUILD_ID)
+        );
+        first?;
+        second?;
+
+        assert_eq!(1, guild_count(&db).await?);
+        assert_eq!(1, currency_count(&db, GUILD_ID).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn repairs_a_server_without_a_default_currency(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!("INSERT INTO guild (id) VALUES (?)", GUILD_ID)
+            .execute(&db)
+            .await?;
+
+        ensure_guild_is_set_up(&db, GUILD_ID).await?;
+
+        assert_eq!(
+            Some(DEFAULT_CURRENCY_NAME.to_string()),
+            default_currency_name(&db, GUILD_ID).await?
+        );
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn repairing_reuses_an_existing_default_currency(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!("INSERT INTO guild (id) VALUES (?)", GUILD_ID)
+            .execute(&db)
+            .await?;
+        sqlx::query!(
+            "INSERT INTO currency (guild_id, name, emoji) VALUES (?, ?, 'x')",
+            GUILD_ID,
+            DEFAULT_CURRENCY_NAME
+        )
+        .execute(&db)
+        .await?;
+
+        ensure_guild_is_set_up(&db, GUILD_ID).await?;
+
+        assert_eq!(1, currency_count(&db, GUILD_ID).await?);
+        assert_eq!(
+            Some(DEFAULT_CURRENCY_NAME.to_string()),
+            default_currency_name(&db, GUILD_ID).await?
+        );
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn keeps_a_chosen_default_currency(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!("INSERT INTO guild (id) VALUES (?)", GUILD_ID)
+            .execute(&db)
+            .await?;
+        let currency_id = sqlx::query!(
+            "INSERT INTO currency (guild_id, name, emoji) VALUES (?, 'Gold', 'x') RETURNING id",
+            GUILD_ID
+        )
+        .fetch_one(&db)
+        .await?
+        .id;
+        sqlx::query!(
+            "UPDATE guild SET default_currency_id = ? WHERE id = ?",
+            currency_id,
+            GUILD_ID
+        )
+        .execute(&db)
+        .await?;
+
+        ensure_guild_is_set_up(&db, GUILD_ID).await?;
+
+        assert_eq!(1, currency_count(&db, GUILD_ID).await?);
+        assert_eq!(
+            Some("Gold".to_string()),
+            default_currency_name(&db, GUILD_ID).await?
         );
         Ok(())
     }

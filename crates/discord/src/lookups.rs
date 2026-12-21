@@ -3,9 +3,8 @@
 use crate::cache::{CharacterCacheItem, WalletCacheItem};
 use crate::data::Data;
 use crate::game_data_lookup::GameDataLookup;
-use crate::persistence;
 use crate::{Error, PoiseContext};
-use backend::errors::ParseError;
+use backend::errors::{DatabaseError, ParseError};
 use game_data::pokemon::Pokemon;
 use poise::CreateReply;
 use serenity::model::guild::Member;
@@ -168,25 +167,18 @@ pub async fn parse_user_input_to_wallet(
     }
 }
 
-/// Ensures that a guild with the specified guild_id exists.
-/// If none is found, a new one is created.
+/// Ensures that the guild is registered and has a default currency, see
+/// [backend::guild::ensure_guild_is_set_up].
 pub async fn ensure_guild_exists<'a>(ctx: &PoiseContext<'a>, guild_id: i64) -> Result<(), Error> {
-    let result = sqlx::query!(
-        "SELECT default_currency_id FROM guild WHERE id = ?",
-        guild_id
-    )
-    .fetch_optional(&ctx.data().database)
-    .await;
-
-    let Ok(record) = result else {
-        return Err("Error whilst checking whether guild exists!".into());
-    };
-
-    if record.is_some() {
-        return Ok(());
-    }
-
-    persistence::create_guild(&ctx.data().database, guild_id).await
+    backend::guild::ensure_guild_is_set_up(&ctx.data().database, guild_id)
+        .await
+        .map_err(|e| {
+            DatabaseError::new(format!(
+                "Something went wrong whilst setting up this server! {e}"
+            ))
+            .should_be_logged()
+            .into()
+        })
 }
 
 pub async fn ensure_user_exists<'a>(ctx: &PoiseContext<'a>, user_id: i64, guild_id: i64) {

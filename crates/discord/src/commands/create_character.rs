@@ -186,7 +186,7 @@ fn render_error(error: &CreateCharacterError) -> CommandInvocationError {
             "Something went wrong! Does a character with this name already exist for this specific player?",
         ),
         CreateCharacterError::NoDefaultCurrency => CommandInvocationError::new(
-            "Guild has not been set up! Please use `/setup_guild` first.",
+            "This server has no default currency. Please report this as a bug if it ever happens.",
         ),
         CreateCharacterError::Database(e) => CommandInvocationError::new(format!(
             "Something went wrong when creating the character: {e}"
