@@ -8,12 +8,13 @@ use crate::pokemon_types::RegularPokemonTypes;
 use crate::{emoji, error_handling};
 use backend::character::evolution::get_usual_evolution_stage_for_level;
 use backend::character::level::{calculate_current_experience, calculate_level_from_experience};
+use backend::character::post::post_owner;
 use backend::character::purchases::DEFAULT_BACKPACK_SLOTS;
 use backend::character::stats::available_combat_points;
-use game_data::GameData;
 use game_data::enums::{Gender, MysteryDungeonRank};
 use game_data::parser::custom_data::PokemonSpeciesId;
 use game_data::pokemon::Pokemon;
+use game_data::{GameData, MultiSourceGameData};
 use serenity::all::{
     ButtonStyle, ChannelId, Context, CreateActionRow, CreateButton, EditMessage, GuildId,
     MessageId, UserId,
@@ -49,15 +50,18 @@ async fn build_character_sheet_message(
             let level = calculate_level_from_experience(record.experience);
             let experience = calculate_current_experience(record.experience);
             let rank = MysteryDungeonRank::from_level(level as u8);
-            let pokemon = game_data
-                .pokemon_by_database_id
-                .get(&PokemonSpeciesId(
-                    record
-                        .species_api_id
-                        .try_into()
-                        .expect("Should always be in valid range."),
-                ))
-                .expect("All mons inside the Database should have a valid API ID assigned.");
+            // A missing species must not panic: this also runs in background tasks.
+            let Some(pokemon) = u16::try_from(record.species_api_id)
+                .ok()
+                .and_then(|id| game_data.pokemon_by_database_id.get(&PokemonSpeciesId(id)))
+            else {
+                log::error!(
+                    "Unable to update the post of character {character_id}: species {} is not part of the dataset {}.",
+                    record.species_api_id,
+                    game_data.name
+                );
+                return None;
+            };
             let gender = Gender::from_phenotype(record.phenotype);
             let emoji = emoji::get_pokemon_emoji(
                 context,
@@ -328,13 +332,28 @@ pub async fn update_character_post_with_serenity_context(
     }
 }
 
-/// Updates the character's post using the given game data, without knowing who triggered it.
-pub async fn update_character_post_with_game_data(
+/// Updates the character's post with the dataset of their server.
+/// For background tasks, which have no user who triggered them.
+pub async fn update_character_post_in_background(
     context: &Context,
     database: &Pool<Sqlite>,
-    game_data: &GameData,
+    game: &MultiSourceGameData,
     character_id: i64,
 ) {
+    let owner = match post_owner(database, character_id).await {
+        Ok(owner) => owner,
+        Err(e) => {
+            log::error!("Unable to update the post of character {character_id}: {e}");
+            return;
+        }
+    };
+    let game_data = game
+        .get(
+            Some(GuildId::new(owner.guild_id as u64)),
+            UserId::new(owner.user_id as u64),
+            database,
+        )
+        .await;
     if let Some(sheet) =
         build_character_sheet_message(context, database, game_data, character_id).await
     {

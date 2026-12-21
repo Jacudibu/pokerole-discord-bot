@@ -17,6 +17,29 @@ pub async fn post_channel_id(
     Ok(record.stat_channel_id)
 }
 
+/// Where a character lives and who owns them, which decides the dataset their post is built with.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PostOwner {
+    pub guild_id: i64,
+    pub user_id: i64,
+}
+
+pub async fn post_owner(
+    database: &Pool<Sqlite>,
+    character_id: i64,
+) -> Result<PostOwner, sqlx::Error> {
+    let record = sqlx::query!(
+        "SELECT guild_id, user_id FROM character WHERE id = ?",
+        character_id
+    )
+    .fetch_one(database)
+    .await?;
+    Ok(PostOwner {
+        guild_id: record.guild_id,
+        user_id: record.user_id,
+    })
+}
+
 /// Remembers where the character post of a character is.
 pub async fn set_post_location(
     database: &Pool<Sqlite>,

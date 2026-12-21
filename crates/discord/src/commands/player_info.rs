@@ -5,7 +5,7 @@ use crate::game_data_lookup::GameDataLookup;
 use crate::message_splitting::split_long_messages;
 use crate::{Error, PoiseContext};
 use backend::character::player_info::{self, PlayerCharacter, PlayerInfo};
-use backend::errors::DatabaseError;
+use backend::errors::{DatabaseError, ValidationError};
 use game_data::parser::custom_data::PokemonSpeciesId;
 use serenity::all::{ChannelId, Member, User};
 use tokio::join;
@@ -17,19 +17,25 @@ pub async fn player_info(
     #[description = "Which player?"] player: User,
 ) -> Result<(), Error> {
     let user_id = player.id.get() as i64;
-    let guild = ctx.guild().expect("Command is guild_only").clone();
-    let guild_id = guild.id.get() as i64;
+    let guild_id = ctx.guild_id().expect("Command is guild_only");
 
-    let user_in_guild = guild.member(&ctx, player.id);
-    let info = player_info::load_player_info(&ctx.data().database, guild_id, user_id);
+    let user_in_guild = guild_id.member(&ctx, player.id);
+    let info = player_info::load_player_info(&ctx.data().database, guild_id.get() as i64, user_id);
     let (user_in_guild, info) = join!(user_in_guild, info);
 
-    let user_in_guild = user_in_guild.expect("Player must be part of this server!");
+    let Ok(user_in_guild) = user_in_guild else {
+        return Err(ValidationError::new(format!(
+            "{} is not a member of this server.",
+            player.display_name()
+        ))
+        .into());
+    };
     let info = info.map_err(|e| {
         DatabaseError::new(format!(
             "Encountered an error when searching for characters for user {}: {}",
-            *user_in_guild, e
+            user_in_guild, e
         ))
+        .should_be_logged()
     })?;
 
     let character_list = build_character_list(

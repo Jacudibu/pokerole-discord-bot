@@ -42,10 +42,9 @@ pub async fn create_quest(
     let reply_message = reply.message().await?;
     let quest_id = ctx.channel_id().get() as i64;
 
+    // Fetched over HTTP, as the channel might not be cached.
     let messages = ctx
-        .guild_channel()
-        .await
-        .unwrap()
+        .channel_id()
         .messages(ctx, GetMessages::new().limit(50))
         .await?;
 
@@ -83,13 +82,7 @@ pub async fn create_quest(
             let _ = reply_message.pin(&ctx).await;
             let _ = oldest_message_inside_channel.pin(&ctx).await;
 
-            for message in ctx
-                .guild_channel()
-                .await
-                .unwrap()
-                .messages(ctx, GetMessages::new())
-                .await?
-            {
+            for message in ctx.channel_id().messages(ctx, GetMessages::new()).await? {
                 if message.kind == MessageType::PinsAdd {
                     let _ = message.delete(&ctx).await;
                 }

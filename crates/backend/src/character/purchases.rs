@@ -8,6 +8,8 @@ use std::fmt;
 /// Why a purchase did not happen. Nothing has been changed in any of these cases.
 #[derive(Debug)]
 pub enum PurchaseError {
+    /// Only the owner of a character may buy things for them.
+    NotYourCharacter,
     InsufficientFunds,
     /// The backpack was upgraded since the price was quoted.
     BackpackChanged,
@@ -18,6 +20,7 @@ pub enum PurchaseError {
 impl fmt::Display for PurchaseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            PurchaseError::NotYourCharacter => write!(f, "character belongs to someone else"),
             PurchaseError::InsufficientFunds => write!(f, "insufficient funds"),
             PurchaseError::BackpackChanged => write!(f, "backpack upgrade count changed"),
             PurchaseError::AlreadyUnlocked => write!(f, "hidden ability already unlocked"),
@@ -53,17 +56,22 @@ impl BackpackQuote {
     }
 }
 
+/// Fails with [PurchaseError::NotYourCharacter] if `user_id` doesn't own the character.
 pub async fn quote_backpack_upgrade(
     database: &Pool<Sqlite>,
+    user_id: i64,
     character_id: i64,
     currency_id: i64,
-) -> Result<BackpackQuote, sqlx::Error> {
+) -> Result<BackpackQuote, PurchaseError> {
     let record = sqlx::query!(
-        "SELECT backpack_upgrade_count FROM character WHERE id = ?",
+        "SELECT backpack_upgrade_count, user_id FROM character WHERE id = ?",
         character_id
     )
     .fetch_one(database)
     .await?;
+    if record.user_id != user_id {
+        return Err(PurchaseError::NotYourCharacter);
+    }
 
     let upgrades = record.backpack_upgrade_count;
     Ok(BackpackQuote {
@@ -92,10 +100,11 @@ async fn owned_money(
 
 /// Buys the quoted backpack upgrade.
 ///
-/// Fails if their upgrade count has changed since the quote,
-/// or if the character can no longer afford the price.
+/// Fails if `user_id` doesn't own the character, if their upgrade count has changed since the
+/// quote, or if the character can no longer afford the price.
 pub async fn purchase_backpack_upgrade(
     database: &Pool<Sqlite>,
+    user_id: i64,
     character_id: i64,
     currency_id: i64,
     quote: &BackpackQuote,
@@ -104,8 +113,9 @@ pub async fn purchase_backpack_upgrade(
     let current_upgrade_count = quote.current_upgrade_count;
     let mut transaction = database.begin().await?;
     let result = sqlx::query!(
-        "UPDATE character SET backpack_upgrade_count = backpack_upgrade_count + 1 WHERE id = ? AND backpack_upgrade_count = ?",
+        "UPDATE character SET backpack_upgrade_count = backpack_upgrade_count + 1 WHERE id = ? AND user_id = ? AND backpack_upgrade_count = ?",
         character_id,
+        user_id,
         current_upgrade_count,
     )
     .execute(&mut *transaction)
@@ -113,6 +123,7 @@ pub async fn purchase_backpack_upgrade(
 
     // Dropping the transaction without committing rolls the upgrade back.
     if result.rows_affected() != 1 {
+        ensure_owner(&mut transaction, user_id, character_id).await?;
         return Err(PurchaseError::BackpackChanged);
     }
     withdraw_price(&mut transaction, character_id, currency_id, price).await?;
@@ -137,17 +148,22 @@ impl HiddenAbilityQuote {
     }
 }
 
+/// Fails with [PurchaseError::NotYourCharacter] if `user_id` doesn't own the character.
 pub async fn quote_hidden_ability_unlock(
     database: &Pool<Sqlite>,
+    user_id: i64,
     character_id: i64,
     currency_id: i64,
-) -> Result<HiddenAbilityQuote, sqlx::Error> {
+) -> Result<HiddenAbilityQuote, PurchaseError> {
     let record = sqlx::query!(
-        "SELECT is_hidden_ability_unlocked FROM character WHERE id = ?",
+        "SELECT is_hidden_ability_unlocked, user_id FROM character WHERE id = ?",
         character_id
     )
     .fetch_one(database)
     .await?;
+    if record.user_id != user_id {
+        return Err(PurchaseError::NotYourCharacter);
+    }
 
     Ok(HiddenAbilityQuote {
         price: HIDDEN_ABILITY_PRICE,
@@ -158,28 +174,47 @@ pub async fn quote_hidden_ability_unlock(
 
 /// Unlocks a character's hidden ability.
 ///
-/// Fails if their hidden ability is already unlocked,
+/// Fails if `user_id` doesn't own the character, if their hidden ability is already unlocked,
 /// or if the character can no longer afford the price.
 pub async fn purchase_hidden_ability_unlock(
     database: &Pool<Sqlite>,
+    user_id: i64,
     character_id: i64,
     currency_id: i64,
     price: i64,
 ) -> Result<(), PurchaseError> {
     let mut transaction = database.begin().await?;
     let result = sqlx::query!(
-        "UPDATE character SET is_hidden_ability_unlocked = true WHERE id = ? AND is_hidden_ability_unlocked = false",
+        "UPDATE character SET is_hidden_ability_unlocked = true WHERE id = ? AND user_id = ? AND is_hidden_ability_unlocked = false",
         character_id,
+        user_id,
     )
     .execute(&mut *transaction)
     .await?;
 
     if result.rows_affected() != 1 {
+        ensure_owner(&mut transaction, user_id, character_id).await?;
         return Err(PurchaseError::AlreadyUnlocked);
     }
     withdraw_price(&mut transaction, character_id, currency_id, price).await?;
 
     transaction.commit().await?;
+    Ok(())
+}
+
+/// Tells a failed purchase of someone else's character apart from the other reasons.
+/// Runs after the write, so the transaction already holds the write lock.
+async fn ensure_owner(
+    transaction: &mut SqliteTransaction<'_>,
+    user_id: i64,
+    character_id: i64,
+) -> Result<(), PurchaseError> {
+    let record = sqlx::query!("SELECT user_id FROM character WHERE id = ?", character_id)
+        .fetch_one(&mut **transaction)
+        .await?;
+    if record.user_id != user_id {
+        return Err(PurchaseError::NotYourCharacter);
+    }
     Ok(())
 }
 
@@ -211,6 +246,8 @@ mod tests {
 
     type TestResult = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
+    const OWNER_ID: i64 = 1;
+    const STRANGER_ID: i64 = 9;
     const CHARACTER_ID: i64 = 3;
     const CURRENCY_ID: i64 = 4;
 
@@ -269,15 +306,15 @@ mod tests {
     async fn backpack_upgrades_get_more_expensive(db: Pool<Sqlite>) -> TestResult {
         setup(&db, Some(700)).await?;
 
-        let first = quote_backpack_upgrade(&db, CHARACTER_ID, CURRENCY_ID).await?;
+        let first = quote_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID).await?;
         assert_eq!(
             (500, 7, true),
             (first.price, first.target_slots, first.is_affordable())
         );
-        purchase_backpack_upgrade(&db, CHARACTER_ID, CURRENCY_ID, &first).await?;
+        purchase_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID, &first).await?;
         assert_eq!((Some(200), 1, false), state(&db).await?);
 
-        let second = quote_backpack_upgrade(&db, CHARACTER_ID, CURRENCY_ID).await?;
+        let second = quote_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID).await?;
         assert_eq!(
             (1000, 8, false),
             (second.price, second.target_slots, second.is_affordable())
@@ -288,10 +325,11 @@ mod tests {
     #[sqlx::test(migrations = "../../migrations")]
     async fn outdated_backpack_quote_keeps_money(db: Pool<Sqlite>) -> TestResult {
         setup(&db, Some(2000)).await?;
-        let quote = quote_backpack_upgrade(&db, CHARACTER_ID, CURRENCY_ID).await?;
-        purchase_backpack_upgrade(&db, CHARACTER_ID, CURRENCY_ID, &quote).await?;
+        let quote = quote_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID).await?;
+        purchase_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID, &quote).await?;
 
-        let result = purchase_backpack_upgrade(&db, CHARACTER_ID, CURRENCY_ID, &quote).await;
+        let result =
+            purchase_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID, &quote).await;
 
         assert!(matches!(result, Err(PurchaseError::BackpackChanged)));
         assert_eq!((Some(1500), 1, false), state(&db).await?);
@@ -302,11 +340,12 @@ mod tests {
     async fn hidden_ability_quote_knows_whether_it_is_unlocked(db: Pool<Sqlite>) -> TestResult {
         setup(&db, Some(2000)).await?;
 
-        let before = quote_hidden_ability_unlock(&db, CHARACTER_ID, CURRENCY_ID).await?;
+        let before = quote_hidden_ability_unlock(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID).await?;
         assert_eq!((false, true), (before.is_unlocked, before.is_affordable()));
-        purchase_hidden_ability_unlock(&db, CHARACTER_ID, CURRENCY_ID, before.price).await?;
+        purchase_hidden_ability_unlock(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID, before.price)
+            .await?;
 
-        let after = quote_hidden_ability_unlock(&db, CHARACTER_ID, CURRENCY_ID).await?;
+        let after = quote_hidden_ability_unlock(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID).await?;
         assert_eq!((true, false), (after.is_unlocked, after.is_affordable()));
         Ok(())
     }
@@ -315,8 +354,9 @@ mod tests {
     async fn hidden_ability_can_only_be_bought_once(db: Pool<Sqlite>) -> TestResult {
         setup(&db, Some(2000)).await?;
 
-        purchase_hidden_ability_unlock(&db, CHARACTER_ID, CURRENCY_ID, 2000).await?;
-        let result = purchase_hidden_ability_unlock(&db, CHARACTER_ID, CURRENCY_ID, 2000).await;
+        purchase_hidden_ability_unlock(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID, 2000).await?;
+        let result =
+            purchase_hidden_ability_unlock(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID, 2000).await;
 
         assert!(matches!(result, Err(PurchaseError::AlreadyUnlocked)));
         assert_eq!((Some(0), 0, true), state(&db).await?);
@@ -326,10 +366,12 @@ mod tests {
     #[sqlx::test(migrations = "../../migrations")]
     async fn purchases_with_too_little_money_change_nothing(db: Pool<Sqlite>) -> TestResult {
         setup(&db, Some(100)).await?;
-        let quote = quote_backpack_upgrade(&db, CHARACTER_ID, CURRENCY_ID).await?;
+        let quote = quote_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID).await?;
 
-        let backpack = purchase_backpack_upgrade(&db, CHARACTER_ID, CURRENCY_ID, &quote).await;
-        let ability = purchase_hidden_ability_unlock(&db, CHARACTER_ID, CURRENCY_ID, 2000).await;
+        let backpack =
+            purchase_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID, &quote).await;
+        let ability =
+            purchase_hidden_ability_unlock(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID, 2000).await;
 
         assert!(matches!(backpack, Err(PurchaseError::InsufficientFunds)));
         assert!(matches!(ability, Err(PurchaseError::InsufficientFunds)));
@@ -340,15 +382,46 @@ mod tests {
     #[sqlx::test(migrations = "../../migrations")]
     async fn purchases_without_a_currency_row_change_nothing(db: Pool<Sqlite>) -> TestResult {
         setup(&db, None).await?;
-        let quote = quote_backpack_upgrade(&db, CHARACTER_ID, CURRENCY_ID).await?;
+        let quote = quote_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID).await?;
         assert_eq!(0, quote.owned_money);
 
-        let backpack = purchase_backpack_upgrade(&db, CHARACTER_ID, CURRENCY_ID, &quote).await;
-        let ability = purchase_hidden_ability_unlock(&db, CHARACTER_ID, CURRENCY_ID, 2000).await;
+        let backpack =
+            purchase_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID, &quote).await;
+        let ability =
+            purchase_hidden_ability_unlock(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID, 2000).await;
 
         assert!(matches!(backpack, Err(PurchaseError::InsufficientFunds)));
         assert!(matches!(ability, Err(PurchaseError::InsufficientFunds)));
         assert_eq!((None, 0, false), state(&db).await?);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn strangers_get_no_quotes(db: Pool<Sqlite>) -> TestResult {
+        setup(&db, Some(5000)).await?;
+
+        let backpack = quote_backpack_upgrade(&db, STRANGER_ID, CHARACTER_ID, CURRENCY_ID).await;
+        let ability =
+            quote_hidden_ability_unlock(&db, STRANGER_ID, CHARACTER_ID, CURRENCY_ID).await;
+
+        assert!(matches!(backpack, Err(PurchaseError::NotYourCharacter)));
+        assert!(matches!(ability, Err(PurchaseError::NotYourCharacter)));
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn strangers_cannot_spend_the_money_of_a_character(db: Pool<Sqlite>) -> TestResult {
+        setup(&db, Some(5000)).await?;
+        let quote = quote_backpack_upgrade(&db, OWNER_ID, CHARACTER_ID, CURRENCY_ID).await?;
+
+        let backpack =
+            purchase_backpack_upgrade(&db, STRANGER_ID, CHARACTER_ID, CURRENCY_ID, &quote).await;
+        let ability =
+            purchase_hidden_ability_unlock(&db, STRANGER_ID, CHARACTER_ID, CURRENCY_ID, 2000).await;
+
+        assert!(matches!(backpack, Err(PurchaseError::NotYourCharacter)));
+        assert!(matches!(ability, Err(PurchaseError::NotYourCharacter)));
+        assert_eq!((Some(5000), 0, false), state(&db).await?);
         Ok(())
     }
 }

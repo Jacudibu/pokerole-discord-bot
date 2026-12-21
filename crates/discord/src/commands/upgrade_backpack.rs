@@ -4,7 +4,7 @@ use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::autocompletion::autocomplete_owned_character_name;
 use crate::character_post::update_character_post_with_poise_context;
 use crate::lookups::{ensure_guild_exists, find_character};
-use crate::purchase_flow::{ask_for_confirmation, render_purchase_error};
+use crate::purchase_flow::{ask_for_confirmation, quote_error, render_purchase_error};
 use crate::{Error, PoiseContext};
 use backend::character::purchases::{
     BackpackQuote, PurchaseError, purchase_backpack_upgrade, quote_backpack_upgrade,
@@ -28,7 +28,10 @@ pub async fn upgrade_backpack(
     ensure_guild_exists(&ctx, guild_id).await?;
     let database = &ctx.data().database;
     let currency = get_guild_default_currency(database, guild_id).await?;
-    let quote = quote_backpack_upgrade(database, character.id, currency.id).await?;
+    let user_id = ctx.author().id.get() as i64;
+    let quote = quote_backpack_upgrade(database, user_id, character.id, currency.id)
+        .await
+        .map_err(quote_error)?;
 
     if !quote.is_affordable() {
         return Err(CommandInvocationError::new(render_unaffordable(
@@ -47,7 +50,8 @@ pub async fn upgrade_backpack(
         return Ok(());
     };
 
-    if let Err(error) = purchase_backpack_upgrade(database, character.id, currency.id, &quote).await
+    if let Err(error) =
+        purchase_backpack_upgrade(database, user_id, character.id, currency.id, &quote).await
     {
         if let PurchaseError::Database(_) = error {
             log::error!(

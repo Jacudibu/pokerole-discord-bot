@@ -4,7 +4,7 @@ use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::autocompletion::autocomplete_owned_character_name;
 use crate::character_post::update_character_post_with_poise_context;
 use crate::lookups::{ensure_guild_exists, find_character};
-use crate::purchase_flow::{ask_for_confirmation, render_purchase_error};
+use crate::purchase_flow::{ask_for_confirmation, quote_error, render_purchase_error};
 use crate::{Error, PoiseContext};
 use backend::character::purchases::{
     HiddenAbilityQuote, PurchaseError, purchase_hidden_ability_unlock, quote_hidden_ability_unlock,
@@ -28,7 +28,10 @@ pub async fn unlock_hidden_ability(
     ensure_guild_exists(&ctx, guild_id).await?;
     let database = &ctx.data().database;
     let currency = get_guild_default_currency(database, guild_id).await?;
-    let quote = quote_hidden_ability_unlock(database, character.id, currency.id).await?;
+    let user_id = ctx.author().id.get() as i64;
+    let quote = quote_hidden_ability_unlock(database, user_id, character.id, currency.id)
+        .await
+        .map_err(quote_error)?;
 
     if quote.is_unlocked {
         return Err(CommandInvocationError::new(
@@ -54,7 +57,8 @@ pub async fn unlock_hidden_ability(
     };
 
     if let Err(error) =
-        purchase_hidden_ability_unlock(database, character.id, currency.id, quote.price).await
+        purchase_hidden_ability_unlock(database, user_id, character.id, currency.id, quote.price)
+            .await
     {
         if let PurchaseError::Database(_) = error {
             log::error!(

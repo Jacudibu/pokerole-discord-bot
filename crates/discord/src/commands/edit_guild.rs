@@ -261,7 +261,9 @@ fn delete_currency_error(error: DeleteCurrencyError) -> Error {
     let result = CommandInvocationError::new(error.to_string());
     match error {
         DeleteCurrencyError::Database(_) => result.should_be_logged().into(),
-        DeleteCurrencyError::IsDefault | DeleteCurrencyError::StillHeld(_) => result.into(),
+        DeleteCurrencyError::UnknownCurrency
+        | DeleteCurrencyError::IsDefault
+        | DeleteCurrencyError::StillHeld(_) => result.into(),
     }
 }
 

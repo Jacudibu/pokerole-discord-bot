@@ -97,12 +97,33 @@ async fn sign_up(
     if let Some((character_id, first_click)) = parse_character_button(&interaction.data.custom_id)?
     {
         if characters.iter().all(|x| x.id != character_id) {
-            // TODO: Handle Invalid button input. That's a biiiig red flag!
+            // The character got retired since the buttons were sent. The buttons are only shown to
+            // their owner, so anything else means someone crafted the click themselves.
+            log::warn!(
+                "User {user_id} tried to sign up character {character_id}, which isn't available to them."
+            );
+            let message = CreateInteractionResponseMessage::new()
+                .content("That character can't be signed up anymore. Did they retire?")
+                .components(Vec::new());
+            interaction
+                .create_response(ctx, CreateInteractionResponse::UpdateMessage(message))
+                .await?;
             return Ok(());
         }
         let response = CreateInteractionResponse::UpdateMessage;
         let timestamp = queue_timestamp(first_click, now);
         return persist_and_reply(ctx, interaction, data, character_id, timestamp, response).await;
+    }
+
+    if characters.is_empty() {
+        return reply(
+            ctx,
+            interaction,
+            CreateInteractionResponseMessage::new()
+                .ephemeral(true)
+                .content("You don't have any characters on this server which could sign up!"),
+        )
+        .await;
     }
 
     if let [character] = characters.as_slice() {

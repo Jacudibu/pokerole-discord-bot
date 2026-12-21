@@ -5,7 +5,9 @@ use backend::rolls::hp_thresholds::hp_thresholds;
 #[poise::command(slash_command)]
 pub async fn calculate_hp_damage_modifier(
     ctx: PoiseContext<'_>,
-    #[description = "What's your max HP?"] max_hp: u8,
+    #[description = "What's your max HP?"]
+    #[min = 1_u8]
+    max_hp: u8,
 ) -> Result<(), Error> {
     ctx.say(render_thresholds(max_hp, hp_thresholds(max_hp)))
         .await?;
@@ -23,7 +25,7 @@ fn render_thresholds(max_hp: u8, thresholds: [u8; 4]) -> String {
 ```",
         max_hp,
         thresholds[0],
-        max_hp - 1,
+        max_hp.saturating_sub(1),
         thresholds[1],
         thresholds[0],
         thresholds[2],

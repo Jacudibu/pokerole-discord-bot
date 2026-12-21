@@ -15,7 +15,7 @@ pub async fn get_currency(
 ) -> Result<CurrencyEntity, DatabaseError> {
     let result = sqlx::query_as!(
         CurrencyEntity,
-        "SELECT id, name, emoji FROM currency WHERE guild_id = ? AND name like ?",
+        "SELECT id, name, emoji FROM currency WHERE guild_id = ? AND name = ? COLLATE NOCASE",
         guild_id,
         name,
     )
@@ -127,6 +127,8 @@ pub struct CurrencyHolders {
 
 #[derive(Debug)]
 pub enum DeleteCurrencyError {
+    /// The server has no currency with that id.
+    UnknownCurrency,
     IsDefault,
     StillHeld(CurrencyHolders),
     Database(String),
@@ -135,6 +137,7 @@ pub enum DeleteCurrencyError {
 impl fmt::Display for DeleteCurrencyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::UnknownCurrency => f.write_str("This server has no such currency."),
             Self::IsDefault => f.write_str("Cannot delete the default currency of this server."),
             Self::StillHeld(holders) => {
                 f.write_str(
@@ -176,14 +179,31 @@ pub async fn delete_currency(
     guild_id: i64,
     currency_id: i64,
 ) -> Result<(), DeleteCurrencyError> {
-    let default_currency = get_guild_default_currency(database, guild_id)
-        .await
-        .map_err(|e| DeleteCurrencyError::Database(e.to_string()))?;
-    if currency_id == default_currency.id {
+    let mut transaction = database.begin().await?;
+    // Writing first, so nobody can receive the currency between the checks and the deletion.
+    // This also makes sure the currency belongs to this server.
+    let result = sqlx::query!(
+        "UPDATE currency SET name = name WHERE id = ? AND guild_id = ?",
+        currency_id,
+        guild_id
+    )
+    .execute(&mut *transaction)
+    .await?;
+    if result.rows_affected() != 1 {
+        return Err(DeleteCurrencyError::UnknownCurrency);
+    }
+
+    let default_currency_id = sqlx::query!(
+        "SELECT default_currency_id FROM guild WHERE id = ?",
+        guild_id
+    )
+    .fetch_one(&mut *transaction)
+    .await?
+    .default_currency_id;
+    if default_currency_id == Some(currency_id) {
         return Err(DeleteCurrencyError::IsDefault);
     }
 
-    let mut transaction = database.begin().await?;
     let characters = sqlx::query!(
         "SELECT character.name, currency_character.amount \
          FROM currency_character JOIN character ON character.id = currency_character.character_id \
@@ -244,6 +264,79 @@ mod tests {
 
         delete_currency(&db, 1, gems.id).await?;
         assert!(get_currency(&db, 1, "Gems").await.is_err());
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn currencies_of_other_servers_are_not_deleted(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!("INSERT INTO guild (id) VALUES (1), (2)")
+            .execute(&db)
+            .await?;
+        create_currency(&db, 2, "Gems", "G").await?;
+        let gems = get_currency(&db, 2, "Gems").await?;
+
+        assert!(matches!(
+            delete_currency(&db, 1, gems.id).await,
+            Err(DeleteCurrencyError::UnknownCurrency)
+        ));
+        assert!(get_currency(&db, 2, "Gems").await.is_ok());
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn servers_without_a_default_can_delete_currencies(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!("INSERT INTO guild (id) VALUES (1)")
+            .execute(&db)
+            .await?;
+        create_currency(&db, 1, "Gems", "G").await?;
+        let gems = get_currency(&db, 1, "Gems").await?;
+
+        delete_currency(&db, 1, gems.id).await?;
+        assert!(get_currency(&db, 1, "Gems").await.is_err());
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn held_currencies_are_not_deleted(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!("INSERT INTO guild (id) VALUES (1)")
+            .execute(&db)
+            .await?;
+        sqlx::query!("INSERT INTO user (id) VALUES (5)")
+            .execute(&db)
+            .await?;
+        sqlx::query!(
+            "INSERT INTO character (id, user_id, guild_id, name, stat_message_id, stat_channel_id, experience, species_api_id) \
+             VALUES (3, 5, 1, 'Ash', 0, 0, 0, 25)"
+        )
+        .execute(&db)
+        .await?;
+        create_currency(&db, 1, "Gems", "G").await?;
+        let gems = get_currency(&db, 1, "Gems").await?;
+        sqlx::query!(
+            "INSERT INTO currency_character (character_id, currency_id, amount) VALUES (3, ?, 4)",
+            gems.id
+        )
+        .execute(&db)
+        .await?;
+
+        assert!(matches!(
+            delete_currency(&db, 1, gems.id).await,
+            Err(DeleteCurrencyError::StillHeld(_))
+        ));
+        assert!(get_currency(&db, 1, "Gems").await.is_ok());
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn names_are_matched_exactly_but_ignoring_case(db: Pool<Sqlite>) -> TestResult {
+        sqlx::query!("INSERT INTO guild (id) VALUES (1)")
+            .execute(&db)
+            .await?;
+        create_currency(&db, 1, "Gems", "G").await?;
+
+        assert!(get_currency(&db, 1, "gems").await.is_ok());
+        assert!(get_currency(&db, 1, "G%").await.is_err());
+        assert!(get_currency(&db, 1, "G_ms").await.is_err());
         Ok(())
     }
 
