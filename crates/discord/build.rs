@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::process::Command;
 
-/// Provides the first 8 digits of the current commit hash as `GIT_HASH`.
+/// Provides the first 6 digits of the current commit hash as `GIT_HASH`.
 /// It is empty if git or the repository are not available.
 fn main() {
     let hash = git(&["rev-parse", "HEAD"])

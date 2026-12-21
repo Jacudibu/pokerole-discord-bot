@@ -10,7 +10,7 @@ use backend::character::gm_experience::{
 };
 use backend::errors::{CommandInvocationError, ValidationError};
 
-/// Store your GM Experience after a quest.
+/// Apply your stored GM Experience to one of your characters.
 #[poise::command(
     slash_command,
     guild_only,

@@ -155,7 +155,7 @@ impl fmt::Display for CloneRulesError {
         match self {
             Self::UnknownServer { name } => write!(
                 f,
-                "Unable to find a server named {name}. You need to own at least one character on it, and the server has to be set up with a server name."
+                "Unable to find a server named {name}. You need to be a member there, and the server has to be set up with a server name."
             ),
             Self::ServerAlreadyHasRules => f.write_str(
                 "You can only clone rules from another server when your own server has no rules set up!",

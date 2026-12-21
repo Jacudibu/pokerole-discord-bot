@@ -2,9 +2,7 @@
 //! The point logic lives in [backend::character::stat_editing], this only turns clicks into calls
 //! and the results into messages.
 //!
-//! The editor is opened by the `ce_initialize_...` buttons of the character sheet, which are still
-//! built in the old code. Their ids have to stay as they are, as do all others, because buttons
-//! on old messages keep using them.
+//! The editor is opened by the `ce_initialize_...` buttons of the character sheet.
 
 use super::FrameworkContext;
 use crate::Error;

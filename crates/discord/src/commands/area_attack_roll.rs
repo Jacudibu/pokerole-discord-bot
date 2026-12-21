@@ -22,8 +22,7 @@ pub async fn area_attack_roll(
     #[min = 0_i8]
     #[max = 80_i8]
     damage_dies: i8,
-    #[description = "A comma,separated,list of names for your targets. We can do up to 20 at once!"]
-    targets: String,
+    #[description = "A comma,separated,list of names for your targets."] targets: String,
     #[description = "How many 6's are required to crit."]
     #[min = 0_u8]
     #[max = 5_u8]
