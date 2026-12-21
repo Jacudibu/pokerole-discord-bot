@@ -9,17 +9,17 @@ name = "pokerole-discord-bot"
 path = "src/main.rs"
 
 [dependencies]
-backend = { path = "../backend" }
+backend = { workspace = true }
 chrono = { workspace = true }
-game_data = { path = "../game_data" }
-image = "0.25.10"
+game_data = { workspace = true }
+image = { workspace = true }
 env_logger = { workspace = true }
 log = { workspace = true }
 poise = { workspace = true }
 rand = { workspace = true }
-regex = "1.13.2"
+regex = { workspace = true }
 serenity = { workspace = true }
 sqlx = { workspace = true }
-strum = "0.28.0"
-strum_macros = "0.28.0"
+strum = { workspace = true }
+strum_macros = { workspace = true }
 tokio = { workspace = true, features = ["fs", "macros", "sync", "time"] }

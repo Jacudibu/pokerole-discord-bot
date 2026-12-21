@@ -11,3 +11,14 @@ log = "0.4.35"
 env_logger = "0.11.13"
 rand = { version = "0.10.5", features = ["alloc"] }
 sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-rustls", "sqlite", "chrono"] }
+image = "0.25.10"
+regex = "1.13.2"
+strum = "0.28.0"
+strum_macros = "0.28.0"
+csv = "1.4.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+# Internal crates
+backend = { path = "crates/backend" }
+game_data = { path = "crates/game_data" }

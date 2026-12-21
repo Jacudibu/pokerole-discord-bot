@@ -44,11 +44,8 @@ jobs:
       - name: fmt
         run: cargo fmt --all --check
 
-      - name: Clippy (strict)
-        run: cargo clippy -p backend -p discord -p game_data --no-deps --all-targets --locked -- -D warnings
-
       - name: Clippy (whole project, warnings allowed)
-        run: cargo clippy --workspace --all-targets --locked
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # Pull test dependencies
       - uses: actions/checkout@v7
