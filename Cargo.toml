@@ -3,11 +3,11 @@ resolver = "3"
 members = ["crates/backend", "crates/discord", "crates/game_data"]
 
 [workspace.dependencies]
-chrono = "0.4.45"
+chrono = "0.4.46"
 serenity = { version = "0.12.5", default-features = false, features = ["builder", "cache"] }
 poise = "0.7.1"
-tokio = { version = "1.54.1", features = ["rt-multi-thread"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread"] }
 log = "0.4.35"
-env_logger = "0.11.12"
-rand = { version = "0.10.4", features = ["alloc"] }
+env_logger = "0.11.13"
+rand = { version = "0.10.5", features = ["alloc"] }
 sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-rustls", "sqlite", "chrono"] }
