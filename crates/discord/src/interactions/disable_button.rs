@@ -52,9 +52,9 @@ fn create_action_row_from_discord_components(
                         row_components
                             .push(create_button_from_discord_button(button, used_button_id));
                     }
-                    ActionRowComponent::InputText(_) => todo!(),
-                    ActionRowComponent::SelectMenu(_) => todo!(),
-                    _ => todo!(),
+                    ActionRowComponent::InputText(_) => todo!("not used right now"),
+                    ActionRowComponent::SelectMenu(_) => todo!("not used right now"),
+                    _ => todo!("not used right now"),
                 }
             }
             CreateActionRow::Buttons(row_components)
@@ -69,11 +69,11 @@ fn create_action_row_from_discord_components(
                         .map(|x| CreateSelectMenuOption::new(x.label.clone(), x.value.clone()))
                         .collect(),
                 },
-                ComponentType::UserSelect => todo!(),
-                ComponentType::RoleSelect => todo!(),
-                ComponentType::MentionableSelect => todo!(),
-                ComponentType::ChannelSelect => todo!(),
-                _ => todo!(),
+                ComponentType::UserSelect => todo!("not used right now"),
+                ComponentType::RoleSelect => todo!("not used right now"),
+                ComponentType::MentionableSelect => todo!("not used right now"),
+                ComponentType::ChannelSelect => todo!("not used right now"),
+                _ => todo!("not used right now"),
             };
 
             let mut new_menu =
@@ -85,15 +85,15 @@ fn create_action_row_from_discord_components(
 
             CreateActionRow::SelectMenu(new_menu)
         }
-        ActionRowComponent::InputText(_) => todo!(),
-        _ => todo!(),
+        ActionRowComponent::InputText(_) => todo!("not used right now"),
+        _ => todo!("not used right now"),
     }
 }
 
 fn create_button_from_discord_button(button: &Button, used_button_id: &str) -> CreateButton {
     match &button.data {
         ButtonKind::Link { .. } => {
-            todo!()
+            todo!("not used right now")
         }
         ButtonKind::NonLink { custom_id, style } => {
             let mut result = CreateButton::new(custom_id)
@@ -107,7 +107,7 @@ fn create_button_from_discord_button(button: &Button, used_button_id: &str) -> C
             result
         }
         ButtonKind::Premium { .. } => {
-            todo!()
+            todo!("not used right now")
         }
     }
 }
