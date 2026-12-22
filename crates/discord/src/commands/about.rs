@@ -24,11 +24,11 @@ If you enjoy using the bot and want to support me, you can send some money over 
 *It also won't entitle you to priority support or feature requests: I'll work on whatever feels fun for me, whenever I want.*
 ## Semi-Useful Links
 - Custom Bot Data: [GitHub Repository](<https://github.com/Jacudibu/pokerole-custom-data>)
-- Source Code (outdated, I moved to a self-hosted git thanks to AI theft): [GitHub Repository](<https://github.com/Jacudibu/pokerole-discord-bot>)
+- Source Code: [GitHub Repository](<https://github.com/Jacudibu/pokerole-discord-bot>)
 ### External Data Sources
-- **Original Pokerole System**: <https://www.pokeroleproject.com>
-- Pokerole specific data is taken from **Pokerole-Data** [[Link](<https://github.com/Pokerole-Software-Development/Pokerole-Data>)]
-- Raw pokemon data taken from **pokeAPI** [[Link](<https://github.com/PokeAPI/pokeapi>) – [License](<https://github.com/PokeAPI/pokeapi/blob/master/LICENSE.md>)]
+- **Original Pokérole System**: <https://www.pokeroleproject.com>
+- Pokérole specific data is taken from **Pokérole-Data** [[Link](<https://github.com/Pokerole-Software-Development/Pokerole-Data>)]
+- Raw Pokémon data taken from **pokeAPI** [[Link](<https://github.com/PokeAPI/pokeapi>) – [License](<https://github.com/PokeAPI/pokeapi/blob/master/LICENSE.md>)]
 Thanks to all of these projects for the effort they put in! <3
 ",
         version(env!("GIT_HASH"))
