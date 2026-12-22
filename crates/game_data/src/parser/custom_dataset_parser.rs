@@ -18,11 +18,11 @@ use std::collections::HashMap;
 use std::path::Path;
 
 #[derive(Deserialize)]
-struct CustomDataSet {
-    name: String,
-    path: String,
-    server_id: i64,
-    _fallback_id: Option<i64>,
+pub(crate) struct CustomDataSet {
+    pub name: String,
+    pub path: String,
+    pub server_id: i64,
+    pub _fallback_id: Option<i64>,
 }
 
 pub fn parse(

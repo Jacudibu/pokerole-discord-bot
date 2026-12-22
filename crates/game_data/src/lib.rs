@@ -24,6 +24,7 @@ pub mod parser;
 pub mod pokemon_abilities;
 pub mod pokemon_types;
 pub mod type_efficiency;
+pub mod validation;
 
 pub const BASE_DATA_ID: i64 = 0;
 

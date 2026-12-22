@@ -33,7 +33,7 @@ pub struct DataPaths {
     pub custom_data: PathBuf,
 }
 
-pub async fn parse_data(paths: &DataPaths) -> MultiSourceGameData {
+pub fn parse_data(paths: &DataPaths) -> MultiSourceGameData {
     let pokerole_api_path = paths.pokemon_api.clone();
     let pokerole_data_path = paths.pokerole_data.as_path();
     let custom_data_path = paths.custom_data.as_path();
@@ -328,18 +328,61 @@ fn parse_natures(pokerole_data: &PokeroleDataBundle) -> (Vec<String>, HashMap<St
 mod tests {
     use super::*;
 
-    #[tokio::test(flavor = "multi_thread")]
+    #[test]
     #[ignore = "needs the game data repositories"]
-    async fn parses_game_data() {
+    fn parses_game_data() {
         let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("missing {name}"));
         let paths = DataPaths {
             pokemon_api: var("POKEMON_API"),
             pokerole_data: var("POKEROLE_DATA").into(),
             custom_data: var("CUSTOM_DATA").into(),
         };
-        let data = parse_data(&paths).await;
+        let data = parse_data(&paths);
 
         assert!(!data.base_data.pokemon.is_empty());
         assert!(!data.base_data.moves.is_empty());
+
+        // The species ID is what characters store, so a custom one must never be replaced.
+        let custom_pokemon = data
+            .custom_data
+            .values()
+            .flat_map(|x| x.pokemon.values())
+            .filter(|x| x.is_custom);
+        for x in custom_pokemon {
+            assert!(x.species_id.0 >= 50000, "{}: {:?}", x.name, x.species_id);
+        }
+    }
+
+    #[test]
+    #[ignore = "needs the game data repositories"]
+    fn species_id_is_kept_when_based_on_an_official_pokemon() {
+        let api = pokemon_api_parser::parse_pokemon_api(
+            std::env::var("POKEMON_API").expect("missing POKEMON_API"),
+        );
+        let parse = |name: &str, ids: &str| {
+            let raw: CustomPokemon = serde_json::from_str(&format!(
+                r#"{{"name": "{name}", {ids} "base_hp": 3, "strength": "1/3", "dexterity": "1/3",
+                "vitality": "1/3", "special": "1/3", "insight": "1/3", "type1_override": "Bug",
+                "ability1_override": "Quark Drive", "height_override_in_meters": 1.0,
+                "weight_override_in_kilograms": 1.0, "moves": {{}}}}"#
+            ))
+            .unwrap();
+            Pokemon::from_custom_data(&raw, &api)
+        };
+
+        let based_on_api = parse("Velozolt", r#""species_id": 50014, "api_id": 880,"#).unwrap();
+        assert_eq!(50014, based_on_api.species_id.0);
+        assert!(based_on_api.is_custom);
+        assert!(based_on_api.species_data.is_some());
+
+        let similar_name = parse("Iron Hero", r#""species_id": 50011,"#).unwrap();
+        assert_eq!(50011, similar_name.species_id.0);
+        assert!(similar_name.species_data.is_none());
+
+        let official = parse("Dracozolt", "").unwrap();
+        assert_eq!(880, official.species_id.0);
+        assert!(!official.is_custom);
+
+        assert!(parse("Velozolt", r#""species_id": 14, "api_id": 880,"#).is_err());
     }
 }

@@ -72,6 +72,12 @@ As long as you got a working rust development environment, the rest should be fa
 `cargo test` only needs `DATABASE_URL`, pointing to a database with all migrations applied. The test which parses the
 game data is ignored by default. With the data variables below set, `cargo test -- --include-ignored` runs it as well.
 
+### Validating the game data
+
+`cargo run -p game_data --bin validate_data` parses all game data and lists every issue within the custom data. Besides
+parsing errors, it finds things the bot silently ignores, such as misspelled fields or unknown moves. It needs the
+variables `POKEMON_API`, `POKEROLE_DATA` and `CUSTOM_DATA` from below, and exits with 1 if there are any issues.
+
 ### Environment Variables
 
 We poll and combine data from different sources, this allows us to update the data inside the bot without requiring a

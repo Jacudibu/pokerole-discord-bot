@@ -553,11 +553,19 @@ impl Pokemon {
     ) -> Result<Self, DataParsingError> {
         let regional_variant = raw.variant;
 
+        if raw.species_id.is_some_and(|x| x.0 < 50000) {
+            return Err(DataParsingError::from("Custom ID is smaller than 50.000."));
+        }
+
         let api_issue;
         let api_option;
         if let Some(api_id) = raw.api_id {
             api_issue = None;
             api_option = api.values().find(|x| x.pokemon_id == api_id);
+        } else if raw.species_id.is_some() {
+            // Fully custom. Searching by name could match an unrelated Pokémon, e.g. any "Iron ...".
+            api_issue = None;
+            api_option = None;
         } else {
             (api_issue, api_option) = Pokemon::get_api_entry(&raw.name, api, &regional_variant);
         }
@@ -640,8 +648,10 @@ impl Pokemon {
 
             Ok(Pokemon {
                 number: raw.number,
-                species_id: PokemonSpeciesId(api_data.pokemon_id.0),
-                is_custom: false,
+                species_id: raw
+                    .species_id
+                    .unwrap_or(PokemonSpeciesId(api_data.pokemon_id.0)),
+                is_custom: raw.species_id.is_some(),
                 data_source: DataSource::Custom,
                 name: raw.name.clone(),
                 species_data: Some(PokemonSpeciesData::from(api_data)),
@@ -666,10 +676,6 @@ impl Pokemon {
                     "Pokemon was missing both api_id and species_id",
                 ));
             };
-
-            if species_id.0 < 50000 {
-                return Err(DataParsingError::from("Custom ID is smaller than 50.000."));
-            }
 
             let moves = LearnablePokemonMoves::create_from(
                 Self::moves_from_custom(&raw.moves),
@@ -814,9 +820,22 @@ impl PokemonStat {
     }
 
     fn from_str(raw: &str) -> Result<Self, DataParsingError> {
-        let splits: Vec<&str> = raw.split('/').collect();
-        let min = u8::from_str(splits[0])?;
-        let max = u8::from_str(splits[1])?;
+        let Some((min, max)) = raw.split_once('/') else {
+            return Err(DataParsingError::from(format!(
+                "Stat \"{raw}\" does not follow the format min/max"
+            )));
+        };
+        let parse = |x: &str| {
+            u8::from_str(x)
+                .map_err(|e| DataParsingError::from(format!("Cannot parse stat \"{raw}\": {e}")))
+        };
+        let min = parse(min)?;
+        let max = parse(max)?;
+        if min > max {
+            return Err(DataParsingError::from(format!(
+                "Stat \"{raw}\" has a minimum above its maximum"
+            )));
+        }
 
         Ok(PokemonStat::new(min, max))
     }

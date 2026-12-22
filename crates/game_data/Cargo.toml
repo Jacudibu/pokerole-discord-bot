@@ -8,11 +8,10 @@ publish = false
 # See docs/adr/adr002_backend_structure.md
 [dependencies]
 csv = { workspace = true }
+env_logger = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }
+serde_ignored = { workspace = true }
 serde_json = { workspace = true }
 strum = { workspace = true }
 strum_macros = { workspace = true }
-
-[dev-dependencies]
-tokio = { workspace = true, features = ["macros"] }

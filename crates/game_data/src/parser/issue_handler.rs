@@ -11,6 +11,10 @@ pub struct IssueStorage {
 }
 
 impl IssueStorage {
+    pub fn issues(&self) -> &[String] {
+        &self.issues
+    }
+
     /// Use this instead of the Into<Option> blanket implementation
     pub fn into_option(self) -> Option<Self> {
         if self.issues.is_empty() {

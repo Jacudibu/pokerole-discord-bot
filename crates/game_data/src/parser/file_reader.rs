@@ -6,7 +6,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// Data Objects which should be ignored
-const REJECTED_DATA_FILE_NAMES: [&str; 8] = [
+pub(crate) const REJECTED_DATA_FILE_NAMES: [&str; 8] = [
     "Any Move.json",
     "Potion.json",
     "Super Potion.json",

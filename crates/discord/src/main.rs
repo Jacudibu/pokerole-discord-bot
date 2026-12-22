@@ -68,7 +68,7 @@ async fn main() {
 
     let data = Data::new(
         initialize_database().await,
-        Arc::new(parse_data(&data_paths_from_env()).await),
+        Arc::new(parse_data(&data_paths_from_env())),
     )
     .await;
 

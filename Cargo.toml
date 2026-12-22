@@ -18,6 +18,7 @@ strum_macros = "0.28.0"
 csv = "1.4.0"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
+serde_ignored = "0.1"
 
 # Internal crates
 backend = { path = "crates/backend" }
