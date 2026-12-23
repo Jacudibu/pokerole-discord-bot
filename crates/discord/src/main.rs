@@ -7,6 +7,7 @@ mod character_post;
 mod character_stats;
 mod choices;
 mod commands;
+mod confirmation;
 mod constants;
 mod data;
 #[cfg(test)]
