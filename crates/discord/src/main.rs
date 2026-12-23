@@ -37,11 +37,12 @@ use commands::{
     create_role_reaction_post, create_wallet, edit_character, edit_guild, edit_rules, edit_wallet,
     efficiency, encounter, give_currency, item, learns, metronome, nature, pay, pin_or_unpin,
     player_info, poke_move, potion, prune_emojis, remove_quest_participant, reset_character_stats,
-    retire_character, reward_currency, reward_experience, reward_giving_combat_tutorial,
-    reward_giving_tour, reward_money, reward_spar, reward_terastallization, roll, rule, say, scale,
-    select_random, server_stats, setting_time_offset, stats, status, store_gm_experience,
-    successive_action_roll, timestamp, unlock_hidden_ability, unretire_character, upgrade_backpack,
-    use_gm_experience, use_terastallization, wallet_info, weather, withdraw,
+    retire_character, reward_character_slots, reward_currency, reward_experience,
+    reward_giving_combat_tutorial, reward_giving_tour, reward_money, reward_spar,
+    reward_terastallization, roll, rule, say, scale, select_random, server_stats,
+    setting_time_offset, stats, status, store_gm_experience, successive_action_roll, timestamp,
+    unlock_hidden_ability, unretire_character, upgrade_backpack, use_gm_experience,
+    use_terastallization, wallet_info, weather, withdraw,
 };
 use constants::COC_SERVER_ID;
 use data::Data;
@@ -169,6 +170,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
         pay::pay(),
         pin_or_unpin::pin_or_unpin(),
         player_info::player_info(),
+        reward_character_slots::reward_character_slots(),
         reward_currency::reward_currency(),
         reward_experience::reward_experience(),
         reward_giving_combat_tutorial::reward_giving_combat_tutorial(),

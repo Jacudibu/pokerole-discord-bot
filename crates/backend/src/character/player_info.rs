@@ -1,6 +1,7 @@
 //! Overview over a player's active characters and GM activity on one server.
 
 use crate::character::level::{calculate_current_experience, calculate_level_from_experience};
+use crate::character::slots::load_character_slots;
 use sqlx::{Pool, Sqlite};
 
 #[derive(Debug, PartialEq)]
@@ -26,7 +27,7 @@ pub struct PlayerCharacter {
 }
 
 /// Loads the info of a user. Retired characters are ignored.
-/// Only failing to query the characters is an error.
+/// Only failing to query the characters or their slots is an error.
 pub async fn load_player_info(
     database: &Pool<Sqlite>,
     guild_id: i64,
@@ -64,7 +65,7 @@ pub async fn load_player_info(
         characters,
         total_level,
         total_experience,
-        character_slots: 1 + total_level / 5,
+        character_slots: load_character_slots(database, guild_id, user_id, total_level).await?,
         hosted_quest_count: count_hosted_quests(database, guild_id, user_id).await.ok(),
         gm_experience: query_gm_experience(database, guild_id, user_id).await.ok(),
     })

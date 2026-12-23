@@ -39,6 +39,7 @@ mod quest_errors;
 pub mod remove_quest_participant;
 pub mod reset_character_stats;
 pub mod retire_character;
+pub mod reward_character_slots;
 pub mod reward_currency;
 pub mod reward_experience;
 mod reward_followup;

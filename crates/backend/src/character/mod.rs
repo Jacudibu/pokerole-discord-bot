@@ -9,6 +9,7 @@ pub mod player_info;
 pub mod post;
 pub mod purchases;
 pub mod retirement;
+pub mod slots;
 pub mod spar;
 pub mod stat_editing;
 pub mod stat_reset;
