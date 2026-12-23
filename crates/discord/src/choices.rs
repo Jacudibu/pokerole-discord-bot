@@ -1,7 +1,26 @@
 //! Command parameter versions of enums from crates which don't depend on poise.
 
 use crate::pokemon_types::RegularPokemonTypes;
+use backend::character::slots::SlotFormula;
 use game_data::enums::Gender;
+
+/// Command parameter for [SlotFormula].
+#[derive(Debug, Clone, Copy, poise::ChoiceParameter)]
+pub enum SlotFormulaChoice {
+    #[name = "1 slot, +1 every 5 total levels (default)"]
+    EveryFiveLevels,
+    #[name = "2 slots, +1 at total level 5 and 10, then +1 every 10 levels"]
+    TwoThenEveryTenLevels,
+}
+
+impl From<SlotFormulaChoice> for SlotFormula {
+    fn from(value: SlotFormulaChoice) -> Self {
+        match value {
+            SlotFormulaChoice::EveryFiveLevels => SlotFormula::EveryFiveLevels,
+            SlotFormulaChoice::TwoThenEveryTenLevels => SlotFormula::TwoThenEveryTenLevels,
+        }
+    }
+}
 
 /// Command parameter for [Gender].
 #[derive(Debug, Clone, Copy, poise::ChoiceParameter)]

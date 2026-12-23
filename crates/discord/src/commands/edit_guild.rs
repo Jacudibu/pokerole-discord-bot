@@ -2,6 +2,7 @@
 
 use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::autocompletion::{autocomplete_currency_name, autocomplete_dataset_name};
+use crate::choices::SlotFormulaChoice;
 use crate::input_validation::validate_user_input;
 use crate::lookups::ensure_guild_exists;
 use crate::persistence::get_user_data_sources;
@@ -11,14 +12,21 @@ use backend::errors::{CommandInvocationError, ParseError, ValidationError};
 use backend::guild::settings;
 use backend::money::currency;
 use backend::money::currency::DeleteCurrencyError;
-use poise::CreateReply;
+use poise::{ChoiceParameter, CreateReply};
 use serenity::all::{Channel, Emoji, Role};
 
 /// Configure this server.
 #[poise::command(
     slash_command,
     guild_only,
-    subcommands("dataset", "name", "action_log_channel", "default_role", "currency"),
+    subcommands(
+        "dataset",
+        "name",
+        "action_log_channel",
+        "default_role",
+        "character_slot_formula",
+        "currency"
+    ),
     subcommand_required,
     default_member_permissions = "ADMINISTRATOR",
     required_permissions = "ADMINISTRATOR"
@@ -154,6 +162,32 @@ async fn default_role(ctx: PoiseContext<'_>, role: Option<Role>) -> Result<(), E
         )
         .await;
     }
+
+    Ok(())
+}
+
+/// Set how many character slots players get based on the total level of their characters.
+#[poise::command(slash_command)]
+async fn character_slot_formula(
+    ctx: PoiseContext<'_>,
+    #[description = "How should character slots be calculated?"] formula: SlotFormulaChoice,
+) -> Result<(), Error> {
+    let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
+    ensure_guild_exists(&ctx, guild_id).await?;
+
+    settings::set_character_slot_formula(&ctx.data().database, guild_id, formula.into()).await?;
+
+    let message = format!(
+        "Character slot formula has been set to **{}**",
+        formula.name()
+    );
+    let _ = reply(&ctx, &message).await;
+    log_action(
+        &ActionType::GuildSetup,
+        LogActionArguments::triggered_by_user(&ctx),
+        message,
+    )
+    .await;
 
     Ok(())
 }

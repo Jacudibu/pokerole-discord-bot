@@ -1,5 +1,6 @@
 //! The settings of a server. The server has to be registered already, otherwise nothing changes.
 
+use crate::character::slots::SlotFormula;
 use crate::errors::DatabaseError;
 use sqlx::{Pool, Sqlite};
 
@@ -74,6 +75,27 @@ pub async fn set_default_role(
     .map_err(|e| {
         DatabaseError::new(format!(
             "Error while trying to set guild {guild_id} default role to {role_id:?}: {e:?}"
+        ))
+    })?;
+    Ok(())
+}
+
+pub async fn set_character_slot_formula(
+    database: &Pool<Sqlite>,
+    guild_id: i64,
+    formula: SlotFormula,
+) -> Result<(), DatabaseError> {
+    let value = formula as i64;
+    sqlx::query!(
+        "UPDATE guild SET character_slot_formula = ? WHERE id = ?",
+        value,
+        guild_id
+    )
+    .execute(database)
+    .await
+    .map_err(|e| {
+        DatabaseError::new(format!(
+            "Error while trying to set guild {guild_id} character slot formula to {formula:?}: {e:?}"
         ))
     })?;
     Ok(())
