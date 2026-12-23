@@ -2,7 +2,7 @@
 
 use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::autocompletion::{autocomplete_currency_name, autocomplete_dataset_name};
-use crate::choices::SlotFormulaChoice;
+use crate::choices::{LimitBreakRuleChoice, SlotFormulaChoice};
 use crate::input_validation::validate_user_input;
 use crate::lookups::ensure_guild_exists;
 use crate::persistence::get_user_data_sources;
@@ -25,6 +25,7 @@ use serenity::all::{Channel, Emoji, Role};
         "action_log_channel",
         "default_role",
         "character_slot_formula",
+        "limit_break_rule",
         "currency"
     ),
     subcommand_required,
@@ -181,6 +182,30 @@ async fn character_slot_formula(
         "Character slot formula has been set to **{}**",
         formula.name()
     );
+    let _ = reply(&ctx, &message).await;
+    log_action(
+        &ActionType::GuildSetup,
+        LogActionArguments::triggered_by_user(&ctx),
+        message,
+    )
+    .await;
+
+    Ok(())
+}
+
+/// Set how the cost of limit breaks increases.
+#[poise::command(slash_command)]
+async fn limit_break_rule(
+    ctx: PoiseContext<'_>,
+    #[description = "Which stats get more expensive after a limit break?"]
+    rule: LimitBreakRuleChoice,
+) -> Result<(), Error> {
+    let guild_id = ctx.guild_id().expect("Command is guild_only").get() as i64;
+    ensure_guild_exists(&ctx, guild_id).await?;
+
+    settings::set_limit_break_rule(&ctx.data().database, guild_id, rule.into()).await?;
+
+    let message = format!("Limit break rule has been set to **{}**", rule.name());
     let _ = reply(&ctx, &message).await;
     log_action(
         &ActionType::GuildSetup,

@@ -4,6 +4,7 @@ pub mod evolution;
 pub mod experience;
 pub mod gm_experience;
 pub mod level;
+pub mod limit_breaks;
 pub mod new_player_help;
 pub mod player_info;
 pub mod post;

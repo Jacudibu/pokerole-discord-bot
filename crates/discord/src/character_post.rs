@@ -8,6 +8,7 @@ use crate::pokemon_types::RegularPokemonTypes;
 use crate::{emoji, error_handling};
 use backend::character::evolution::get_usual_evolution_stage_for_level;
 use backend::character::level::{calculate_current_experience, calculate_level_from_experience};
+use backend::character::limit_breaks::load_limit_break_rule;
 use backend::character::post::post_owner;
 use backend::character::purchases::DEFAULT_BACKPACK_SLOTS;
 use backend::character::stats::available_combat_points;
@@ -235,10 +236,17 @@ ORDER BY currency.id",
                 ));
             }
 
-            let remaining_combat_points =
-                available_combat_points(level) - combat_stats.calculate_invested_stat_points();
-            let remaining_social_points =
-                rank.social_stat_points() as i64 - social_stats.calculate_invested_stat_points();
+            let limit_break_rule = match load_limit_break_rule(database, record.guild_id).await {
+                Ok(rule) => rule,
+                Err(e) => {
+                    log::error!("Unable to update the post of character {character_id}: {e}");
+                    return None;
+                }
+            };
+            let remaining_combat_points = available_combat_points(level)
+                - combat_stats.calculate_invested_stat_points(limit_break_rule);
+            let remaining_social_points = rank.social_stat_points() as i64
+                - social_stats.calculate_invested_stat_points(limit_break_rule);
 
             let mut components = Vec::new();
             if remaining_combat_points + remaining_social_points > 0 {

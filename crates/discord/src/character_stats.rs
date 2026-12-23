@@ -1,4 +1,5 @@
 use crate::emoji;
+use backend::character::limit_breaks::LimitBreakRule;
 use game_data::pokemon::{Pokemon, PokemonStat};
 use std::cmp::Ordering;
 
@@ -213,27 +214,17 @@ Active Move Limit: {}
         result
     }
 
-    pub fn calculate_invested_stat_points(&self) -> i64 {
-        let limit_breaks = self.count_limit_breaks();
-        let used_extra_points_for_limit_breaks = if limit_breaks > 0 {
-            (limit_breaks * limit_breaks + limit_breaks) / 2
-        } else {
-            0
-        };
+    pub fn calculate_invested_stat_points(&self, limit_break_rule: LimitBreakRule) -> i64 {
+        let stats = [
+            &self.strength_or_tough,
+            &self.dexterity_or_cool,
+            &self.vitality_or_beauty,
+            &self.special_or_cute,
+            &self.insight_or_clever,
+        ];
+        let invested_points: i64 = stats.iter().map(|stat| stat.invested_points()).sum();
 
-        used_extra_points_for_limit_breaks
-            + self.strength_or_tough.invested_points()
-            + self.insight_or_clever.invested_points()
-            + self.special_or_cute.invested_points()
-            + self.vitality_or_beauty.invested_points()
-            + self.dexterity_or_cool.invested_points()
-    }
-
-    pub fn count_limit_breaks(&self) -> i64 {
-        self.strength_or_tough.count_limit_breaks()
-            + self.insight_or_clever.count_limit_breaks()
-            + self.special_or_cute.count_limit_breaks()
-            + self.vitality_or_beauty.count_limit_breaks()
-            + self.dexterity_or_cool.count_limit_breaks()
+        invested_points
+            + limit_break_rule.extra_points(&stats.map(|stat| stat.count_limit_breaks()))
     }
 }

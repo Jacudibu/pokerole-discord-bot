@@ -5,6 +5,7 @@ use crate::game_data_lookup::GameDataLookup;
 use crate::lookups::pokemon_from_autocomplete_string;
 use crate::message_splitting::split_long_messages;
 use crate::{Error, PoiseContext};
+use backend::character::limit_breaks::{LimitBreakRule, load_limit_break_rule};
 use backend::encounter::{WildPokemon, generate_encounter};
 use game_data::GameData;
 use game_data::enums::Stat;
@@ -28,7 +29,19 @@ pub async fn encounter(
 ) -> Result<(), Error> {
     let pokemon = pokemon_from_autocomplete_string(&ctx, &pokemon).await?;
     let game_data = ctx.data().game.get_by_context(&ctx).await;
-    let encounter = generate_encounter(pokemon, level, amount.unwrap_or(1), &mut rand::rng());
+    let limit_break_rule = match ctx.guild_id() {
+        Some(guild_id) => {
+            load_limit_break_rule(&ctx.data().database, guild_id.get() as i64).await?
+        }
+        None => LimitBreakRule::default(),
+    };
+    let encounter = generate_encounter(
+        pokemon,
+        level,
+        amount.unwrap_or(1),
+        limit_break_rule,
+        &mut rand::rng(),
+    );
     for wild in encounter {
         for part in split_long_messages(render_wild_pokemon(&wild, pokemon, game_data)) {
             ctx.say(part).await?;

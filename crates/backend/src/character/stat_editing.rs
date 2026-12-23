@@ -8,9 +8,10 @@
 
 use crate::actor::Actor;
 use crate::character::level::calculate_level_from_experience;
+use crate::character::limit_breaks::{LimitBreakRule, load_limit_break_rule};
 use crate::character::stats::{
     Stat, StatBlock, StatKind, StatLimits, StatValue, available_combat_points,
-    available_social_points, limit_break_cost,
+    available_social_points,
 };
 use sqlx::{AssertSqlSafe, Pool, Sqlite, SqliteConnection};
 use std::fmt;
@@ -41,8 +42,8 @@ pub struct StatEditView {
     pub stats: StatBlock,
     /// Can be negative if the character lost levels in the meantime.
     pub remaining_points: i64,
-    /// Only set while at least one stat is at its maximum.
-    pub limit_break_cost: Option<i64>,
+    /// The rule of the server the character belongs to.
+    pub limit_break_rule: LimitBreakRule,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -154,7 +155,7 @@ pub async fn change_stat(
                 return Err(StatEditError::NoPointsLeft);
             }
 
-            let required = limit_break_cost(view.stats.limit_breaks());
+            let required = view.stats.limit_break_cost(stat, view.limit_break_rule);
             if value.edited + 1 > value.limits.max && view.remaining_points < required {
                 return Err(StatEditError::LimitBreakTooExpensive {
                     required,
@@ -339,7 +340,7 @@ async fn load_view(
     limits: &impl Fn(i64, &SpeciesInfo) -> CombatLimits,
 ) -> Result<StatEditView, StatEditError> {
     let record = sqlx::query!(
-        "SELECT name, experience, species_api_id, species_override_for_stats, \
+        "SELECT guild_id, name, experience, species_api_id, species_override_for_stats, \
                 stat_strength, stat_dexterity, stat_vitality, stat_special, stat_insight, \
                 stat_edit_strength, stat_edit_dexterity, stat_edit_vitality, stat_edit_special, stat_edit_insight, \
                 stat_tough, stat_cool, stat_beauty, stat_cute, stat_clever, \
@@ -347,9 +348,10 @@ async fn load_view(
          FROM character WHERE id = ?",
         character_id
     )
-    .fetch_optional(connection)
+    .fetch_optional(&mut *connection)
     .await?
     .ok_or(StatEditError::CharacterNotFound)?;
+    let limit_break_rule = load_limit_break_rule(connection, record.guild_id).await?;
 
     let level = calculate_level_from_experience(record.experience);
     let species = SpeciesInfo {
@@ -408,10 +410,7 @@ async fn load_view(
         }
     };
 
-    let remaining_points = available_points - stats.invested_points();
-    let limit_break_cost = stats
-        .is_any_at_or_above_max()
-        .then(|| limit_break_cost(stats.limit_breaks()));
+    let remaining_points = available_points - stats.invested_points(limit_break_rule);
 
     Ok(StatEditView {
         character_id,
@@ -420,13 +419,14 @@ async fn load_view(
         species,
         stats,
         remaining_points,
-        limit_break_cost,
+        limit_break_rule,
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::guild::settings::set_limit_break_rule;
 
     type TestResult = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
@@ -520,7 +520,7 @@ mod tests {
         assert_eq!("Ash", view.character_name);
         assert_eq!(1, view.level);
         assert_eq!(4, view.remaining_points);
-        assert_eq!(None, view.limit_break_cost);
+        assert_eq!(LimitBreakRule::SharedBetweenStats, view.limit_break_rule);
         assert_eq!(1, view.stats.get(Stat::Strength).edited);
         assert_eq!((1, 1), strength(&db).await?);
         Ok(())
@@ -674,7 +674,47 @@ mod tests {
         .await?;
 
         assert_eq!(6, view.stats.get(Stat::Strength).edited);
-        assert_eq!(Some(3), view.limit_break_cost);
+        assert_eq!(1, view.remaining_points);
+        Ok(())
+    }
+
+    #[sqlx::test(migrations = "../../migrations")]
+    async fn limit_breaks_follow_the_rule_of_the_server(db: Pool<Sqlite>) -> TestResult {
+        // Level 9 has 12 points. Strength 6 uses 5 + 1 and dexterity 5 uses 4, so 2 are left.
+        create_fixture(&db, 800).await?;
+        set_strength(&db, 6).await?;
+        sqlx::query!(
+            "UPDATE character SET stat_dexterity = 5, stat_edit_dexterity = 5 WHERE id = ?",
+            CHARACTER_ID
+        )
+        .execute(&db)
+        .await?;
+        let actor = owner();
+        let limit_break =
+            |stat| change_stat(&db, &actor, CHARACTER_ID, stat, StatChange::Add, limits);
+
+        assert!(matches!(
+            limit_break(Stat::Dexterity).await,
+            Err(StatEditError::LimitBreakTooExpensive {
+                required: 3,
+                available: 2
+            })
+        ));
+
+        set_limit_break_rule(&db, GUILD_ID, LimitBreakRule::PerStat).await?;
+        // The second limit break of strength still costs more than the first one of dexterity.
+        assert!(matches!(
+            limit_break(Stat::Strength).await,
+            Err(StatEditError::LimitBreakTooExpensive {
+                required: 3,
+                available: 2
+            })
+        ));
+        let view = limit_break(Stat::Dexterity).await?;
+        assert_eq!(6, view.stats.get(Stat::Dexterity).edited);
+        assert_eq!(0, view.remaining_points);
+
+        apply(&db, &actor, CHARACTER_ID, StatKind::Combat, limits).await?;
         Ok(())
     }
 
