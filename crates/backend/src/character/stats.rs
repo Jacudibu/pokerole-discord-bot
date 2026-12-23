@@ -1,6 +1,7 @@
 //! The stats of a character and the points which have been spent on them.
 //! The limits of the species are passed in, so none of this depends on the game data.
 
+use crate::character::limit_breaks::LimitBreakRule;
 use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,24 +145,33 @@ impl StatBlock {
         &self.values[stat.slot()]
     }
 
-    pub fn limit_breaks(&self) -> i64 {
-        self.values.iter().map(StatValue::limit_breaks).sum()
+    fn limit_breaks(&self) -> [i64; 5] {
+        self.values.map(|stat| stat.limit_breaks())
     }
 
-    /// Every limit break costs one more point than the one before it.
-    pub fn invested_points(&self) -> i64 {
-        let limit_breaks = self.limit_breaks();
-        let limit_break_points = limit_breaks * (limit_breaks + 1) / 2;
-        limit_break_points
+    /// What the next limit break of the stat costs, no matter whether it is at its maximum yet.
+    pub fn limit_break_cost(&self, stat: Stat, rule: LimitBreakRule) -> i64 {
+        debug_assert_eq!(self.kind, stat.kind());
+        rule.next_cost(&self.limit_breaks(), stat.slot())
+    }
+
+    /// The costs of all stats which can only be raised with a limit break.
+    pub fn limit_break_costs(&self, rule: LimitBreakRule) -> Vec<(Stat, i64)> {
+        self.kind
+            .stats()
+            .into_iter()
+            .filter(|stat| self.get(*stat).is_at_or_above_max())
+            .map(|stat| (stat, self.limit_break_cost(stat, rule)))
+            .collect()
+    }
+
+    pub fn invested_points(&self, rule: LimitBreakRule) -> i64 {
+        rule.extra_points(&self.limit_breaks())
             + self
                 .values
                 .iter()
                 .map(StatValue::invested_points)
                 .sum::<i64>()
-    }
-
-    pub fn is_any_at_or_above_max(&self) -> bool {
-        self.values.iter().any(StatValue::is_at_or_above_max)
     }
 
     /// Editing only ever adds points, so this means the character changed while it was edited.
@@ -185,15 +195,11 @@ pub fn available_social_points(level: i64) -> i64 {
     }
 }
 
-/// What the next limit break costs, given the number of limit breaks done already.
-pub fn limit_break_cost(limit_breaks: i64) -> i64 {
-    2 + limit_breaks
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::character::level::calculate_level_from_experience;
+    use crate::character::limit_breaks::LimitBreakRule::{PerStat, SharedBetweenStats};
 
     const LIMITS: StatLimits = StatLimits { min: 2, max: 5 };
 
@@ -214,27 +220,41 @@ mod tests {
 
     #[test]
     fn invested_points_are_counted_from_the_species_minimum() {
-        assert_eq!(0, block([2, 2, 2, 2, 2], [2, 2, 2, 2, 2]).invested_points());
-        assert_eq!(7, block([3, 4, 2, 5, 3], [2, 2, 2, 2, 2]).invested_points());
+        for rule in [SharedBetweenStats, PerStat] {
+            let minimum = block([2, 2, 2, 2, 2], [2, 2, 2, 2, 2]);
+            assert_eq!(0, minimum.invested_points(rule));
+            let raised = block([3, 4, 2, 5, 3], [2, 2, 2, 2, 2]);
+            assert_eq!(7, raised.invested_points(rule));
+        }
     }
 
     #[test]
-    fn limit_breaks_cost_one_more_point_each() {
+    fn limit_breaks_cost_extra_points() {
         // 6 is one limit break: 4 points above the minimum, plus one extra for the break.
         let one = block([6, 2, 2, 2, 2], [2, 2, 2, 2, 2]);
-        assert_eq!(1, one.limit_breaks());
-        assert_eq!(4 + 1, one.invested_points());
+        assert_eq!(4 + 1, one.invested_points(SharedBetweenStats));
+        assert_eq!(4 + 1, one.invested_points(PerStat));
 
-        // Two limit breaks in total, even when spread over stats: 1 + 2 extra points.
+        // Two limit breaks spread over stats: 1 + 2 extra points if shared, otherwise 1 + 1.
         let two = block([6, 6, 2, 2, 2], [2, 2, 2, 2, 2]);
-        assert_eq!(2, two.limit_breaks());
-        assert_eq!(4 + 4 + 3, two.invested_points());
+        assert_eq!(4 + 4 + 3, two.invested_points(SharedBetweenStats));
+        assert_eq!(4 + 4 + 2, two.invested_points(PerStat));
     }
 
     #[test]
-    fn finds_stats_which_are_at_the_maximum() {
-        assert!(!block([2, 3, 4, 2, 3], [2, 2, 2, 2, 2]).is_any_at_or_above_max());
-        assert!(block([2, 3, 5, 2, 3], [2, 2, 2, 2, 2]).is_any_at_or_above_max());
+    fn only_stats_at_the_maximum_have_limit_break_costs() {
+        let none = block([2, 3, 4, 2, 3], [2, 2, 2, 2, 2]);
+        assert!(none.limit_break_costs(SharedBetweenStats).is_empty());
+
+        let some = block([7, 5, 4, 2, 3], [2, 2, 2, 2, 2]);
+        assert_eq!(
+            vec![(Stat::Strength, 4), (Stat::Dexterity, 4)],
+            some.limit_break_costs(SharedBetweenStats)
+        );
+        assert_eq!(
+            vec![(Stat::Strength, 4), (Stat::Dexterity, 2)],
+            some.limit_break_costs(PerStat)
+        );
     }
 
     #[test]
@@ -271,11 +291,5 @@ mod tests {
             .map(available_social_points)
             .collect();
         assert_eq!(vec![4, 6, 6, 8, 8, 10, 10, 12, 12], social);
-    }
-
-    #[test]
-    fn limit_break_costs_grow() {
-        assert_eq!(2, limit_break_cost(0));
-        assert_eq!(4, limit_break_cost(2));
     }
 }

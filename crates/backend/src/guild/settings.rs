@@ -1,5 +1,6 @@
 //! The settings of a server. The server has to be registered already, otherwise nothing changes.
 
+use crate::character::limit_breaks::LimitBreakRule;
 use crate::character::slots::SlotFormula;
 use crate::errors::DatabaseError;
 use sqlx::{Pool, Sqlite};
@@ -96,6 +97,27 @@ pub async fn set_character_slot_formula(
     .map_err(|e| {
         DatabaseError::new(format!(
             "Error while trying to set guild {guild_id} character slot formula to {formula:?}: {e:?}"
+        ))
+    })?;
+    Ok(())
+}
+
+pub async fn set_limit_break_rule(
+    database: &Pool<Sqlite>,
+    guild_id: i64,
+    rule: LimitBreakRule,
+) -> Result<(), DatabaseError> {
+    let value = rule as i64;
+    sqlx::query!(
+        "UPDATE guild SET limit_break_rule = ? WHERE id = ?",
+        value,
+        guild_id
+    )
+    .execute(database)
+    .await
+    .map_err(|e| {
+        DatabaseError::new(format!(
+            "Error while trying to set guild {guild_id} limit break rule to {rule:?}: {e:?}"
         ))
     })?;
     Ok(())

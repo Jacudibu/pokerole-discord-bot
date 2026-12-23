@@ -335,20 +335,34 @@ fn render_overview(
     name: &str,
     table: &str,
     remaining_points: i64,
-    limit_break_cost: Option<i64>,
+    limit_break_costs: &[(Stat, i64)],
 ) -> String {
     let all_at_once = if remaining_points > 1 {
         "\n*(You don't have to apply them all at once!)*"
     } else {
         ""
     };
-    let limit_break = limit_break_cost
-        .map(|cost| format!("\nLimit breaking would cost you {cost}."))
-        .unwrap_or_default();
+    let limit_break = render_limit_break_costs(limit_break_costs);
 
     format!(
         "### {emoji}{name}\n```\n{table}```\n{remaining_points} Remaining Points.{all_at_once}{limit_break}"
     )
+}
+
+/// The stats are only listed if their costs differ.
+fn render_limit_break_costs(costs: &[(Stat, i64)]) -> String {
+    let Some((_, first)) = costs.first() else {
+        return String::new();
+    };
+    if costs.iter().all(|(_, cost)| cost == first) {
+        return format!("\nLimit breaking would cost you {first}.");
+    }
+
+    let costs: Vec<String> = costs
+        .iter()
+        .map(|(stat, cost)| format!("{cost} for {stat}"))
+        .collect();
+    format!("\nLimit breaking would cost you {}.", costs.join(", "))
 }
 
 async fn overview_message(
@@ -365,7 +379,7 @@ async fn overview_message(
         &view.character_name,
         &render_table(game_data, view),
         view.remaining_points,
-        view.limit_break_cost,
+        &view.stats.limit_break_costs(view.limit_break_rule),
     );
 
     CreateInteractionResponseMessage::new()
@@ -516,11 +530,23 @@ mod tests {
     fn overview_shows_points_and_limit_breaks() {
         assert_eq!(
             "### :cat:Ash\n```\ntable\n```\n3 Remaining Points.\n*(You don't have to apply them all at once!)*",
-            render_overview(":cat:", "Ash", "table\n", 3, None)
+            render_overview(":cat:", "Ash", "table\n", 3, &[])
         );
         assert_eq!(
             "### Ash\n```\ntable\n```\n1 Remaining Points.\nLimit breaking would cost you 4.",
-            render_overview("", "Ash", "table\n", 1, Some(4))
+            render_overview("", "Ash", "table\n", 1, &[(Stat::Strength, 4)])
+        );
+    }
+
+    #[test]
+    fn different_limit_break_costs_are_listed_per_stat() {
+        assert_eq!(
+            "\nLimit breaking would cost you 3.",
+            render_limit_break_costs(&[(Stat::Strength, 3), (Stat::Dexterity, 3)])
+        );
+        assert_eq!(
+            "\nLimit breaking would cost you 3 for Strength, 2 for Dexterity.",
+            render_limit_break_costs(&[(Stat::Strength, 3), (Stat::Dexterity, 2)])
         );
     }
 

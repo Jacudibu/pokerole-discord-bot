@@ -1,6 +1,7 @@
 //! Command parameter versions of enums from crates which don't depend on poise.
 
 use crate::pokemon_types::RegularPokemonTypes;
+use backend::character::limit_breaks::LimitBreakRule;
 use backend::character::slots::SlotFormula;
 use game_data::enums::Gender;
 
@@ -18,6 +19,24 @@ impl From<SlotFormulaChoice> for SlotFormula {
         match value {
             SlotFormulaChoice::EveryFiveLevels => SlotFormula::EveryFiveLevels,
             SlotFormulaChoice::TwoThenEveryTenLevels => SlotFormula::TwoThenEveryTenLevels,
+        }
+    }
+}
+
+/// Command parameter for [LimitBreakRule].
+#[derive(Debug, Clone, Copy, poise::ChoiceParameter)]
+pub enum LimitBreakRuleChoice {
+    #[name = "Every limit break raises the cost for all stats (default)"]
+    SharedBetweenStats,
+    #[name = "Every limit break only raises the cost for the same stat"]
+    PerStat,
+}
+
+impl From<LimitBreakRuleChoice> for LimitBreakRule {
+    fn from(value: LimitBreakRuleChoice) -> Self {
+        match value {
+            LimitBreakRuleChoice::SharedBetweenStats => LimitBreakRule::SharedBetweenStats,
+            LimitBreakRuleChoice::PerStat => LimitBreakRule::PerStat,
         }
     }
 }

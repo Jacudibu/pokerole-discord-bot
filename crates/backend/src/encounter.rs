@@ -1,5 +1,6 @@
 //! Wild Pokémon for encounters.
 
+use crate::character::limit_breaks::LimitBreakRule;
 use crate::character::stats::available_combat_points;
 use game_data::enums::{CombatOrSocialStat, Gender, MysteryDungeonRank, Stat};
 use game_data::r#move::Move;
@@ -44,15 +45,21 @@ pub fn generate_encounter(
     pokemon: &Pokemon,
     level: u8,
     amount: u8,
+    limit_break_rule: LimitBreakRule,
     rng: &mut impl Rng,
 ) -> Vec<WildPokemon> {
     (0..amount)
-        .map(|_| WildPokemon::generate(pokemon, level, rng))
+        .map(|_| WildPokemon::generate(pokemon, level, limit_break_rule, rng))
         .collect()
 }
 
 impl WildPokemon {
-    fn generate(pokemon: &Pokemon, level: u8, rng: &mut impl Rng) -> Self {
+    fn generate(
+        pokemon: &Pokemon,
+        level: u8,
+        limit_break_rule: LimitBreakRule,
+        rng: &mut impl Rng,
+    ) -> Self {
         let rank = MysteryDungeonRank::from_level(level);
         let mut result = WildPokemon {
             name: pokemon.name.clone(),
@@ -72,7 +79,7 @@ impl WildPokemon {
             moves: Vec::new(),
         };
 
-        result.distribute_combat_points(pokemon, rng);
+        result.distribute_combat_points(pokemon, limit_break_rule, rng);
 
         result.hp = (pokemon.base_hp + result.vitality) * 2;
         result.will = result.insight + 2;
@@ -90,7 +97,12 @@ impl WildPokemon {
         result
     }
 
-    fn distribute_combat_points(&mut self, pokemon: &Pokemon, rng: &mut impl Rng) {
+    fn distribute_combat_points(
+        &mut self,
+        pokemon: &Pokemon,
+        limit_break_rule: LimitBreakRule,
+        rng: &mut impl Rng,
+    ) {
         let all_stats = [
             Stat::Strength,
             Stat::Vitality,
@@ -100,23 +112,21 @@ impl WildPokemon {
         ];
         let mut non_maxed_stats = all_stats.to_vec();
         let mut remaining_stat_points = available_combat_points(i64::from(self.level));
-        let mut limit_break_count = 0;
-        while remaining_stat_points > 0 {
-            if let Some(&stat) = non_maxed_stats.iter().choose(rng) {
-                self.increase_stat(&stat);
+        while remaining_stat_points > 0
+            && let Some(&stat) = non_maxed_stats.iter().choose(rng)
+        {
+            self.increase_stat(&stat);
 
-                if self.get_stat(&stat) == pokemon.get_stat(&stat).max {
-                    non_maxed_stats.retain(|x| *x != stat);
-                }
-                remaining_stat_points -= 1;
-            } else if remaining_stat_points > 2 + limit_break_count {
-                if let Some(stat) = all_stats.iter().choose(rng) {
-                    self.increase_stat(stat);
-                }
-                remaining_stat_points -= 2 + limit_break_count;
-                limit_break_count += 1;
-            } else {
-                break;
+            if self.get_stat(&stat) == pokemon.get_stat(&stat).max {
+                non_maxed_stats.retain(|x| *x != stat);
+            }
+            remaining_stat_points -= 1;
+        }
+
+        let limit_breaks = random_limit_breaks(remaining_stat_points, limit_break_rule, rng);
+        for (stat, count) in all_stats.iter().zip(limit_breaks) {
+            for _ in 0..count {
+                self.increase_stat(stat);
             }
         }
     }
@@ -245,6 +255,20 @@ fn random_ability(abilities: &PokemonAbilities, rng: &mut impl Rng) -> String {
     abilities.ability1.clone()
 }
 
+/// Spends the points on limit breaks of random stats, until none of them is affordable anymore.
+/// At least one point is always left over.
+fn random_limit_breaks(mut points: i64, rule: LimitBreakRule, rng: &mut impl Rng) -> [i64; 5] {
+    let mut limit_breaks = [0; 5];
+    while let Some(index) = (0..limit_breaks.len())
+        .filter(|index| points > rule.next_cost(&limit_breaks, *index))
+        .choose(rng)
+    {
+        points -= rule.next_cost(&limit_breaks, index);
+        limit_breaks[index] += 1;
+    }
+    limit_breaks
+}
+
 /// Every social stat starts at 1.
 fn random_social_stats(points: u8, rng: &mut impl Rng) -> SocialStats {
     let mut values = [1u8; 5];
@@ -289,6 +313,34 @@ mod tests {
             cute: 5,
         };
         assert_eq!(max, stats);
+    }
+
+    #[test]
+    fn limit_breaks_need_points() {
+        for rule in [LimitBreakRule::SharedBetweenStats, LimitBreakRule::PerStat] {
+            for points in 0..=2 {
+                assert_eq!([0; 5], random_limit_breaks(points, rule, &mut rand::rng()));
+            }
+        }
+    }
+
+    #[test]
+    fn limit_breaks_get_more_expensive_according_to_the_rule() {
+        for _ in 0..50 {
+            // Shared costs are 2 + 3 + 4, the next one would be 5.
+            let shared =
+                random_limit_breaks(10, LimitBreakRule::SharedBetweenStats, &mut rand::rng());
+            assert_eq!(3, shared.iter().sum::<i64>());
+
+            let rule = LimitBreakRule::PerStat;
+            let per_stat = random_limit_breaks(30, rule, &mut rand::rng());
+            let left = 30 - per_stat.iter().sum::<i64>() - rule.extra_points(&per_stat);
+            assert!(left > 0, "{per_stat:?}");
+            assert!(
+                (0..5).all(|index| left <= rule.next_cost(&per_stat, index)),
+                "{per_stat:?}"
+            );
+        }
     }
 
     #[test]
