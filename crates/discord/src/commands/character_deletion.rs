@@ -109,9 +109,8 @@ pub fn render_deletion_error(error: &DeletionError) -> &'static str {
             "Only retired characters can be deleted. Use `/retire_character` first!"
         }
         DeletionError::AlreadyRetired => "Retired characters can't be sacrificed!",
-        DeletionError::NotYourCharacter => "That's not your character!",
         DeletionError::ExperienceChanged => {
-            "Your character's experience has changed in the meantime, please try again!"
+            "The character's experience has changed in the meantime, please try again!"
         }
         DeletionError::UserNotFound { .. } | DeletionError::Database(_) => {
             "Something went wrong, nothing has been deleted. Please try again!"

@@ -1,4 +1,4 @@
-//! Deleting characters for good, either by an admin or as a sacrifice by their player.
+//! Deleting characters for good, either without compensation or as a sacrifice which rewards their player.
 //! A quote says what will happen, applying it checks again.
 
 use sqlx::{Pool, Sqlite, SqliteConnection};
@@ -12,8 +12,6 @@ pub enum DeletionError {
     NotRetired,
     /// Only active characters can be sacrificed.
     AlreadyRetired,
-    /// Only the owner of a character may sacrifice them.
-    NotYourCharacter,
     /// The character's experience has changed since the sacrifice was quoted.
     ExperienceChanged,
     /// There is nobody to give the GM experience to.
@@ -30,7 +28,6 @@ impl fmt::Display for DeletionError {
             DeletionError::CharacterNotFound => write!(f, "character not found"),
             DeletionError::NotRetired => write!(f, "character is not retired"),
             DeletionError::AlreadyRetired => write!(f, "character is retired"),
-            DeletionError::NotYourCharacter => write!(f, "character belongs to someone else"),
             DeletionError::ExperienceChanged => write!(f, "experience of the character changed"),
             DeletionError::UserNotFound { user_id, guild_id } => {
                 write!(f, "user {user_id} not found in guild {guild_id}")
@@ -108,16 +105,15 @@ pub async fn delete_character(
     Ok(deleted)
 }
 
-/// Fails if the character is retired or does not belong to `user_id`.
+/// Fails with [DeletionError::AlreadyRetired] if the character is retired.
 pub async fn quote_sacrifice(
     database: &Pool<Sqlite>,
     guild_id: i64,
-    user_id: i64,
     character_id: i64,
 ) -> Result<SacrificeQuote, DeletionError> {
     let mut connection = database.acquire().await?;
     let character = load_character(&mut connection, guild_id, character_id).await?;
-    character.ensure_sacrificable_by(user_id)?;
+    character.ensure_sacrificable()?;
 
     Ok(SacrificeQuote {
         gm_experience: sacrifice_reward(character.experience),
@@ -126,18 +122,17 @@ pub async fn quote_sacrifice(
     })
 }
 
-/// Deletes an active character of the user, who gets the quoted GM experience in return.
+/// Deletes an active character. Their player gets the quoted GM experience in return.
 pub async fn sacrifice_character(
     database: &Pool<Sqlite>,
     guild_id: i64,
-    user_id: i64,
     character_id: i64,
     quote: &SacrificeQuote,
 ) -> Result<DeletedCharacter, DeletionError> {
     // Reads before it writes, so it has to lock right away.
     let mut transaction = database.begin_with("BEGIN IMMEDIATE").await?;
     let character = load_character(&mut transaction, guild_id, character_id).await?;
-    character.ensure_sacrificable_by(user_id)?;
+    character.ensure_sacrificable()?;
     if character.experience != quote.experience {
         return Err(DeletionError::ExperienceChanged);
     }
@@ -146,13 +141,16 @@ pub async fn sacrifice_character(
         "UPDATE user_in_guild SET gm_experience = gm_experience + ? \
          WHERE user_id = ? AND guild_id = ?",
         quote.gm_experience,
-        user_id,
+        character.user_id,
         guild_id
     )
     .execute(&mut *transaction)
     .await?;
     if rewarded.rows_affected() == 0 {
-        return Err(DeletionError::UserNotFound { user_id, guild_id });
+        return Err(DeletionError::UserNotFound {
+            user_id: character.user_id,
+            guild_id,
+        });
     }
 
     let deleted = remove_character(&mut transaction, character).await?;
@@ -183,10 +181,7 @@ impl CharacterRecord {
         Ok(())
     }
 
-    fn ensure_sacrificable_by(&self, user_id: i64) -> Result<(), DeletionError> {
-        if self.user_id != user_id {
-            return Err(DeletionError::NotYourCharacter);
-        }
+    fn ensure_sacrificable(&self) -> Result<(), DeletionError> {
         if self.is_retired {
             return Err(DeletionError::AlreadyRetired);
         }
@@ -300,7 +295,6 @@ mod tests {
     const GUILD_ID: i64 = 100;
     const OTHER_GUILD_ID: i64 = 101;
     const USER_ID: i64 = 500;
-    const OTHER_USER_ID: i64 = 600;
     const CHARACTER_ID: i64 = 400;
     const OTHER_CHARACTER_ID: i64 = 401;
     const EXPERIENCE: i64 = 251;
@@ -497,10 +491,10 @@ mod tests {
     async fn sacrificing_returns_half_of_the_experience(db: Pool<Sqlite>) -> TestResult {
         create_fixture(&db, false).await?;
 
-        let quote = quote_sacrifice(&db, GUILD_ID, USER_ID, CHARACTER_ID).await?;
+        let quote = quote_sacrifice(&db, GUILD_ID, CHARACTER_ID).await?;
         assert_eq!(125, quote.gm_experience);
         assert_eq!(vec!["Lonely".to_string()], quote.abandoned_wallets);
-        let deleted = sacrifice_character(&db, GUILD_ID, USER_ID, CHARACTER_ID, &quote).await?;
+        let deleted = sacrifice_character(&db, GUILD_ID, CHARACTER_ID, &quote).await?;
 
         assert_eq!(deleted_ash(), deleted);
         assert_eq!([0; 5], records_of(&db, CHARACTER_ID).await?);
@@ -512,11 +506,11 @@ mod tests {
     #[sqlx::test(migrations = "../../migrations")]
     async fn concurrent_sacrifices_are_only_rewarded_once(db: Pool<Sqlite>) -> TestResult {
         create_fixture(&db, false).await?;
-        let quote = quote_sacrifice(&db, GUILD_ID, USER_ID, CHARACTER_ID).await?;
+        let quote = quote_sacrifice(&db, GUILD_ID, CHARACTER_ID).await?;
 
         let (first, second) = tokio::join!(
-            sacrifice_character(&db, GUILD_ID, USER_ID, CHARACTER_ID, &quote),
-            sacrifice_character(&db, GUILD_ID, USER_ID, CHARACTER_ID, &quote),
+            sacrifice_character(&db, GUILD_ID, CHARACTER_ID, &quote),
+            sacrifice_character(&db, GUILD_ID, CHARACTER_ID, &quote),
         );
 
         let (succeeded, failed): (Vec<_>, Vec<_>) =
@@ -531,31 +525,16 @@ mod tests {
     }
 
     #[sqlx::test(migrations = "../../migrations")]
-    async fn someone_elses_character_cannot_be_sacrificed(db: Pool<Sqlite>) -> TestResult {
-        create_fixture(&db, false).await?;
-        let quote = quote_sacrifice(&db, GUILD_ID, USER_ID, CHARACTER_ID).await?;
-
-        let other_quote = quote_sacrifice(&db, GUILD_ID, OTHER_USER_ID, CHARACTER_ID).await;
-        assert!(matches!(other_quote, Err(DeletionError::NotYourCharacter)));
-        let result = sacrifice_character(&db, GUILD_ID, OTHER_USER_ID, CHARACTER_ID, &quote).await;
-        assert!(matches!(result, Err(DeletionError::NotYourCharacter)));
-
-        assert_eq!(UNTOUCHED, records_of(&db, CHARACTER_ID).await?);
-        assert_eq!(GM_EXPERIENCE, gm_experience(&db).await?);
-        Ok(())
-    }
-
-    #[sqlx::test(migrations = "../../migrations")]
     async fn retired_characters_cannot_be_sacrificed(db: Pool<Sqlite>) -> TestResult {
         create_fixture(&db, false).await?;
-        let quote = quote_sacrifice(&db, GUILD_ID, USER_ID, CHARACTER_ID).await?;
+        let quote = quote_sacrifice(&db, GUILD_ID, CHARACTER_ID).await?;
         sqlx::query!("UPDATE character SET is_retired = true")
             .execute(&db)
             .await?;
 
-        let new_quote = quote_sacrifice(&db, GUILD_ID, USER_ID, CHARACTER_ID).await;
+        let new_quote = quote_sacrifice(&db, GUILD_ID, CHARACTER_ID).await;
         assert!(matches!(new_quote, Err(DeletionError::AlreadyRetired)));
-        let result = sacrifice_character(&db, GUILD_ID, USER_ID, CHARACTER_ID, &quote).await;
+        let result = sacrifice_character(&db, GUILD_ID, CHARACTER_ID, &quote).await;
         assert!(matches!(result, Err(DeletionError::AlreadyRetired)));
 
         assert_eq!(UNTOUCHED, records_of(&db, CHARACTER_ID).await?);
@@ -566,12 +545,12 @@ mod tests {
     #[sqlx::test(migrations = "../../migrations")]
     async fn sacrifice_fails_if_the_experience_changed(db: Pool<Sqlite>) -> TestResult {
         create_fixture(&db, false).await?;
-        let quote = quote_sacrifice(&db, GUILD_ID, USER_ID, CHARACTER_ID).await?;
+        let quote = quote_sacrifice(&db, GUILD_ID, CHARACTER_ID).await?;
         sqlx::query!("UPDATE character SET experience = experience + 100")
             .execute(&db)
             .await?;
 
-        let result = sacrifice_character(&db, GUILD_ID, USER_ID, CHARACTER_ID, &quote).await;
+        let result = sacrifice_character(&db, GUILD_ID, CHARACTER_ID, &quote).await;
 
         assert!(matches!(result, Err(DeletionError::ExperienceChanged)));
         assert_eq!(UNTOUCHED, records_of(&db, CHARACTER_ID).await?);
@@ -584,12 +563,12 @@ mod tests {
         db: Pool<Sqlite>,
     ) -> TestResult {
         create_fixture(&db, false).await?;
-        let quote = quote_sacrifice(&db, GUILD_ID, USER_ID, CHARACTER_ID).await?;
+        let quote = quote_sacrifice(&db, GUILD_ID, CHARACTER_ID).await?;
         sqlx::query!("DELETE FROM user_in_guild")
             .execute(&db)
             .await?;
 
-        let result = sacrifice_character(&db, GUILD_ID, USER_ID, CHARACTER_ID, &quote).await;
+        let result = sacrifice_character(&db, GUILD_ID, CHARACTER_ID, &quote).await;
 
         assert!(matches!(result, Err(DeletionError::UserNotFound { .. })));
         assert_eq!(UNTOUCHED, records_of(&db, CHARACTER_ID).await?);
