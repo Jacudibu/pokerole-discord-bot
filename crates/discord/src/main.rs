@@ -7,6 +7,7 @@ mod character_post;
 mod character_stats;
 mod choices;
 mod commands;
+mod confirmation;
 mod constants;
 mod data;
 #[cfg(test)]
@@ -34,15 +35,15 @@ use commands::{
     ability, about, add_quest_participant, add_wallet_owner, admin_intervention, area_attack_roll,
     attack_roll, boon, calculate_hp_damage_modifier, character_sheet, complete_quest,
     create_character, create_character_post, create_emojis, create_quest,
-    create_role_reaction_post, create_wallet, edit_character, edit_guild, edit_rules, edit_wallet,
-    efficiency, encounter, give_currency, item, learns, metronome, nature, pay, pin_or_unpin,
-    player_info, poke_move, potion, prune_emojis, remove_quest_participant, reset_character_stats,
-    retire_character, reward_character_slots, reward_currency, reward_experience,
-    reward_giving_combat_tutorial, reward_giving_tour, reward_money, reward_spar,
-    reward_terastallization, roll, rule, say, scale, select_random, server_stats,
-    setting_time_offset, stats, status, store_gm_experience, successive_action_roll, timestamp,
-    unlock_hidden_ability, unretire_character, upgrade_backpack, use_gm_experience,
-    use_terastallization, wallet_info, weather, withdraw,
+    create_role_reaction_post, create_wallet, delete_character, edit_character, edit_guild,
+    edit_rules, edit_wallet, efficiency, encounter, give_currency, item, learns, metronome, nature,
+    pay, pin_or_unpin, player_info, poke_move, potion, prune_emojis, remove_quest_participant,
+    reset_character_stats, retire_character, reward_character_slots, reward_currency,
+    reward_experience, reward_giving_combat_tutorial, reward_giving_tour, reward_money,
+    reward_spar, reward_terastallization, roll, rule, sacrifice_character, say, scale,
+    select_random, server_stats, setting_time_offset, stats, status, store_gm_experience,
+    successive_action_roll, timestamp, unlock_hidden_ability, unretire_character, upgrade_backpack,
+    use_gm_experience, use_terastallization, wallet_info, weather, withdraw,
 };
 use constants::COC_SERVER_ID;
 use data::Data;
@@ -158,6 +159,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
         create_role_reaction_post::create_role_reaction_post(),
         remove_quest_participant::remove_quest_participant(),
         retire_character::retire_character(),
+        delete_character::delete_character(),
         attack_roll::attack_roll(),
         calculate_hp_damage_modifier::calculate_hp_damage_modifier(),
         efficiency::efficiency(),
@@ -201,7 +203,7 @@ fn get_global_commands() -> Vec<Command<Data, Error>> {
 
 /// Commands which are only registered on the CoC server.
 fn get_coc_commands() -> Vec<Command<Data, Error>> {
-    vec![boon::boon()]
+    vec![boon::boon(), sacrifice_character::sacrifice_character()]
 }
 
 fn get_all_commands() -> Vec<Command<Data, Error>> {

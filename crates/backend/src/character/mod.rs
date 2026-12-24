@@ -1,4 +1,5 @@
 pub mod creation;
+pub mod deletion;
 pub mod editing;
 pub mod evolution;
 pub mod experience;

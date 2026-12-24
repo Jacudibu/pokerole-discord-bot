@@ -3,8 +3,9 @@
 use crate::action_log::{ActionType, LogActionArguments, log_action};
 use crate::autocompletion::autocomplete_owned_character_name;
 use crate::character_post::update_character_post_with_poise_context;
+use crate::confirmation::ask_for_confirmation;
 use crate::lookups::{ensure_guild_exists, find_character};
-use crate::purchase_flow::{ask_for_confirmation, quote_error, render_purchase_error};
+use crate::purchase_flow::{quote_error, render_purchase_error};
 use crate::{Error, PoiseContext};
 use backend::character::purchases::{
     BackpackQuote, PurchaseError, purchase_backpack_upgrade, quote_backpack_upgrade,
